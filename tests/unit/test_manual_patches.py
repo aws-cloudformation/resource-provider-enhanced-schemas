@@ -512,3 +512,45 @@ class TestS3BucketKmsMasterKeyId:
     def test_rejects_key_with_aes256(self, sse_validator):
         sse = {"SSEAlgorithm": "AES256", "KMSMasterKeyID": self.KEY}
         assert list(sse_validator.iter_errors(sse)) != []
+
+
+class TestS3ExpressDirectoryBucketKmsMasterKeyId:
+    """KMSMasterKeyID is only accepted with aws:kms on a directory bucket, not with AES256."""
+
+    # ServerSideEncryptionByDefault as published in the AWS::S3Express::DirectoryBucket
+    # provider schema, whose SSEAlgorithm is only aws:kms or AES256.
+    BASE = {
+        "definitions": {
+            "ServerSideEncryptionByDefault": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "KMSMasterKeyID": {"type": "string"},
+                    "SSEAlgorithm": {"type": "string", "enum": ["aws:kms", "AES256"]},
+                },
+                "required": ["SSEAlgorithm"],
+            }
+        }
+    }
+
+    KEY = TestS3BucketKmsMasterKeyId.KEY
+
+    @pytest.fixture(scope="class")
+    def sse_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3express_directorybucket"))
+        return RegexValidator(schema["definitions"]["ServerSideEncryptionByDefault"])
+
+    @pytest.mark.parametrize(
+        "sse",
+        [
+            {"SSEAlgorithm": "AES256"},
+            {"SSEAlgorithm": "aws:kms"},
+            {"SSEAlgorithm": "aws:kms", "KMSMasterKeyID": KEY},
+        ],
+    )
+    def test_accepts(self, sse_validator, sse):
+        assert list(sse_validator.iter_errors(sse)) == []
+
+    def test_rejects_key_with_aes256(self, sse_validator):
+        sse = {"SSEAlgorithm": "AES256", "KMSMasterKeyID": self.KEY}
+        assert list(sse_validator.iter_errors(sse)) != []
