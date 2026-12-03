@@ -30,6 +30,12 @@
   "op": "add",
   "path": "/definitions/Rule/dependentExcluded",
   "value": {
+   "NoncurrentVersionTransition": [
+    "NoncurrentVersionTransitions"
+   ],
+   "NoncurrentVersionTransitions": [
+    "NoncurrentVersionTransition"
+   ],
    "ObjectSizeGreaterThan": [
     "AbortIncompleteMultipartUpload"
    ],
@@ -58,15 +64,35 @@
   "op": "add",
   "path": "/definitions/Rule/not",
   "value": {
+   "anyOf": [
+    {
+     "required": [
+      "ExpirationInDays"
+     ]
+    },
+    {
+     "required": [
+      "ExpirationDate"
+     ]
+    },
+    {
+     "required": [
+      "TagFilters"
+     ]
+    }
+   ],
    "properties": {
     "ExpiredObjectDeleteMarker": {
      "const": true,
      "type": "boolean"
+    },
+    "TagFilters": {
+     "minItems": 1,
+     "type": "array"
     }
    },
    "required": [
-    "ExpiredObjectDeleteMarker",
-    "ExpirationInDays"
+    "ExpiredObjectDeleteMarker"
    ]
   }
  },

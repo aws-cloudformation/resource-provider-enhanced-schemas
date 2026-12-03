@@ -470,7 +470,7 @@ class TestCodeBuildProjectEnums:
 
 
 class TestS3BucketLifecycleTransitionSingularPlural:
-    """A lifecycle rule uses Transition or Transitions, not both."""
+    """A lifecycle rule uses Transition or Transitions, and NoncurrentVersionTransition or NoncurrentVersionTransitions, not both of a pair."""
 
     BASE = {
         "definitions": {
@@ -487,6 +487,12 @@ class TestS3BucketLifecycleTransitionSingularPlural:
                     "Status": {"type": "string"},
                     "Transition": {"type": "object"},
                     "Transitions": {"type": "array", "items": {"type": "object"}},
+                    "NoncurrentVersionTransition": {"type": "object"},
+                    "NoncurrentVersionTransitions": {
+                        "type": "array",
+                        "items": {"type": "object"},
+                    },
+                    "TagFilters": {"type": "array", "items": {"type": "object"}},
                 },
                 "required": ["Status"],
             }
@@ -517,9 +523,36 @@ class TestS3BucketLifecycleTransitionSingularPlural:
         }
         assert list(rule_validator.iter_errors(rule)) != []
 
+    NONCURRENT_TRANSITION = {"StorageClass": "GLACIER", "TransitionInDays": 30}
+
+    @pytest.mark.parametrize("key", ["NoncurrentVersionTransition", "NoncurrentVersionTransitions"])
+    def test_accepts_one_noncurrent(self, rule_validator, key):
+        value = (
+            self.NONCURRENT_TRANSITION
+            if key == "NoncurrentVersionTransition"
+            else [self.NONCURRENT_TRANSITION]
+        )
+        assert list(rule_validator.iter_errors({"Status": "Enabled", key: value})) == []
+
+    def test_accepts_current_and_noncurrent_forms_together(self, rule_validator):
+        rule = {
+            "Status": "Enabled",
+            "Transition": self.TRANSITION,
+            "NoncurrentVersionTransitions": [self.NONCURRENT_TRANSITION],
+        }
+        assert list(rule_validator.iter_errors(rule)) == []
+
+    def test_rejects_both_noncurrent(self, rule_validator):
+        rule = {
+            "Status": "Enabled",
+            "NoncurrentVersionTransition": self.NONCURRENT_TRANSITION,
+            "NoncurrentVersionTransitions": [self.NONCURRENT_TRANSITION],
+        }
+        assert list(rule_validator.iter_errors(rule)) != []
+
 
 class TestS3BucketLifecycleExpiredObjectDeleteMarker:
-    """ExpiredObjectDeleteMarker: true cannot be combined with ExpirationInDays."""
+    """ExpiredObjectDeleteMarker: true cannot be combined with ExpirationInDays, ExpirationDate or TagFilters."""
 
     BASE = {
         "definitions": {
@@ -536,6 +569,12 @@ class TestS3BucketLifecycleExpiredObjectDeleteMarker:
                     "Status": {"type": "string"},
                     "Transition": {"type": "object"},
                     "Transitions": {"type": "array", "items": {"type": "object"}},
+                    "NoncurrentVersionTransition": {"type": "object"},
+                    "NoncurrentVersionTransitions": {
+                        "type": "array",
+                        "items": {"type": "object"},
+                    },
+                    "TagFilters": {"type": "array", "items": {"type": "object"}},
                 },
                 "required": ["Status"],
             }
@@ -558,8 +597,42 @@ class TestS3BucketLifecycleExpiredObjectDeleteMarker:
     def test_accepts(self, rule_validator, rule):
         assert list(rule_validator.iter_errors(rule)) == []
 
-    def test_rejects_delete_marker_with_expiration_days(self, rule_validator):
-        rule = {"Status": "Enabled", "ExpiredObjectDeleteMarker": True, "ExpirationInDays": 30}
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "ExpiredObjectDeleteMarker": True, "TagFilters": []},
+            {
+                "Status": "Enabled",
+                "ExpiredObjectDeleteMarker": False,
+                "ExpirationDate": "2030-01-01T00:00:00Z",
+            },
+            {
+                "Status": "Enabled",
+                "ExpiredObjectDeleteMarker": False,
+                "TagFilters": [{"Key": "k", "Value": "v"}],
+            },
+            {
+                "Status": "Enabled",
+                "ExpiredObjectDeleteMarker": True,
+                "NoncurrentVersionTransitions": [
+                    {"StorageClass": "GLACIER", "TransitionInDays": 30}
+                ],
+            },
+        ],
+    )
+    def test_accepts_other_combinations(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) == []
+
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            {"ExpirationInDays": 30},
+            {"ExpirationDate": "2030-01-01T00:00:00Z"},
+            {"TagFilters": [{"Key": "k", "Value": "v"}]},
+        ],
+    )
+    def test_rejects_delete_marker_with(self, rule_validator, extra):
+        rule = {"Status": "Enabled", "ExpiredObjectDeleteMarker": True, **extra}
         assert list(rule_validator.iter_errors(rule)) != []
 
 
@@ -581,6 +654,12 @@ class TestS3BucketLifecycleDateDaysMix:
                     "Status": {"type": "string"},
                     "Transition": {"type": "object"},
                     "Transitions": {"type": "array", "items": {"type": "object"}},
+                    "NoncurrentVersionTransition": {"type": "object"},
+                    "NoncurrentVersionTransitions": {
+                        "type": "array",
+                        "items": {"type": "object"},
+                    },
+                    "TagFilters": {"type": "array", "items": {"type": "object"}},
                 },
                 "required": ["Status"],
             }
