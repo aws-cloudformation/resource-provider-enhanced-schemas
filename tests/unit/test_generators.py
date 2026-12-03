@@ -491,6 +491,42 @@ class TestFormatGenerator:
         # the name branch is a named format, never an inline regex
         assert all("pattern" not in branch for branch in expected)
 
+    def test_ecs_task_definition_roles_accept_arn_or_name(self, tmp_path):
+        """ECS accepts a role name in TaskRoleArn and ExecutionRoleArn (#101)."""
+        ecs = self._run_one(
+            tmp_path,
+            {
+                "typeName": "AWS::ECS::TaskDefinition",
+                "properties": {
+                    "TaskRoleArn": {"type": "string"},
+                    "ExecutionRoleArn": {"type": "string"},
+                },
+            },
+        )
+        expected = [
+            {"format": "AWS::IAM::Role.Arn"},
+            {"format": "AWS::IAM::Role.Name"},
+        ]
+        for prop in ("TaskRoleArn", "ExecutionRoleArn"):
+            assert ecs[f"/properties/{prop}/anyOf"] == expected
+            # the *RoleArn suffix match must not add an ARN-only format
+            assert f"/properties/{prop}/format" not in ecs
+
+    def test_iam_role_name_has_name_format(self, tmp_path):
+        """Ref to an AWS::IAM::Role returns RoleName, so it carries Role.Name (#101)."""
+        role = self._run_one(
+            tmp_path,
+            {
+                "typeName": "AWS::IAM::Role",
+                "properties": {
+                    "Arn": {"type": "string"},
+                    "RoleName": {"type": "string"},
+                },
+            },
+        )
+        assert role["/properties/RoleName/format"] == "AWS::IAM::Role.Name"
+        assert role["/properties/Arn/format"] == "AWS::IAM::Role.Arn"
+
 
 _PARTITION_ARNS = [
     f"arn:{partition}:iam::123456789012:role/config"
