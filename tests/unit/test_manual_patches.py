@@ -624,6 +624,7 @@ class TestS3BucketReplicationRulePrefixFilter:
                 "type": "object",
                 "additionalProperties": False,
                 "properties": {
+                    "DeleteMarkerReplication": {"type": "object"},
                     "Filter": {"type": "object"},
                     "Prefix": {"type": "string"},
                     "Status": {"type": "string"},
@@ -641,12 +642,104 @@ class TestS3BucketReplicationRulePrefixFilter:
         "rule",
         [
             {"Status": "Enabled", "Prefix": "logs/"},
-            {"Status": "Enabled", "Filter": {"Prefix": "logs/"}},
+            {
+                "Status": "Enabled",
+                "Filter": {"Prefix": "logs/"},
+                "DeleteMarkerReplication": {"Status": "Disabled"},
+            },
         ],
     )
     def test_accepts(self, rule_validator, rule):
         assert list(rule_validator.iter_errors(rule)) == []
 
     def test_rejects_prefix_with_filter(self, rule_validator):
-        rule = {"Status": "Enabled", "Prefix": "logs/", "Filter": {"Prefix": "logs/"}}
+        rule = {
+            "Status": "Enabled",
+            "Prefix": "logs/",
+            "Filter": {"Prefix": "logs/"},
+            "DeleteMarkerReplication": {"Status": "Disabled"},
+        }
         assert list(rule_validator.iter_errors(rule)) != []
+
+
+class TestS3BucketReplicationRuleDeleteMarkerReplication:
+    """A V2 rule with a Filter needs DeleteMarkerReplication, Disabled for tag-based filters."""
+
+    BASE = {
+        "definitions": {
+            "ReplicationRule": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "DeleteMarkerReplication": {"type": "object"},
+                    "Filter": {"type": "object"},
+                    "Prefix": {"type": "string"},
+                    "Status": {"type": "string"},
+                },
+            }
+        }
+    }
+
+    TAG = {"Key": "k", "Value": "v"}
+
+    @pytest.fixture
+    def rule_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return DependentRequiredValidator(
+            translate_custom_keywords(schema["definitions"]["ReplicationRule"])
+        )
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "Prefix": "logs/"},
+            {
+                "Status": "Enabled",
+                "Filter": {},
+                "DeleteMarkerReplication": {"Status": "Enabled"},
+            },
+            {
+                "Status": "Enabled",
+                "Filter": {"Prefix": "logs/"},
+                "DeleteMarkerReplication": {"Status": "Enabled"},
+            },
+            {
+                "Status": "Enabled",
+                "Filter": {"TagFilter": TAG},
+                "DeleteMarkerReplication": {"Status": "Disabled"},
+            },
+            {
+                "Status": "Enabled",
+                "Filter": {"And": {"Prefix": "logs/", "TagFilters": [TAG]}},
+                "DeleteMarkerReplication": {"Status": "Disabled"},
+            },
+            {
+                "Status": "Enabled",
+                "Filter": {"And": {"Prefix": "logs/", "TagFilters": []}},
+                "DeleteMarkerReplication": {"Status": "Enabled"},
+            },
+        ],
+    )
+    def test_accepts(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) == []
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "Filter": {"Prefix": "logs/"}},
+            {"Status": "Enabled", "Filter": {}},
+            {
+                "Status": "Enabled",
+                "Filter": {"TagFilter": TAG},
+                "DeleteMarkerReplication": {"Status": "Enabled"},
+            },
+            {
+                "Status": "Enabled",
+                "Filter": {"And": {"TagFilters": [TAG]}},
+                "DeleteMarkerReplication": {"Status": "Enabled"},
+            },
+        ],
+    )
+    def test_rejects(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) != []
+
