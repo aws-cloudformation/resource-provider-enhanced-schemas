@@ -467,3 +467,59 @@ class TestCodeBuildProjectEnums:
     )
     def test_rejects_name(self, validator_for, name):
         assert list(validator_for(None, "Name").iter_errors(name)) != []
+
+
+class TestDynamoDbGlobalTableLocalSecondaryIndexes:
+    """An empty LocalSecondaryIndexes list does not require a range key (#105)."""
+
+    # The properties the allOf reads, as published in the AWS::DynamoDB::GlobalTable
+    # provider schema, plus the SSESpecification the other manual patch targets.
+    BASE = {
+        "type": "object",
+        "properties": {
+            "AttributeDefinitions": {"type": "array", "minItems": 1},
+            "KeySchema": {"type": "array", "minItems": 1, "maxItems": 2},
+            "LocalSecondaryIndexes": {"type": "array"},
+        },
+        "definitions": {
+            "SSESpecification": {
+                "type": "object",
+                "properties": {"SSEType": {"type": "string"}},
+            }
+        },
+    }
+    HASH_ONLY = {
+        "AttributeDefinitions": [{"AttributeName": "pk", "AttributeType": "S"}],
+        "KeySchema": [{"AttributeName": "pk", "KeyType": "HASH"}],
+    }
+    HASH_RANGE = {
+        "AttributeDefinitions": [
+            {"AttributeName": "pk", "AttributeType": "S"},
+            {"AttributeName": "sk", "AttributeType": "S"},
+        ],
+        "KeySchema": [
+            {"AttributeName": "pk", "KeyType": "HASH"},
+            {"AttributeName": "sk", "KeyType": "RANGE"},
+        ],
+    }
+    INDEX = {"IndexName": "lsi"}
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_dynamodb_globaltable"))
+        return RegexValidator(schema)
+
+    @pytest.mark.parametrize(
+        "table",
+        [
+            HASH_ONLY,
+            {**HASH_ONLY, "LocalSecondaryIndexes": []},
+            {**HASH_RANGE, "LocalSecondaryIndexes": [INDEX]},
+        ],
+    )
+    def test_accepts(self, validator, table):
+        assert list(validator.iter_errors(table)) == []
+
+    def test_rejects_index_on_hash_only_key(self, validator):
+        table = {**self.HASH_ONLY, "LocalSecondaryIndexes": [self.INDEX]}
+        assert list(validator.iter_errors(table)) != []
