@@ -113,6 +113,44 @@ class TestServerlessFunctionAlarms:
             RegexValidator(self._alarms_schema()).validate("not-a-list")
 
 
+class TestServerlessApiUserPoolArn:
+    """CognitoAuthorizer.UserPoolArn accepts a string or a list of strings (#103)."""
+
+    # CognitoAuthorizer.UserPoolArn as published in the upstream SAM schema.
+    BASE = {
+        "definitions": {
+            "CognitoAuthorizer": {
+                "type": "object",
+                "properties": {
+                    "UserPoolArn": {"anyOf": [{"type": "object"}, {"type": "string"}]}
+                },
+            }
+        },
+    }
+
+    @pytest.fixture(scope="class")
+    def arn_validator(self):
+        patched = apply_patches(self.BASE, _load_manual("aws_serverless_api"))
+        return RegexValidator(
+            patched["definitions"]["CognitoAuthorizer"]["properties"]["UserPoolArn"]
+        )
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_EXAMPLE",
+            {"Fn::GetAtt": ["UserPool", "Arn"]},
+            ["arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_EXAMPLE"],
+        ],
+    )
+    def test_accepts_string_and_list(self, arn_validator, value):
+        assert list(arn_validator.iter_errors(value)) == []
+
+    @pytest.mark.parametrize("value", [5, [5], True])
+    def test_rejects_bad_value(self, arn_validator, value):
+        assert list(arn_validator.iter_errors(value)) != []
+
+
 class TestIamManagedPolicyArns:
     """IAM normalizes the ARN account segment, so aws is case-insensitive (#85)."""
 
