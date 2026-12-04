@@ -181,5 +181,113 @@
     ]
    }
   }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DefaultRetention/dependentExcluded",
+  "value": {
+   "Days": [
+    "Years"
+   ],
+   "Years": [
+    "Days"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationTimeValue/properties/Minutes/enum",
+  "value": [
+   15
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationDestination/dependentRequired",
+  "value": {
+   "AccessControlTranslation": [
+    "Account"
+   ],
+   "Metrics": [
+    "ReplicationTime"
+   ],
+   "ReplicationTime": [
+    "Metrics"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationRule/dependentExcluded",
+  "value": {
+   "Filter": [
+    "Prefix"
+   ],
+   "Prefix": [
+    "Filter"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationRule/dependentRequired",
+  "value": {
+   "Filter": [
+    "DeleteMarkerReplication"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationRule/not",
+  "value": {
+   "properties": {
+    "DeleteMarkerReplication": {
+     "properties": {
+      "Status": {
+       "const": "Enabled",
+       "type": "string"
+      }
+     },
+     "required": [
+      "Status"
+     ],
+     "type": "object"
+    },
+    "Filter": {
+     "anyOf": [
+      {
+       "required": [
+        "TagFilter"
+       ]
+      },
+      {
+       "properties": {
+        "And": {
+         "properties": {
+          "TagFilters": {
+           "minItems": 1,
+           "type": "array"
+          }
+         },
+         "required": [
+          "TagFilters"
+         ],
+         "type": "object"
+        }
+       },
+       "required": [
+        "And"
+       ]
+      }
+     ],
+     "type": "object"
+    }
+   },
+   "required": [
+    "DeleteMarkerReplication",
+    "Filter"
+   ]
+  }
  }
 ]

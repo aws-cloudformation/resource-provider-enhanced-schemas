@@ -130,6 +130,8 @@ _ARN_MAPPINGS: list[tuple[list[str], str, set[str]]] = [
 ]
 
 _ROLE_ARN_SUFFIXES = ("RoleArn", "RoleARN")
+# Accept a role name too; set per property in _MANUAL_PATCHES (#101)
+_ROLE_ARN_SUFFIX_EXCLUSIONS = {"AWS::ECS::TaskDefinition"}
 
 # Prefix exclusions for ARN mappings
 _ARN_PREFIX_EXCLUSIONS: dict[str, list[str]] = {
@@ -241,6 +243,8 @@ _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
     ],
     "AWS::IAM::Role": [
         _fmt("/properties/Arn/format", "AWS::IAM::Role.Arn"),
+        # Ref returns RoleName, so a Ref matches a destination accepting a name (#101)
+        _fmt("/properties/RoleName/format", "AWS::IAM::Role.Name"),
     ],
     "AWS::EC2::IPAMPool": [
         _fmt("/definitions/Cidr/anyOf", [
@@ -395,6 +399,23 @@ _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
             ],
         ),
     ],
+    # ARN or role name; ECS stores the ARN of a named role (#101)
+    "AWS::ECS::TaskDefinition": [
+        _fmt(
+            "/properties/TaskRoleArn/anyOf",
+            [
+                {"format": "AWS::IAM::Role.Arn"},
+                {"format": "AWS::IAM::Role.Name"},
+            ],
+        ),
+        _fmt(
+            "/properties/ExecutionRoleArn/anyOf",
+            [
+                {"format": "AWS::IAM::Role.Arn"},
+                {"format": "AWS::IAM::Role.Name"},
+            ],
+        ),
+    ],
 }
 
 
@@ -521,7 +542,7 @@ class FormatGenerator(BaseGenerator):
                             resource_patches.append(p)
 
             # Suffix match for *RoleArn/*RoleARN
-            if not _is_excluded(resource_type, "AWS::IAM::Role.Arn", set()):
+            if not _is_excluded(resource_type, "AWS::IAM::Role.Arn", _ROLE_ARN_SUFFIX_EXCLUSIONS):
                 for section in ["definitions", "properties"]:
                     container = schema.get(section, {})
                     if section == "definitions":
