@@ -198,6 +198,9 @@ _SG_NAME = "AWS::EC2::SecurityGroup.Name"
 _SG_IDS_FMT = "AWS::EC2::SecurityGroup.Ids"
 _SG_NAMES_FMT = "AWS::EC2::SecurityGroup.Names"
 
+# Types whose KMS key property is set per property in _MANUAL_PATCHES (#102)
+_KMS_SKIP_TYPES = {"AWS::SNS::Topic"}
+
 # Manual overrides for resources that need special handling
 _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
     "AWS::EC2::SecurityGroup": [
@@ -354,6 +357,19 @@ _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
     ],
     "AWS::SageMaker::Domain": [
         _fmt("/properties/SecurityGroupIdForDomainBoundary/format", _SG_ID),
+    ],
+    # KmsMasterKeyId handled per property; type skipped in the generic KMS block (#102)
+    "AWS::SNS::Topic": [
+        # CloudFormation treats "" as unset: allow empty alongside the KMS formats
+        _fmt(
+            "/properties/KmsMasterKeyId/anyOf",
+            [
+                {"format": "AWS::KMS::Key.Arn"},
+                {"format": "AWS::KMS::Key.Id"},
+                {"format": "AWS::KMS::Alias.AliasName"},
+                {"enum": [""]},
+            ],
+        ),
     ],
     # RoleArn handled per property; type excluded from the generic mapping (#49)
     "AWS::DevOpsAgent::Service": [
@@ -573,7 +589,7 @@ class FormatGenerator(BaseGenerator):
                 "KMSMasterKeyID",
             ]
             for path in _descend(schema, _kms_props):
-                if path[-2] == "properties":
+                if path[-2] == "properties" and resource_type not in _KMS_SKIP_TYPES:
                     ref = "#/" + "/".join(path)
                     ref, _ = _resolve_through_refs(ref, resolver)
                     resource_patches.append({
