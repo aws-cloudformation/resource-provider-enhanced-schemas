@@ -391,6 +391,41 @@ class TestFormatGenerator:
         )
         assert sm["/properties/SecurityGroupIdForDomainBoundary/format"] == "AWS::EC2::SecurityGroup.Id"
 
+    def test_sns_topic_kms_master_key_id_allows_empty(self, tmp_path):
+        """SNS Topic KmsMasterKeyId accepts "" alongside the KMS formats (#102)."""
+        from jsonschema import Draft7Validator, FormatChecker
+
+        checker = FormatChecker()
+        for name, pattern in {
+            "AWS::KMS::Key.Arn": r"^arn:aws[a-zA-Z-]*:kms:[a-z0-9-]+:\d{12}:(key|alias)/.+$",
+            "AWS::KMS::Key.Id": r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "AWS::KMS::Alias.AliasName": r"^alias/[a-zA-Z0-9:/_-]+$",
+        }.items():
+            checker.checks(name)(lambda v, p=pattern: not isinstance(v, str) or bool(re.match(p, v)))
+
+        def run(type_name):
+            sub = tmp_path / type_name.replace("::", "_")
+            sub.mkdir()
+            return self._run_one(
+                sub,
+                {
+                    "typeName": type_name,
+                    "properties": {"KmsMasterKeyId": {"type": "string"}},
+                },
+            )
+
+        patches = run("AWS::SNS::Topic")
+        validator = Draft7Validator(
+            {"type": "string", "anyOf": patches["/properties/KmsMasterKeyId/anyOf"]},
+            format_checker=checker,
+        )
+        assert validator.is_valid("")
+        assert validator.is_valid("arn:aws:kms:us-east-1:123456789012:key/1234abcd-12ab-34cd-56ef-1234567890ab")
+        assert not validator.is_valid("not a key!")
+        # other types keep the strict three-format anyOf
+        other = run("AWS::SQS::Queue")["/properties/KmsMasterKeyId/anyOf"]
+        assert {"enum": [""]} not in other
+
     def test_empty_shared_definition_not_stamped(self, tmp_path):
         """Empty {} shared defs are skipped; non-empty shared defs still stamp (#31)."""
         patches = self._run_one(
@@ -490,6 +525,42 @@ class TestFormatGenerator:
         assert "/properties/ServiceRole/format" not in batch
         # the name branch is a named format, never an inline regex
         assert all("pattern" not in branch for branch in expected)
+
+    def test_ecs_task_definition_roles_accept_arn_or_name(self, tmp_path):
+        """ECS accepts a role name in TaskRoleArn and ExecutionRoleArn (#101)."""
+        ecs = self._run_one(
+            tmp_path,
+            {
+                "typeName": "AWS::ECS::TaskDefinition",
+                "properties": {
+                    "TaskRoleArn": {"type": "string"},
+                    "ExecutionRoleArn": {"type": "string"},
+                },
+            },
+        )
+        expected = [
+            {"format": "AWS::IAM::Role.Arn"},
+            {"format": "AWS::IAM::Role.Name"},
+        ]
+        for prop in ("TaskRoleArn", "ExecutionRoleArn"):
+            assert ecs[f"/properties/{prop}/anyOf"] == expected
+            # the *RoleArn suffix match must not add an ARN-only format
+            assert f"/properties/{prop}/format" not in ecs
+
+    def test_iam_role_name_has_name_format(self, tmp_path):
+        """Ref to an AWS::IAM::Role returns RoleName, so it carries Role.Name (#101)."""
+        role = self._run_one(
+            tmp_path,
+            {
+                "typeName": "AWS::IAM::Role",
+                "properties": {
+                    "Arn": {"type": "string"},
+                    "RoleName": {"type": "string"},
+                },
+            },
+        )
+        assert role["/properties/RoleName/format"] == "AWS::IAM::Role.Name"
+        assert role["/properties/Arn/format"] == "AWS::IAM::Role.Arn"
 
 
 _PARTITION_ARNS = [
