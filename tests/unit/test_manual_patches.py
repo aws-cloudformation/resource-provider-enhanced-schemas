@@ -1098,7 +1098,7 @@ class TestS3BucketMetadataTableEncryptionKmsKey:
 
 
 class TestS3BucketMetadataRecordExpiration:
-    """Enabled journal record expiration needs Days of at least 7."""
+    """Enabled journal record expiration needs Days between 7 and 2147483647."""
 
     BASE = {
         "definitions": {
@@ -1121,14 +1121,22 @@ class TestS3BucketMetadataRecordExpiration:
 
     @pytest.mark.parametrize(
         "expiration",
-        [{"Expiration": "ENABLED", "Days": 7}, {"Expiration": "DISABLED"}],
+        [
+            {"Expiration": "ENABLED", "Days": 7},
+            {"Expiration": "ENABLED", "Days": 2147483647},
+            {"Expiration": "DISABLED"},
+        ],
     )
     def test_accepts(self, expiration_validator, expiration):
         assert list(expiration_validator.iter_errors(expiration)) == []
 
     @pytest.mark.parametrize(
         "expiration",
-        [{"Expiration": "ENABLED", "Days": 6}, {"Expiration": "ENABLED"}],
+        [
+            {"Expiration": "ENABLED", "Days": 6},
+            {"Expiration": "ENABLED", "Days": 2147483648},
+            {"Expiration": "ENABLED"},
+        ],
     )
     def test_rejects(self, expiration_validator, expiration):
         assert list(expiration_validator.iter_errors(expiration)) != []

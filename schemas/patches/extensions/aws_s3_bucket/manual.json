@@ -347,6 +347,7 @@
   "value": {
    "properties": {
     "Days": {
+     "maximum": 2147483647,
      "minimum": 7,
      "type": "integer"
     }
