@@ -1,17 +1,6 @@
 [
  {
   "op": "add",
-  "path": "/definitions/RedirectAllRequestsTo/dependentExcluded",
-  "value": {
-   "RedirectAllRequestsTo": [
-    "ErrorDocument",
-    "IndexDocument",
-    "RoutingRules"
-   ]
-  }
- },
- {
-  "op": "add",
   "path": "/definitions/RoutingRuleCondition/anyOf",
   "value": [
    {
