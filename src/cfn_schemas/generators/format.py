@@ -400,11 +400,14 @@ _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
     ],
     # ARN or role name; Batch documents the name form
     "AWS::Batch::ComputeEnvironment": [
+        # a MANAGED environment treats "" as unset: allow empty alongside the
+        # formats; manual.json requires a non-empty value for UNMANAGED (#114)
         _fmt(
             "/properties/ServiceRole/anyOf",
             [
                 {"format": "AWS::IAM::Role.Arn"},
                 {"format": "AWS::IAM::Role.Name"},
+                {"enum": [""]},
             ],
         ),
         _fmt(
