@@ -426,6 +426,53 @@ class TestFormatGenerator:
         other = run("AWS::SQS::Queue")["/properties/KmsMasterKeyId/anyOf"]
         assert {"enum": [""]} not in other
 
+    def test_lambda_function_kms_key_arn_allows_empty(self, tmp_path):
+        """Lambda Function KmsKeyArn accepts "" alongside the key ARN format (#113)."""
+        from jsonschema import Draft7Validator, FormatChecker
+
+        checker = FormatChecker()
+        checker.checks("AWS::KMS::Key.Arn")(
+            lambda v: not isinstance(v, str)
+            or bool(re.match(r"^arn:aws[a-zA-Z-]*:kms:[a-z0-9-]+:\d{12}:(key|alias)/.+$", v))
+        )
+
+        def run(type_name):
+            sub = tmp_path / type_name.replace("::", "_")
+            sub.mkdir()
+            return self._run_one(
+                sub,
+                {
+                    "typeName": type_name,
+                    "properties": {
+                        "KmsKeyArn": {"type": "string"},
+                        "DurableConfig": {"$ref": "#/definitions/DurableConfig"},
+                    },
+                    "definitions": {
+                        "DurableConfig": {
+                            "type": "object",
+                            "properties": {"KMSKeyArn": {"type": "string"}},
+                        }
+                    },
+                },
+            )
+
+        patches = run("AWS::Lambda::Function")
+        assert "/properties/KmsKeyArn/format" not in patches
+        validator = Draft7Validator(
+            {"type": "string", "anyOf": patches["/properties/KmsKeyArn/anyOf"]},
+            format_checker=checker,
+        )
+        assert validator.is_valid("")
+        assert validator.is_valid("arn:aws:kms:us-east-1:123456789012:key/1234abcd-12ab-34cd-56ef-1234567890ab")
+        assert not validator.is_valid("not a key!")
+        # the type's other key ARN property keeps the plain format
+        durable = "/definitions/DurableConfig/properties/KMSKeyArn/format"
+        assert patches[durable] == "AWS::KMS::Key.Arn"
+        # other types keep the plain format from the generic mapping
+        other = run("AWS::Lambda::CapacityProvider")
+        assert other["/properties/KmsKeyArn/format"] == "AWS::KMS::Key.Arn"
+        assert "/properties/KmsKeyArn/anyOf" not in other
+
     def test_empty_shared_definition_not_stamped(self, tmp_path):
         """Empty {} shared defs are skipped; non-empty shared defs still stamp (#31)."""
         patches = self._run_one(
