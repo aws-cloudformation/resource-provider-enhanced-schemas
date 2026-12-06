@@ -112,6 +112,9 @@ _SKIP_RESOURCE_PATHS: dict[str, list[str]] = {
     "AWS::EC2::CapacityReservationFleet": [
         "/definitions/InstanceTypeSpecification/properties/InstanceType",
     ],
+    # The model's max 100 is CreateManagedPrefixList's per-request limit;
+    # CloudFormation creates a list with more entries, bounded by MaxEntries (#104).
+    "AWS::EC2::PrefixList": ["/properties/Entries"],
     "AWS::ElastiCache::ReplicationGroup": ["/properties/UserGroupIds"],
     "AWS::ElasticLoadBalancingV2::LoadBalancer": ["/properties/Tags"],
     "AWS::ElasticLoadBalancingV2::TargetGroup": ["/properties/Tags"],
