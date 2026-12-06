@@ -1,0 +1,12 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/CognitoAuthorizer/properties/UserPoolArn/anyOf/-",
+  "value": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  }
+ }
+]

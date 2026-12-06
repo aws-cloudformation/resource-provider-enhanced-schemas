@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 import regex
-from jsonschema import Draft7Validator, ValidationError, validators
+from jsonschema import Draft7Validator, Draft202012Validator, ValidationError, validators
 
 from cfn_schemas.assembly import apply_patches, translate_custom_keywords
 
@@ -21,6 +21,11 @@ def _regex_pattern(validator, pattern, instance, schema):
 
 
 RegexValidator = validators.extend(Draft7Validator, {"pattern": _regex_pattern})
+
+# dependentRequired is a 2019-09 keyword that cfn-lint enforces; Draft 7 ignores it.
+DependentRequiredValidator = validators.extend(
+    Draft7Validator, {"dependentRequired": Draft202012Validator.VALIDATORS["dependentRequired"]}
+)
 
 
 def _load_manual(resource_dir: str) -> list[dict]:
@@ -111,6 +116,44 @@ class TestServerlessFunctionAlarms:
     def test_rejects_non_list_scalar(self):
         with pytest.raises(ValidationError):
             RegexValidator(self._alarms_schema()).validate("not-a-list")
+
+
+class TestServerlessApiUserPoolArn:
+    """CognitoAuthorizer.UserPoolArn accepts a string or a list of strings (#103)."""
+
+    # CognitoAuthorizer.UserPoolArn as published in the upstream SAM schema.
+    BASE = {
+        "definitions": {
+            "CognitoAuthorizer": {
+                "type": "object",
+                "properties": {
+                    "UserPoolArn": {"anyOf": [{"type": "object"}, {"type": "string"}]}
+                },
+            }
+        },
+    }
+
+    @pytest.fixture(scope="class")
+    def arn_validator(self):
+        patched = apply_patches(self.BASE, _load_manual("aws_serverless_api"))
+        return RegexValidator(
+            patched["definitions"]["CognitoAuthorizer"]["properties"]["UserPoolArn"]
+        )
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_EXAMPLE",
+            {"Fn::GetAtt": ["UserPool", "Arn"]},
+            ["arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_EXAMPLE"],
+        ],
+    )
+    def test_accepts_string_and_list(self, arn_validator, value):
+        assert list(arn_validator.iter_errors(value)) == []
+
+    @pytest.mark.parametrize("value", [5, [5], True])
+    def test_rejects_bad_value(self, arn_validator, value):
+        assert list(arn_validator.iter_errors(value)) != []
 
 
 class TestIamManagedPolicyArns:
@@ -467,6 +510,529 @@ class TestCodeBuildProjectEnums:
     )
     def test_rejects_name(self, validator_for, name):
         assert list(validator_for(None, "Name").iter_errors(name)) != []
+
+
+class TestS3BucketDefaultRetentionDaysYears:
+    """An Object Lock DefaultRetention takes Days or Years, not both."""
+
+    BASE = {
+        "definitions": {
+            "DefaultRetention": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "Days": {"type": "integer"},
+                    "Mode": {"type": "string"},
+                    "Years": {"type": "integer"},
+                },
+            }
+        }
+    }
+
+    @pytest.fixture
+    def retention_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return Draft7Validator(translate_custom_keywords(schema["definitions"]["DefaultRetention"]))
+
+    @pytest.mark.parametrize(
+        "retention",
+        [{"Mode": "GOVERNANCE", "Days": 30}, {"Mode": "GOVERNANCE", "Years": 1}],
+    )
+    def test_accepts(self, retention_validator, retention):
+        assert list(retention_validator.iter_errors(retention)) == []
+
+    def test_rejects_days_and_years(self, retention_validator):
+        retention = {"Mode": "GOVERNANCE", "Days": 30, "Years": 1}
+        assert list(retention_validator.iter_errors(retention)) != []
+
+
+class TestS3BucketReplicationTimeMinutes:
+    """Replication Time Control accepts only 15 minutes."""
+
+    BASE = {
+        "definitions": {
+            "ReplicationTimeValue": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"Minutes": {"type": "integer"}},
+                "required": ["Minutes"],
+            }
+        }
+    }
+
+    @pytest.fixture
+    def time_value_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return Draft7Validator(schema["definitions"]["ReplicationTimeValue"])
+
+    def test_accepts_15(self, time_value_validator):
+        assert list(time_value_validator.iter_errors({"Minutes": 15})) == []
+
+    @pytest.mark.parametrize("minutes", [1, 14, 16, 60])
+    def test_rejects_other_values(self, time_value_validator, minutes):
+        assert list(time_value_validator.iter_errors({"Minutes": minutes})) != []
+
+
+class TestS3BucketReplicationTimeAndMetrics:
+    """A replication destination takes both ReplicationTime and Metrics, or neither."""
+
+    BASE = {
+        "definitions": {
+            "ReplicationDestination": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "AccessControlTranslation": {"type": "object"},
+                    "Account": {"type": "string"},
+                    "Bucket": {"type": "string"},
+                    "Metrics": {"type": "object"},
+                    "ReplicationTime": {"type": "object"},
+                },
+                "required": ["Bucket"],
+            }
+        }
+    }
+
+    BUCKET = "arn:aws:s3:::destination-bucket"
+
+    @pytest.fixture
+    def destination_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return DependentRequiredValidator(schema["definitions"]["ReplicationDestination"])
+
+    def test_accepts_both(self, destination_validator):
+        destination = {"Bucket": self.BUCKET, "ReplicationTime": {}, "Metrics": {}}
+        assert list(destination_validator.iter_errors(destination)) == []
+
+    def test_accepts_neither(self, destination_validator):
+        assert list(destination_validator.iter_errors({"Bucket": self.BUCKET})) == []
+
+    @pytest.mark.parametrize("present", ["ReplicationTime", "Metrics"])
+    def test_rejects_one_without_the_other(self, destination_validator, present):
+        destination = {"Bucket": self.BUCKET, present: {}}
+        assert list(destination_validator.iter_errors(destination)) != []
+
+
+class TestS3BucketReplicationAccessControlTranslation:
+    """AccessControlTranslation needs the destination Account."""
+
+    BASE = {
+        "definitions": {
+            "ReplicationDestination": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "AccessControlTranslation": {"type": "object"},
+                    "Account": {"type": "string"},
+                    "Bucket": {"type": "string"},
+                    "Metrics": {"type": "object"},
+                    "ReplicationTime": {"type": "object"},
+                },
+                "required": ["Bucket"],
+            }
+        }
+    }
+
+    BUCKET = "arn:aws:s3:::destination-bucket"
+
+    @pytest.fixture
+    def destination_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return DependentRequiredValidator(schema["definitions"]["ReplicationDestination"])
+
+    def test_accepts_with_account(self, destination_validator):
+        destination = {
+            "Bucket": self.BUCKET,
+            "Account": "123456789012",
+            "AccessControlTranslation": {},
+        }
+        assert list(destination_validator.iter_errors(destination)) == []
+
+    def test_rejects_without_account(self, destination_validator):
+        destination = {"Bucket": self.BUCKET, "AccessControlTranslation": {}}
+        assert list(destination_validator.iter_errors(destination)) != []
+
+
+class TestS3BucketReplicationRulePrefixFilter:
+    """A replication rule uses the V1 Prefix or the V2 Filter, not both."""
+
+    BASE = {
+        "definitions": {
+            "ReplicationRule": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "DeleteMarkerReplication": {"type": "object"},
+                    "Filter": {"type": "object"},
+                    "Prefix": {"type": "string"},
+                    "Status": {"type": "string"},
+                },
+            }
+        }
+    }
+
+    @pytest.fixture
+    def rule_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return Draft7Validator(translate_custom_keywords(schema["definitions"]["ReplicationRule"]))
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "Prefix": "logs/"},
+            {
+                "Status": "Enabled",
+                "Filter": {"Prefix": "logs/"},
+                "DeleteMarkerReplication": {"Status": "Disabled"},
+            },
+        ],
+    )
+    def test_accepts(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) == []
+
+    def test_rejects_prefix_with_filter(self, rule_validator):
+        rule = {
+            "Status": "Enabled",
+            "Prefix": "logs/",
+            "Filter": {"Prefix": "logs/"},
+            "DeleteMarkerReplication": {"Status": "Disabled"},
+        }
+        assert list(rule_validator.iter_errors(rule)) != []
+
+
+class TestS3BucketReplicationRuleDeleteMarkerReplication:
+    """A V2 rule with a Filter needs DeleteMarkerReplication, Disabled for tag-based filters."""
+
+    BASE = {
+        "definitions": {
+            "ReplicationRule": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "DeleteMarkerReplication": {"type": "object"},
+                    "Filter": {"type": "object"},
+                    "Prefix": {"type": "string"},
+                    "Status": {"type": "string"},
+                },
+            }
+        }
+    }
+
+    TAG = {"Key": "k", "Value": "v"}
+
+    @pytest.fixture
+    def rule_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return DependentRequiredValidator(
+            translate_custom_keywords(schema["definitions"]["ReplicationRule"])
+        )
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "Prefix": "logs/"},
+            {
+                "Status": "Enabled",
+                "Filter": {},
+                "DeleteMarkerReplication": {"Status": "Enabled"},
+            },
+            {
+                "Status": "Enabled",
+                "Filter": {"Prefix": "logs/"},
+                "DeleteMarkerReplication": {"Status": "Enabled"},
+            },
+            {
+                "Status": "Enabled",
+                "Filter": {"TagFilter": TAG},
+                "DeleteMarkerReplication": {"Status": "Disabled"},
+            },
+            {
+                "Status": "Enabled",
+                "Filter": {"And": {"Prefix": "logs/", "TagFilters": [TAG]}},
+                "DeleteMarkerReplication": {"Status": "Disabled"},
+            },
+            {
+                "Status": "Enabled",
+                "Filter": {"And": {"Prefix": "logs/", "TagFilters": []}},
+                "DeleteMarkerReplication": {"Status": "Enabled"},
+            },
+        ],
+    )
+    def test_accepts(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) == []
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "Filter": {"Prefix": "logs/"}},
+            {"Status": "Enabled", "Filter": {}},
+            {
+                "Status": "Enabled",
+                "Filter": {"TagFilter": TAG},
+                "DeleteMarkerReplication": {"Status": "Enabled"},
+            },
+            {
+                "Status": "Enabled",
+                "Filter": {"And": {"TagFilters": [TAG]}},
+                "DeleteMarkerReplication": {"Status": "Enabled"},
+            },
+        ],
+    )
+    def test_rejects(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) != []
+
+
+class TestS3BucketLifecycleTransitionSingularPlural:
+    """A lifecycle rule uses Transition or Transitions, and NoncurrentVersionTransition or NoncurrentVersionTransitions, not both of a pair."""
+
+    BASE = {
+        "definitions": {
+            "Rule": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "AbortIncompleteMultipartUpload": {"type": "object"},
+                    "ExpirationDate": {"type": "string"},
+                    "ExpirationInDays": {"type": "integer"},
+                    "ExpiredObjectDeleteMarker": {"type": "boolean"},
+                    "ObjectSizeGreaterThan": {"type": "string"},
+                    "ObjectSizeLessThan": {"type": "string"},
+                    "Status": {"type": "string"},
+                    "Transition": {"type": "object"},
+                    "Transitions": {"type": "array", "items": {"type": "object"}},
+                    "NoncurrentVersionTransition": {"type": "object"},
+                    "NoncurrentVersionTransitions": {
+                        "type": "array",
+                        "items": {"type": "object"},
+                    },
+                    "TagFilters": {"type": "array", "items": {"type": "object"}},
+                },
+                "required": ["Status"],
+            }
+        }
+    }
+
+    @pytest.fixture
+    def rule_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return Draft7Validator(translate_custom_keywords(schema["definitions"]["Rule"]))
+
+    TRANSITION = {"StorageClass": "GLACIER", "TransitionInDays": 30}
+
+    @pytest.mark.parametrize("key", ["Transition", "Transitions"])
+    def test_accepts_one(self, rule_validator, key):
+        value = self.TRANSITION if key == "Transition" else [self.TRANSITION]
+        assert list(rule_validator.iter_errors({"Status": "Enabled", key: value})) == []
+
+    def test_accepts_empty_transitions_beside_transition(self, rule_validator):
+        rule = {"Status": "Enabled", "Transition": self.TRANSITION, "Transitions": []}
+        assert list(rule_validator.iter_errors(rule)) == []
+
+    def test_rejects_both(self, rule_validator):
+        rule = {
+            "Status": "Enabled",
+            "Transition": self.TRANSITION,
+            "Transitions": [self.TRANSITION],
+        }
+        assert list(rule_validator.iter_errors(rule)) != []
+
+    NONCURRENT_TRANSITION = {"StorageClass": "GLACIER", "TransitionInDays": 30}
+
+    @pytest.mark.parametrize("key", ["NoncurrentVersionTransition", "NoncurrentVersionTransitions"])
+    def test_accepts_one_noncurrent(self, rule_validator, key):
+        value = (
+            self.NONCURRENT_TRANSITION
+            if key == "NoncurrentVersionTransition"
+            else [self.NONCURRENT_TRANSITION]
+        )
+        assert list(rule_validator.iter_errors({"Status": "Enabled", key: value})) == []
+
+    def test_accepts_current_and_noncurrent_forms_together(self, rule_validator):
+        rule = {
+            "Status": "Enabled",
+            "Transition": self.TRANSITION,
+            "NoncurrentVersionTransitions": [self.NONCURRENT_TRANSITION],
+        }
+        assert list(rule_validator.iter_errors(rule)) == []
+
+    def test_rejects_both_noncurrent(self, rule_validator):
+        rule = {
+            "Status": "Enabled",
+            "NoncurrentVersionTransition": self.NONCURRENT_TRANSITION,
+            "NoncurrentVersionTransitions": [self.NONCURRENT_TRANSITION],
+        }
+        assert list(rule_validator.iter_errors(rule)) != []
+
+
+class TestS3BucketLifecycleExpiredObjectDeleteMarker:
+    """ExpiredObjectDeleteMarker: true cannot be combined with ExpirationInDays, ExpirationDate or TagFilters."""
+
+    BASE = {
+        "definitions": {
+            "Rule": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "AbortIncompleteMultipartUpload": {"type": "object"},
+                    "ExpirationDate": {"type": "string"},
+                    "ExpirationInDays": {"type": "integer"},
+                    "ExpiredObjectDeleteMarker": {"type": "boolean"},
+                    "ObjectSizeGreaterThan": {"type": "string"},
+                    "ObjectSizeLessThan": {"type": "string"},
+                    "Status": {"type": "string"},
+                    "Transition": {"type": "object"},
+                    "Transitions": {"type": "array", "items": {"type": "object"}},
+                    "NoncurrentVersionTransition": {"type": "object"},
+                    "NoncurrentVersionTransitions": {
+                        "type": "array",
+                        "items": {"type": "object"},
+                    },
+                    "TagFilters": {"type": "array", "items": {"type": "object"}},
+                },
+                "required": ["Status"],
+            }
+        }
+    }
+
+    @pytest.fixture
+    def rule_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return Draft7Validator(translate_custom_keywords(schema["definitions"]["Rule"]))
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "ExpiredObjectDeleteMarker": True},
+            {"Status": "Enabled", "ExpirationInDays": 30},
+            {"Status": "Enabled", "ExpiredObjectDeleteMarker": False, "ExpirationInDays": 30},
+        ],
+    )
+    def test_accepts(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) == []
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "ExpiredObjectDeleteMarker": True, "TagFilters": []},
+            {
+                "Status": "Enabled",
+                "ExpiredObjectDeleteMarker": False,
+                "ExpirationDate": "2030-01-01T00:00:00Z",
+            },
+            {
+                "Status": "Enabled",
+                "ExpiredObjectDeleteMarker": False,
+                "TagFilters": [{"Key": "k", "Value": "v"}],
+            },
+            {
+                "Status": "Enabled",
+                "ExpiredObjectDeleteMarker": True,
+                "NoncurrentVersionTransitions": [
+                    {"StorageClass": "GLACIER", "TransitionInDays": 30}
+                ],
+            },
+        ],
+    )
+    def test_accepts_other_combinations(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) == []
+
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            {"ExpirationInDays": 30},
+            {"ExpirationDate": "2030-01-01T00:00:00Z"},
+            {"TagFilters": [{"Key": "k", "Value": "v"}]},
+        ],
+    )
+    def test_rejects_delete_marker_with(self, rule_validator, extra):
+        rule = {"Status": "Enabled", "ExpiredObjectDeleteMarker": True, **extra}
+        assert list(rule_validator.iter_errors(rule)) != []
+
+
+class TestS3BucketLifecycleDateDaysMix:
+    """A lifecycle rule schedules its expiration and transitions by date or by days, not both."""
+
+    BASE = {
+        "definitions": {
+            "Rule": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "AbortIncompleteMultipartUpload": {"type": "object"},
+                    "ExpirationDate": {"type": "string"},
+                    "ExpirationInDays": {"type": "integer"},
+                    "ExpiredObjectDeleteMarker": {"type": "boolean"},
+                    "ObjectSizeGreaterThan": {"type": "string"},
+                    "ObjectSizeLessThan": {"type": "string"},
+                    "Status": {"type": "string"},
+                    "Transition": {"type": "object"},
+                    "Transitions": {"type": "array", "items": {"type": "object"}},
+                    "NoncurrentVersionTransition": {"type": "object"},
+                    "NoncurrentVersionTransitions": {
+                        "type": "array",
+                        "items": {"type": "object"},
+                    },
+                    "TagFilters": {"type": "array", "items": {"type": "object"}},
+                },
+                "required": ["Status"],
+            }
+        }
+    }
+
+    @pytest.fixture
+    def rule_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return Draft7Validator(translate_custom_keywords(schema["definitions"]["Rule"]))
+
+    DATE = "2030-01-01T00:00:00Z"
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {
+                "Status": "Enabled",
+                "ExpirationDate": "2030-01-01T00:00:00Z",
+                "Transitions": [
+                    {"StorageClass": "GLACIER", "TransitionDate": "2029-01-01T00:00:00Z"}
+                ],
+            },
+            {
+                "Status": "Enabled",
+                "ExpirationInDays": 365,
+                "Transition": {"StorageClass": "GLACIER", "TransitionInDays": 30},
+            },
+            {"Status": "Enabled", "ExpirationInDays": 365},
+        ],
+    )
+    def test_accepts(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) == []
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {
+                "Status": "Enabled",
+                "ExpirationInDays": 365,
+                "Transitions": [
+                    {"StorageClass": "GLACIER", "TransitionDate": "2029-01-01T00:00:00Z"}
+                ],
+            },
+            {
+                "Status": "Enabled",
+                "ExpirationDate": "2030-01-01T00:00:00Z",
+                "Transition": {"StorageClass": "GLACIER", "TransitionInDays": 30},
+            },
+            {
+                "Status": "Enabled",
+                "Transitions": [
+                    {"StorageClass": "STANDARD_IA", "TransitionInDays": 30},
+                    {"StorageClass": "GLACIER", "TransitionDate": "2029-01-01T00:00:00Z"},
+                ],
+            },
+        ],
+    )
+    def test_rejects_mix(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) != []
 
 
 class TestS3BucketMetadataConfigurationVersions:
