@@ -367,6 +367,55 @@ class TestDlmCreateRuleInterval:
         assert list(create_rule_validator.iter_errors(create_rule)) != []
 
 
+class TestBatchComputeEnvironmentServiceRole:
+    """An UNMANAGED compute environment needs a non-empty ServiceRole (#114)."""
+
+    # The properties of AWS::Batch::ComputeEnvironment that the manual patch touches.
+    BASE = {
+        "properties": {
+            "Type": {"type": "string"},
+            "ServiceRole": {"type": "string"},
+        },
+        "definitions": {
+            "ComputeResources": {
+                "type": "object",
+                "properties": {"AllocationStrategy": {"type": "string"}},
+            }
+        },
+    }
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_batch_computeenvironment"))
+        return Draft7Validator(translate_custom_keywords(schema))
+
+    @pytest.mark.parametrize(
+        "properties",
+        [
+            # MANAGED: the conditional does not fire; the format patch accepts "".
+            {"Type": "MANAGED", "ServiceRole": ""},
+            {"Type": "managed", "ServiceRole": ""},
+            {"Type": "MANAGED"},
+            {"Type": "UNMANAGED", "ServiceRole": "BatchServiceRole"},
+            # Type absent: the base schema's required reports it, not this patch.
+            {"ServiceRole": ""},
+        ],
+    )
+    def test_accepts(self, validator, properties):
+        assert list(validator.iter_errors(properties)) == []
+
+    @pytest.mark.parametrize(
+        "properties",
+        [
+            {"Type": "UNMANAGED", "ServiceRole": ""},
+            {"Type": "unmanaged", "ServiceRole": ""},
+            {"Type": "UNMANAGED"},
+        ],
+    )
+    def test_rejects(self, validator, properties):
+        assert list(validator.iter_errors(properties)) != []
+
+
 class TestCodeBuildProjectEnums:
     """Source/Artifacts take the lowercase form of every value, Environment only aliases (#82)."""
 
@@ -510,6 +559,62 @@ class TestCodeBuildProjectEnums:
     )
     def test_rejects_name(self, validator_for, name):
         assert list(validator_for(None, "Name").iter_errors(name)) != []
+
+
+class TestDynamoDbGlobalTableLocalSecondaryIndexes:
+    """An empty LocalSecondaryIndexes list does not require a range key (#105)."""
+
+    # The properties the allOf reads, as published in the AWS::DynamoDB::GlobalTable
+    # provider schema, plus the SSESpecification the other manual patch targets.
+    BASE = {
+        "type": "object",
+        "properties": {
+            "AttributeDefinitions": {"type": "array", "minItems": 1},
+            "KeySchema": {"type": "array", "minItems": 1, "maxItems": 2},
+            "LocalSecondaryIndexes": {"type": "array"},
+        },
+        "definitions": {
+            "SSESpecification": {
+                "type": "object",
+                "properties": {"SSEType": {"type": "string"}},
+            }
+        },
+    }
+    HASH_ONLY = {
+        "AttributeDefinitions": [{"AttributeName": "pk", "AttributeType": "S"}],
+        "KeySchema": [{"AttributeName": "pk", "KeyType": "HASH"}],
+    }
+    HASH_RANGE = {
+        "AttributeDefinitions": [
+            {"AttributeName": "pk", "AttributeType": "S"},
+            {"AttributeName": "sk", "AttributeType": "S"},
+        ],
+        "KeySchema": [
+            {"AttributeName": "pk", "KeyType": "HASH"},
+            {"AttributeName": "sk", "KeyType": "RANGE"},
+        ],
+    }
+    INDEX = {"IndexName": "lsi"}
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_dynamodb_globaltable"))
+        return RegexValidator(schema)
+
+    @pytest.mark.parametrize(
+        "table",
+        [
+            HASH_ONLY,
+            {**HASH_ONLY, "LocalSecondaryIndexes": []},
+            {**HASH_RANGE, "LocalSecondaryIndexes": [INDEX]},
+        ],
+    )
+    def test_accepts(self, validator, table):
+        assert list(validator.iter_errors(table)) == []
+
+    def test_rejects_index_on_hash_only_key(self, validator):
+        table = {**self.HASH_ONLY, "LocalSecondaryIndexes": [self.INDEX]}
+        assert list(validator.iter_errors(table)) != []
 
 
 class TestS3BucketDefaultRetentionDaysYears:
@@ -1033,6 +1138,93 @@ class TestS3BucketLifecycleDateDaysMix:
     )
     def test_rejects_mix(self, rule_validator, rule):
         assert list(rule_validator.iter_errors(rule)) != []
+
+
+class TestS3BucketKmsMasterKeyId:
+    """KMSMasterKeyID is only accepted with a KMS SSEAlgorithm, not with AES256."""
+
+    # ServerSideEncryptionByDefault as published in the AWS::S3::Bucket provider schema.
+    BASE = {
+        "definitions": {
+            "ServerSideEncryptionByDefault": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "KMSMasterKeyID": {"type": "string"},
+                    "SSEAlgorithm": {
+                        "type": "string",
+                        "enum": ["aws:kms", "AES256", "aws:kms:dsse"],
+                    },
+                },
+                "required": ["SSEAlgorithm"],
+            }
+        }
+    }
+
+    KEY = "arn:aws:kms:us-east-1:123456789012:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+
+    @pytest.fixture(scope="class")
+    def sse_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return RegexValidator(schema["definitions"]["ServerSideEncryptionByDefault"])
+
+    @pytest.mark.parametrize(
+        "sse",
+        [
+            {"SSEAlgorithm": "AES256"},
+            {"SSEAlgorithm": "aws:kms"},
+            {"SSEAlgorithm": "aws:kms", "KMSMasterKeyID": KEY},
+            {"SSEAlgorithm": "aws:kms:dsse", "KMSMasterKeyID": KEY},
+        ],
+    )
+    def test_accepts(self, sse_validator, sse):
+        assert list(sse_validator.iter_errors(sse)) == []
+
+    def test_rejects_key_with_aes256(self, sse_validator):
+        sse = {"SSEAlgorithm": "AES256", "KMSMasterKeyID": self.KEY}
+        assert list(sse_validator.iter_errors(sse)) != []
+
+
+class TestS3ExpressDirectoryBucketKmsMasterKeyId:
+    """KMSMasterKeyID is only accepted with aws:kms on a directory bucket, not with AES256."""
+
+    # ServerSideEncryptionByDefault as published in the AWS::S3Express::DirectoryBucket
+    # provider schema, whose SSEAlgorithm is only aws:kms or AES256.
+    BASE = {
+        "definitions": {
+            "ServerSideEncryptionByDefault": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "KMSMasterKeyID": {"type": "string"},
+                    "SSEAlgorithm": {"type": "string", "enum": ["aws:kms", "AES256"]},
+                },
+                "required": ["SSEAlgorithm"],
+            }
+        }
+    }
+
+    KEY = TestS3BucketKmsMasterKeyId.KEY
+
+    @pytest.fixture(scope="class")
+    def sse_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3express_directorybucket"))
+        return RegexValidator(schema["definitions"]["ServerSideEncryptionByDefault"])
+
+    @pytest.mark.parametrize(
+        "sse",
+        [
+            {"SSEAlgorithm": "AES256"},
+            {"SSEAlgorithm": "aws:kms"},
+            {"SSEAlgorithm": "aws:kms", "KMSMasterKeyID": KEY},
+        ],
+    )
+    def test_accepts(self, sse_validator, sse):
+        assert list(sse_validator.iter_errors(sse)) == []
+
+    def test_rejects_key_with_aes256(self, sse_validator):
+        sse = {"SSEAlgorithm": "AES256", "KMSMasterKeyID": self.KEY}
+        assert list(sse_validator.iter_errors(sse)) != []
 
 
 class TestS3BucketRedirectRuleReplaceKey:

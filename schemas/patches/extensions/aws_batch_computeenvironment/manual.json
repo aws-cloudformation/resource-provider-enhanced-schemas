@@ -1,6 +1,36 @@
 [
  {
   "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enumCaseInsensitive": [
+        "unmanaged"
+       ]
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ServiceRole": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "ServiceRole"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
   "path": "/definitions/ComputeResources/properties/AllocationStrategy/enumCaseInsensitive",
   "value": [
    "best_fit",

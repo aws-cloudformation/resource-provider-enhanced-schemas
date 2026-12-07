@@ -281,6 +281,28 @@
  },
  {
   "op": "add",
+  "path": "/definitions/ServerSideEncryptionByDefault/if",
+  "value": {
+   "required": [
+    "KMSMasterKeyID"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerSideEncryptionByDefault/then",
+  "value": {
+   "properties": {
+    "SSEAlgorithm": {
+     "not": {
+      "const": "AES256"
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
   "path": "/definitions/RedirectRule/dependentExcluded",
   "value": {
    "ReplaceKeyPrefixWith": [
