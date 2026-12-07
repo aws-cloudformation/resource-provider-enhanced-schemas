@@ -110,7 +110,7 @@ _ARN_MAPPINGS: list[tuple[list[str], str, set[str]]] = [
     (
         ["KmsKeyArn", "KMSKeyArn", "KmsArn", "KMSArn"],
         "AWS::KMS::Key.Arn",
-        set(),
+        {"AWS::Lambda::Function"},
     ),
     (
         ["TopicArn", "TopicARN", "SnsTopicArn", "SNSTopicArn", "SnsTopicARN"],
@@ -262,8 +262,19 @@ _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
     "AWS::SQS::Queue": [
         _fmt("/properties/Arn/format", "AWS::SQS::Queue.Arn"),
     ],
+    # KmsKeyArn handled per property; type excluded from the generic mapping (#113)
     "AWS::Lambda::Function": [
         _fmt("/properties/Arn/format", "AWS::Lambda::Function.Arn"),
+        # CloudFormation treats "" as unset: allow empty alongside the format
+        _fmt(
+            "/properties/KmsKeyArn/anyOf",
+            [{"format": "AWS::KMS::Key.Arn"}, {"enum": [""]}],
+        ),
+        # "" not deploy-tested here; plain format (generic mapping skipped for this type)
+        _fmt(
+            "/definitions/DurableConfig/properties/KMSKeyArn/format",
+            "AWS::KMS::Key.Arn",
+        ),
     ],
     "AWS::KMS::Key": [
         _fmt("/properties/Arn/format", "AWS::KMS::Key.Arn"),
@@ -400,11 +411,14 @@ _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
     ],
     # ARN or role name; Batch documents the name form
     "AWS::Batch::ComputeEnvironment": [
+        # a MANAGED environment treats "" as unset: allow empty alongside the
+        # formats; manual.json requires a non-empty value for UNMANAGED (#114)
         _fmt(
             "/properties/ServiceRole/anyOf",
             [
                 {"format": "AWS::IAM::Role.Arn"},
                 {"format": "AWS::IAM::Role.Name"},
+                {"enum": [""]},
             ],
         ),
         _fmt(
