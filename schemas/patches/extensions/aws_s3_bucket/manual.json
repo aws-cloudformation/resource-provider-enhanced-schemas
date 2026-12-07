@@ -347,5 +347,72 @@
     "IndexDocument"
    ]
   }
+ },
+ {
+  "op": "add",
+  "path": "/dependentExcluded",
+  "value": {
+   "MetadataConfiguration": [
+    "MetadataTableConfiguration"
+   ],
+   "MetadataTableConfiguration": [
+    "MetadataConfiguration"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MetadataTableEncryptionConfiguration/if",
+  "value": {
+   "properties": {
+    "SseAlgorithm": {
+     "const": "aws:kms",
+     "type": "string"
+    }
+   },
+   "required": [
+    "SseAlgorithm"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MetadataTableEncryptionConfiguration/then",
+  "value": {
+   "required": [
+    "KmsKeyArn"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RecordExpiration/if",
+  "value": {
+   "properties": {
+    "Expiration": {
+     "const": "ENABLED",
+     "type": "string"
+    }
+   },
+   "required": [
+    "Expiration"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RecordExpiration/then",
+  "value": {
+   "properties": {
+    "Days": {
+     "maximum": 2147483647,
+     "minimum": 7,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "Days"
+   ]
+  }
  }
 ]
