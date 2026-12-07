@@ -30,11 +30,23 @@
   "op": "add",
   "path": "/definitions/Rule/dependentExcluded",
   "value": {
+   "NoncurrentVersionTransition": [
+    "NoncurrentVersionTransitions"
+   ],
+   "NoncurrentVersionTransitions": [
+    "NoncurrentVersionTransition"
+   ],
    "ObjectSizeGreaterThan": [
     "AbortIncompleteMultipartUpload"
    ],
    "ObjectSizeLessThan": [
     "AbortIncompleteMultipartUpload"
+   ],
+   "Transition": [
+    "Transitions"
+   ],
+   "Transitions": [
+    "Transition"
    ]
   }
  },
@@ -47,5 +59,235 @@
   "op": "add",
   "path": "/properties/BucketName/pattern",
   "value": "^([a-z0-9][a-z0-9.-]*[a-z0-9])?$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Rule/not",
+  "value": {
+   "anyOf": [
+    {
+     "required": [
+      "ExpirationInDays"
+     ]
+    },
+    {
+     "required": [
+      "ExpirationDate"
+     ]
+    },
+    {
+     "required": [
+      "TagFilters"
+     ]
+    }
+   ],
+   "properties": {
+    "ExpiredObjectDeleteMarker": {
+     "const": true,
+     "type": "boolean"
+    },
+    "TagFilters": {
+     "minItems": 1,
+     "type": "array"
+    }
+   },
+   "required": [
+    "ExpiredObjectDeleteMarker"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Rule/if",
+  "value": {
+   "anyOf": [
+    {
+     "required": [
+      "ExpirationDate"
+     ]
+    },
+    {
+     "properties": {
+      "Transition": {
+       "required": [
+        "TransitionDate"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "Transition"
+     ]
+    },
+    {
+     "properties": {
+      "Transitions": {
+       "contains": {
+        "required": [
+         "TransitionDate"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      }
+     },
+     "required": [
+      "Transitions"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Rule/then",
+  "value": {
+   "not": {
+    "anyOf": [
+     {
+      "required": [
+       "ExpirationInDays"
+      ]
+     },
+     {
+      "properties": {
+       "Transition": {
+        "required": [
+         "TransitionInDays"
+        ],
+        "type": "object"
+       }
+      },
+      "required": [
+       "Transition"
+      ]
+     },
+     {
+      "properties": {
+       "Transitions": {
+        "contains": {
+         "required": [
+          "TransitionInDays"
+         ],
+         "type": "object"
+        },
+        "type": "array"
+       }
+      },
+      "required": [
+       "Transitions"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DefaultRetention/dependentExcluded",
+  "value": {
+   "Days": [
+    "Years"
+   ],
+   "Years": [
+    "Days"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationTimeValue/properties/Minutes/enum",
+  "value": [
+   15
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationDestination/dependentRequired",
+  "value": {
+   "AccessControlTranslation": [
+    "Account"
+   ],
+   "Metrics": [
+    "ReplicationTime"
+   ],
+   "ReplicationTime": [
+    "Metrics"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationRule/dependentExcluded",
+  "value": {
+   "Filter": [
+    "Prefix"
+   ],
+   "Prefix": [
+    "Filter"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationRule/dependentRequired",
+  "value": {
+   "Filter": [
+    "DeleteMarkerReplication"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationRule/not",
+  "value": {
+   "properties": {
+    "DeleteMarkerReplication": {
+     "properties": {
+      "Status": {
+       "const": "Enabled",
+       "type": "string"
+      }
+     },
+     "required": [
+      "Status"
+     ],
+     "type": "object"
+    },
+    "Filter": {
+     "anyOf": [
+      {
+       "required": [
+        "TagFilter"
+       ]
+      },
+      {
+       "properties": {
+        "And": {
+         "properties": {
+          "TagFilters": {
+           "minItems": 1,
+           "type": "array"
+          }
+         },
+         "required": [
+          "TagFilters"
+         ],
+         "type": "object"
+        }
+       },
+       "required": [
+        "And"
+       ]
+      }
+     ],
+     "type": "object"
+    }
+   },
+   "required": [
+    "DeleteMarkerReplication",
+    "Filter"
+   ]
+  }
  }
 ]

@@ -130,6 +130,8 @@ _ARN_MAPPINGS: list[tuple[list[str], str, set[str]]] = [
 ]
 
 _ROLE_ARN_SUFFIXES = ("RoleArn", "RoleARN")
+# Accept a role name too; set per property in _MANUAL_PATCHES (#101)
+_ROLE_ARN_SUFFIX_EXCLUSIONS = {"AWS::ECS::TaskDefinition"}
 
 # Prefix exclusions for ARN mappings
 _ARN_PREFIX_EXCLUSIONS: dict[str, list[str]] = {
@@ -196,6 +198,9 @@ _SG_NAME = "AWS::EC2::SecurityGroup.Name"
 _SG_IDS_FMT = "AWS::EC2::SecurityGroup.Ids"
 _SG_NAMES_FMT = "AWS::EC2::SecurityGroup.Names"
 
+# Types whose KMS key property is set per property in _MANUAL_PATCHES (#102)
+_KMS_SKIP_TYPES = {"AWS::SNS::Topic"}
+
 # Manual overrides for resources that need special handling
 _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
     "AWS::EC2::SecurityGroup": [
@@ -241,6 +246,8 @@ _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
     ],
     "AWS::IAM::Role": [
         _fmt("/properties/Arn/format", "AWS::IAM::Role.Arn"),
+        # Ref returns RoleName, so a Ref matches a destination accepting a name (#101)
+        _fmt("/properties/RoleName/format", "AWS::IAM::Role.Name"),
     ],
     "AWS::EC2::IPAMPool": [
         _fmt("/definitions/Cidr/anyOf", [
@@ -351,6 +358,19 @@ _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
     "AWS::SageMaker::Domain": [
         _fmt("/properties/SecurityGroupIdForDomainBoundary/format", _SG_ID),
     ],
+    # KmsMasterKeyId handled per property; type skipped in the generic KMS block (#102)
+    "AWS::SNS::Topic": [
+        # CloudFormation treats "" as unset: allow empty alongside the KMS formats
+        _fmt(
+            "/properties/KmsMasterKeyId/anyOf",
+            [
+                {"format": "AWS::KMS::Key.Arn"},
+                {"format": "AWS::KMS::Key.Id"},
+                {"format": "AWS::KMS::Alias.AliasName"},
+                {"enum": [""]},
+            ],
+        ),
+    ],
     # RoleArn handled per property; type excluded from the generic mapping (#49)
     "AWS::DevOpsAgent::Service": [
         # documented "" sentinel: allow empty alongside the format
@@ -389,6 +409,23 @@ _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
         ),
         _fmt(
             "/definitions/ComputeResources/properties/SpotIamFleetRole/anyOf",
+            [
+                {"format": "AWS::IAM::Role.Arn"},
+                {"format": "AWS::IAM::Role.Name"},
+            ],
+        ),
+    ],
+    # ARN or role name; ECS stores the ARN of a named role (#101)
+    "AWS::ECS::TaskDefinition": [
+        _fmt(
+            "/properties/TaskRoleArn/anyOf",
+            [
+                {"format": "AWS::IAM::Role.Arn"},
+                {"format": "AWS::IAM::Role.Name"},
+            ],
+        ),
+        _fmt(
+            "/properties/ExecutionRoleArn/anyOf",
             [
                 {"format": "AWS::IAM::Role.Arn"},
                 {"format": "AWS::IAM::Role.Name"},
@@ -521,7 +558,7 @@ class FormatGenerator(BaseGenerator):
                             resource_patches.append(p)
 
             # Suffix match for *RoleArn/*RoleARN
-            if not _is_excluded(resource_type, "AWS::IAM::Role.Arn", set()):
+            if not _is_excluded(resource_type, "AWS::IAM::Role.Arn", _ROLE_ARN_SUFFIX_EXCLUSIONS):
                 for section in ["definitions", "properties"]:
                     container = schema.get(section, {})
                     if section == "definitions":
@@ -552,7 +589,7 @@ class FormatGenerator(BaseGenerator):
                 "KMSMasterKeyID",
             ]
             for path in _descend(schema, _kms_props):
-                if path[-2] == "properties":
+                if path[-2] == "properties" and resource_type not in _KMS_SKIP_TYPES:
                     ref = "#/" + "/".join(path)
                     ref, _ = _resolve_through_refs(ref, resolver)
                     resource_patches.append({
