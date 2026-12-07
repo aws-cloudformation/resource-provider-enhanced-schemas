@@ -561,7 +561,8 @@ class TestFormatGenerator:
             {"format": "AWS::IAM::Role.Arn"},
             {"format": "AWS::IAM::Role.Name"},
         ]
-        assert batch["/properties/ServiceRole/anyOf"] == expected
+        # a MANAGED environment treats "" as unset (#114)
+        assert batch["/properties/ServiceRole/anyOf"] == [*expected, {"enum": [""]}]
         assert (
             batch[
                 "/definitions/ComputeResources/properties/SpotIamFleetRole/anyOf"
@@ -572,6 +573,43 @@ class TestFormatGenerator:
         assert "/properties/ServiceRole/format" not in batch
         # the name branch is a named format, never an inline regex
         assert all("pattern" not in branch for branch in expected)
+
+    def test_batch_service_role_allows_empty(self, tmp_path):
+        """Batch ServiceRole accepts "" alongside the role formats (#114)."""
+        from jsonschema import Draft7Validator, FormatChecker
+
+        checker = FormatChecker()
+        for name, pattern in {
+            "AWS::IAM::Role.Arn": r"^arn:aws[a-zA-Z-]*:iam::\d{12}:role/.+$",
+            "AWS::IAM::Role.Name": r"^(/[!-~]+/)?[a-zA-Z0-9_+=,.@-]{1,64}$",
+        }.items():
+            checker.checks(name)(lambda v, p=pattern: not isinstance(v, str) or bool(re.match(p, v)))
+
+        batch = self._run_one(
+            tmp_path,
+            {
+                "typeName": "AWS::Batch::ComputeEnvironment",
+                "properties": {"ServiceRole": {"type": "string"}},
+                "definitions": {
+                    "ComputeResources": {
+                        "type": "object",
+                        "properties": {"SpotIamFleetRole": {"type": "string"}},
+                    }
+                },
+            },
+        )
+
+        def validator(path):
+            return Draft7Validator({"type": "string", "anyOf": batch[path]}, format_checker=checker)
+
+        service_role = validator("/properties/ServiceRole/anyOf")
+        assert service_role.is_valid("")
+        assert service_role.is_valid("BatchServiceRole")
+        assert service_role.is_valid("arn:aws:iam::123456789012:role/BatchServiceRole")
+        assert not service_role.is_valid("not a role!")
+        # SpotIamFleetRole keeps the two formats alone
+        spot_role = validator("/definitions/ComputeResources/properties/SpotIamFleetRole/anyOf")
+        assert not spot_role.is_valid("")
 
     def test_ecs_task_definition_roles_accept_arn_or_name(self, tmp_path):
         """ECS accepts a role name in TaskRoleArn and ExecutionRoleArn (#101)."""

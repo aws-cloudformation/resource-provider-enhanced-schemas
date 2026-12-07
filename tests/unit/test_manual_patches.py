@@ -367,6 +367,55 @@ class TestDlmCreateRuleInterval:
         assert list(create_rule_validator.iter_errors(create_rule)) != []
 
 
+class TestBatchComputeEnvironmentServiceRole:
+    """An UNMANAGED compute environment needs a non-empty ServiceRole (#114)."""
+
+    # The properties of AWS::Batch::ComputeEnvironment that the manual patch touches.
+    BASE = {
+        "properties": {
+            "Type": {"type": "string"},
+            "ServiceRole": {"type": "string"},
+        },
+        "definitions": {
+            "ComputeResources": {
+                "type": "object",
+                "properties": {"AllocationStrategy": {"type": "string"}},
+            }
+        },
+    }
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_batch_computeenvironment"))
+        return Draft7Validator(translate_custom_keywords(schema))
+
+    @pytest.mark.parametrize(
+        "properties",
+        [
+            # MANAGED: the conditional does not fire; the format patch accepts "".
+            {"Type": "MANAGED", "ServiceRole": ""},
+            {"Type": "managed", "ServiceRole": ""},
+            {"Type": "MANAGED"},
+            {"Type": "UNMANAGED", "ServiceRole": "BatchServiceRole"},
+            # Type absent: the base schema's required reports it, not this patch.
+            {"ServiceRole": ""},
+        ],
+    )
+    def test_accepts(self, validator, properties):
+        assert list(validator.iter_errors(properties)) == []
+
+    @pytest.mark.parametrize(
+        "properties",
+        [
+            {"Type": "UNMANAGED", "ServiceRole": ""},
+            {"Type": "unmanaged", "ServiceRole": ""},
+            {"Type": "UNMANAGED"},
+        ],
+    )
+    def test_rejects(self, validator, properties):
+        assert list(validator.iter_errors(properties)) != []
+
+
 class TestCodeBuildProjectEnums:
     """Source/Artifacts take the lowercase form of every value, Environment only aliases (#82)."""
 
