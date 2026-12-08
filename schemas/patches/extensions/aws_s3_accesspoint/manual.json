@@ -1,10 +1,7 @@
 [
  {
   "op": "add",
-  "path": "/properties/Name/not",
-  "value": {
-   "type": "string",
-   "pattern": "-s3alias$"
-  }
+  "path": "/properties/Name/pattern",
+  "value": "^(?!.*-s3alias$)[a-z0-9]([a-z0-9\\-]*[a-z0-9])?$"
  }
 ]

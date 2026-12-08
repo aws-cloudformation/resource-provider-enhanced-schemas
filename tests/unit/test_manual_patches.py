@@ -1141,7 +1141,7 @@ class TestS3BucketLifecycleDateDaysMix:
 
 
 class TestS3BucketAndAccessPointNames:
-    """Bucket names cannot look like an IP address, start with sthree- or end with --x-s3;
+    """Bucket names cannot look like an IP address or use a reserved prefix or suffix;
     access point names cannot end with -s3alias."""
 
     @pytest.fixture
@@ -1158,12 +1158,37 @@ class TestS3BucketAndAccessPointNames:
 
     @pytest.mark.parametrize(
         "name",
-        ["my-bucket", "logs.example.com", "192.168.5", "v1.2.3.4-data", "my-sthree-bucket", "x-s3"],
+        [
+            "my-bucket",
+            "logs.example.com",
+            "192.168.5",
+            "v1.2.3.4-data",
+            "my-sthree-bucket",
+            "x-s3",
+            "data-xn--1",
+            "my-s3alias-data",
+            "data-mrap",
+            "data-table-s3",
+        ],
     )
     def test_bucket_accepts(self, bucket_name, name):
         assert list(bucket_name.iter_errors(name)) == []
 
-    @pytest.mark.parametrize("name", ["192.168.5.4", "sthree-my-data", "my-data--x-s3"])
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "192.168.5.4",
+            "xn--data",
+            "sthree-my-data",
+            "amzn-s3-demo-bucket",
+            "my-data-s3alias",
+            "my-data--ol-s3",
+            "my-data.mrap",
+            "my-data--x-s3",
+            "my-data--table-s3",
+            "-my-data",
+        ],
+    )
     def test_bucket_rejects(self, bucket_name, name):
         assert list(bucket_name.iter_errors(name)) != []
 
@@ -1171,8 +1196,9 @@ class TestS3BucketAndAccessPointNames:
     def test_access_point_accepts(self, access_point_name, name):
         assert list(access_point_name.iter_errors(name)) == []
 
-    def test_access_point_rejects(self, access_point_name):
-        assert list(access_point_name.iter_errors("reports-s3alias")) != []
+    @pytest.mark.parametrize("name", ["reports-s3alias", "Reports", "reports-"])
+    def test_access_point_rejects(self, access_point_name, name):
+        assert list(access_point_name.iter_errors(name)) != []
 
 
 class TestS3BucketKmsMasterKeyId:
