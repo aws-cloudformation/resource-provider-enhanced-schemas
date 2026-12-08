@@ -938,6 +938,7 @@ class TestS3BucketVersioningForReplicationAndObjectLock:
             {"ReplicationConfiguration": REPLICATION},
             {"VersioningConfiguration": SUSPENDED, "ReplicationConfiguration": REPLICATION},
             {"ObjectLockConfiguration": LOCK},
+            {"ObjectLockConfiguration": LOCK, "VersioningConfiguration": SUSPENDED},
             {"ObjectLockEnabled": True, "VersioningConfiguration": SUSPENDED},
         ],
     )

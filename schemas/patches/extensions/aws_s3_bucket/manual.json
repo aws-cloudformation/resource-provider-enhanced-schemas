@@ -422,33 +422,21 @@
   "value": {
    "ObjectLockConfiguration": {
     "type": "object",
-    "anyOf": [
-     {
+    "if": {
+     "type": "object",
+     "not": {
       "type": "object",
       "required": [
        "ObjectLockEnabled"
       ]
-     },
-     {
-      "type": "object",
-      "required": [
-       "VersioningConfiguration"
-      ]
      }
-    ]
-   },
-   "ObjectLockEnabled": {
-    "type": "object",
-    "not": {
+    },
+    "then": {
      "type": "object",
      "required": [
       "VersioningConfiguration"
      ],
      "properties": {
-      "ObjectLockEnabled": {
-       "type": "boolean",
-       "const": true
-      },
       "VersioningConfiguration": {
        "type": "object",
        "required": [
@@ -457,7 +445,39 @@
        "properties": {
         "Status": {
          "type": "string",
-         "const": "Suspended"
+         "const": "Enabled"
+        }
+       }
+      }
+     }
+    }
+   },
+   "ObjectLockEnabled": {
+    "type": "object",
+    "if": {
+     "type": "object",
+     "required": [
+      "ObjectLockEnabled"
+     ],
+     "properties": {
+      "ObjectLockEnabled": {
+       "type": "boolean",
+       "const": true
+      }
+     }
+    },
+    "then": {
+     "type": "object",
+     "properties": {
+      "VersioningConfiguration": {
+       "type": "object",
+       "required": [
+        "Status"
+       ],
+       "properties": {
+        "Status": {
+         "type": "string",
+         "const": "Enabled"
         }
        }
       }
