@@ -1,0 +1,10 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/Name/not",
+  "value": {
+   "type": "string",
+   "pattern": "-s3alias$"
+  }
+ }
+]

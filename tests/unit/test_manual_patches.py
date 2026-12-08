@@ -1140,6 +1140,41 @@ class TestS3BucketLifecycleDateDaysMix:
         assert list(rule_validator.iter_errors(rule)) != []
 
 
+class TestS3BucketAndAccessPointNames:
+    """Bucket names cannot look like an IP address, start with sthree- or end with --x-s3;
+    access point names cannot end with -s3alias."""
+
+    @pytest.fixture
+    def bucket_name(self):
+        base = {"properties": {"BucketName": {"type": "string", "maxLength": 63}}}
+        schema = apply_patches(base, _load_manual("aws_s3_bucket"))
+        return RegexValidator(schema["properties"]["BucketName"])
+
+    @pytest.fixture
+    def access_point_name(self):
+        base = {"properties": {"Name": {"type": "string", "maxLength": 50}}}
+        schema = apply_patches(base, _load_manual("aws_s3_accesspoint"))
+        return RegexValidator(schema["properties"]["Name"])
+
+    @pytest.mark.parametrize(
+        "name",
+        ["my-bucket", "logs.example.com", "192.168.5", "v1.2.3.4-data", "my-sthree-bucket", "x-s3"],
+    )
+    def test_bucket_accepts(self, bucket_name, name):
+        assert list(bucket_name.iter_errors(name)) == []
+
+    @pytest.mark.parametrize("name", ["192.168.5.4", "sthree-my-data", "my-data--x-s3"])
+    def test_bucket_rejects(self, bucket_name, name):
+        assert list(bucket_name.iter_errors(name)) != []
+
+    @pytest.mark.parametrize("name", ["reports", "s3alias-reports", "reports-s3"])
+    def test_access_point_accepts(self, access_point_name, name):
+        assert list(access_point_name.iter_errors(name)) == []
+
+    def test_access_point_rejects(self, access_point_name):
+        assert list(access_point_name.iter_errors("reports-s3alias")) != []
+
+
 class TestS3BucketKmsMasterKeyId:
     """KMSMasterKeyID is only accepted with a KMS SSEAlgorithm, not with AES256."""
 
