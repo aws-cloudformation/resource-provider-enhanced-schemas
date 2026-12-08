@@ -24,30 +24,22 @@
  {
   "op": "add",
   "path": "/properties/BucketName/pattern",
-  "value": "^[a-z0-9][a-z0-9-]*--[a-z0-9-]+--x-s3$"
+  "value": "^(?!xn--|sthree-|amzn-s3-demo-)[a-z0-9][a-z0-9-]*--[a-z0-9-]+--x-s3$"
  },
  {
   "op": "add",
-  "path": "/definitions/ServerSideEncryptionByDefault/properties/KMSMasterKeyID/not",
-  "value": {
-   "type": "string",
-   "pattern": "^alias/"
-  }
+  "path": "/definitions/ServerSideEncryptionByDefault/properties/KMSMasterKeyID/pattern",
+  "value": "^(arn:aws[a-z\\-]*:kms:[a-z0-9-]+:[0-9]{12}:key/)?[A-Za-z0-9-]+$"
  },
  {
   "op": "add",
-  "path": "/definitions/ServerSideEncryptionRule/not",
+  "path": "/definitions/ServerSideEncryptionRule/if",
   "value": {
    "type": "object",
    "required": [
-    "BucketKeyEnabled",
     "ServerSideEncryptionByDefault"
    ],
    "properties": {
-    "BucketKeyEnabled": {
-     "type": "boolean",
-     "const": false
-    },
     "ServerSideEncryptionByDefault": {
      "type": "object",
      "required": [
@@ -59,6 +51,19 @@
        "const": "aws:kms"
       }
      }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerSideEncryptionRule/then",
+  "value": {
+   "type": "object",
+   "properties": {
+    "BucketKeyEnabled": {
+     "type": "boolean",
+     "const": true
     }
    }
   }

@@ -1281,7 +1281,15 @@ class TestS3ExpressNamesAndSettings:
         assert list(RegexValidator(schema["properties"]["BucketName"]).iter_errors(name)) == []
 
     @pytest.mark.parametrize(
-        "name", ["my-directory-bucket", "my.bucket--use1-az4--x-s3", "b0--x-s3"]
+        "name",
+        [
+            "my-directory-bucket",
+            "my.bucket--use1-az4--x-s3",
+            "b0--x-s3",
+            "xn--b0--use1-az4--x-s3",
+            "sthree-b0--use1-az4--x-s3",
+            "amzn-s3-demo-b0--use1-az4--x-s3",
+        ],
     )
     def test_bucket_name_rejects(self, schema, name):
         assert list(RegexValidator(schema["properties"]["BucketName"]).iter_errors(name)) != []
@@ -1328,6 +1336,12 @@ class TestS3ExpressNamesAndSettings:
                 "ServerSideEncryptionByDefault": {
                     "SSEAlgorithm": "aws:kms",
                     "KMSMasterKeyID": "alias/my-key",
+                },
+            },
+            {
+                "ServerSideEncryptionByDefault": {
+                    "SSEAlgorithm": "aws:kms",
+                    "KMSMasterKeyID": "arn:aws:kms:us-east-1:123456789012:alias/my-key",
                 },
             },
         ],
