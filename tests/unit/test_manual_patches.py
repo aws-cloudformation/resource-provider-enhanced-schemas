@@ -1245,20 +1245,26 @@ class TestS3StorageLensConfiguration:
         assert list(config_validator.iter_errors(config)) != []
 
 
-class TestS3StorageLensGroupMatchAnyPrefix:
-    """A Storage Lens group matches at most 10 prefixes."""
+class TestS3StorageLensGroupMatchAny:
+    """A Storage Lens group matches at most 10 prefixes, suffixes or tags."""
 
     @pytest.fixture
-    def prefix_validator(self):
-        base = {"definitions": {"MatchAnyPrefix": {"type": "array", "items": {"type": "string"}}}}
-        schema = apply_patches(base, _load_manual("aws_s3_storagelensgroup"))
-        return Draft7Validator(schema["definitions"]["MatchAnyPrefix"])
+    def definitions(self):
+        base = {
+            "definitions": {
+                k: {"type": "array", "items": {}}
+                for k in ("MatchAnyPrefix", "MatchAnySuffix", "MatchAnyTag")
+            }
+        }
+        return apply_patches(base, _load_manual("aws_s3_storagelensgroup"))["definitions"]
 
-    def test_accepts_ten(self, prefix_validator):
-        assert list(prefix_validator.iter_errors([f"{c}/" for c in "abcdefghij"])) == []
+    @pytest.mark.parametrize("name", ["MatchAnyPrefix", "MatchAnySuffix", "MatchAnyTag"])
+    def test_accepts_ten(self, definitions, name):
+        assert list(Draft7Validator(definitions[name]).iter_errors(list(range(10)))) == []
 
-    def test_rejects_eleven(self, prefix_validator):
-        assert list(prefix_validator.iter_errors([f"{c}/" for c in "abcdefghijk"])) != []
+    @pytest.mark.parametrize("name", ["MatchAnyPrefix", "MatchAnySuffix", "MatchAnyTag"])
+    def test_rejects_eleven(self, definitions, name):
+        assert list(Draft7Validator(definitions[name]).iter_errors(list(range(11)))) != []
 
 
 class TestS3BucketKmsMasterKeyId:
