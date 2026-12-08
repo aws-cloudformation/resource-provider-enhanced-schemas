@@ -20,5 +20,55 @@
     }
    }
   }
+ },
+ {
+  "op": "add",
+  "path": "/properties/BucketName/pattern",
+  "value": "^[a-z0-9][a-z0-9-]*--[a-z0-9-]+--x-s3$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerSideEncryptionByDefault/properties/KMSMasterKeyID/not",
+  "value": {
+   "type": "string",
+   "pattern": "^alias/"
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerSideEncryptionRule/not",
+  "value": {
+   "type": "object",
+   "required": [
+    "BucketKeyEnabled",
+    "ServerSideEncryptionByDefault"
+   ],
+   "properties": {
+    "BucketKeyEnabled": {
+     "type": "boolean",
+     "const": false
+    },
+    "ServerSideEncryptionByDefault": {
+     "type": "object",
+     "required": [
+      "SSEAlgorithm"
+     ],
+     "properties": {
+      "SSEAlgorithm": {
+       "type": "string",
+       "const": "aws:kms"
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Rule/requiredOr",
+  "value": [
+   "AbortIncompleteMultipartUpload",
+   "ExpirationInDays"
+  ]
  }
 ]
