@@ -817,6 +817,7 @@ class TestS3BucketReplicationRuleDeleteMarkerReplication:
                     "DeleteMarkerReplication": {"type": "object"},
                     "Filter": {"type": "object"},
                     "Prefix": {"type": "string"},
+                    "Priority": {"type": "integer"},
                     "Status": {"type": "string"},
                 },
             }
@@ -838,26 +839,31 @@ class TestS3BucketReplicationRuleDeleteMarkerReplication:
             {"Status": "Enabled", "Prefix": "logs/"},
             {
                 "Status": "Enabled",
+                "Priority": 1,
                 "Filter": {},
                 "DeleteMarkerReplication": {"Status": "Enabled"},
             },
             {
                 "Status": "Enabled",
+                "Priority": 1,
                 "Filter": {"Prefix": "logs/"},
                 "DeleteMarkerReplication": {"Status": "Enabled"},
             },
             {
                 "Status": "Enabled",
+                "Priority": 1,
                 "Filter": {"TagFilter": TAG},
                 "DeleteMarkerReplication": {"Status": "Disabled"},
             },
             {
                 "Status": "Enabled",
+                "Priority": 1,
                 "Filter": {"And": {"Prefix": "logs/", "TagFilters": [TAG]}},
                 "DeleteMarkerReplication": {"Status": "Disabled"},
             },
             {
                 "Status": "Enabled",
+                "Priority": 1,
                 "Filter": {"And": {"Prefix": "logs/", "TagFilters": []}},
                 "DeleteMarkerReplication": {"Status": "Enabled"},
             },
@@ -881,6 +887,150 @@ class TestS3BucketReplicationRuleDeleteMarkerReplication:
                 "Filter": {"And": {"TagFilters": [TAG]}},
                 "DeleteMarkerReplication": {"Status": "Enabled"},
             },
+        ],
+    )
+    def test_rejects(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) != []
+
+
+class TestS3BucketVersioningForReplicationAndObjectLock:
+    """Replication needs versioning Enabled; Object Lock needs versioning and cannot suspend it."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "ObjectLockConfiguration": {"type": "object"},
+            "ObjectLockEnabled": {"type": "boolean"},
+            "ReplicationConfiguration": {"type": "object"},
+            "VersioningConfiguration": {"type": "object"},
+        },
+    }
+
+    ENABLED = {"Status": "Enabled"}
+    SUSPENDED = {"Status": "Suspended"}
+    REPLICATION = {"Role": "arn:aws:iam::123456789012:role/r", "Rules": []}
+    LOCK = {"ObjectLockEnabled": "Enabled"}
+
+    @pytest.fixture
+    def bucket_validator(self):
+        schema = apply_patches(json.loads(json.dumps(self.BASE)), _load_manual("aws_s3_bucket"))
+        schema.pop("definitions", None)
+        return Draft7Validator(translate_custom_keywords(schema))
+
+    @pytest.mark.parametrize(
+        "bucket",
+        [
+            {},
+            {"VersioningConfiguration": SUSPENDED},
+            {"VersioningConfiguration": ENABLED, "ReplicationConfiguration": REPLICATION},
+            {"VersioningConfiguration": ENABLED, "ObjectLockConfiguration": LOCK},
+            {"ObjectLockEnabled": True, "ObjectLockConfiguration": LOCK},
+            {"ObjectLockEnabled": True, "VersioningConfiguration": ENABLED},
+            {"ObjectLockEnabled": False, "VersioningConfiguration": SUSPENDED},
+        ],
+    )
+    def test_accepts(self, bucket_validator, bucket):
+        assert list(bucket_validator.iter_errors(bucket)) == []
+
+    @pytest.mark.parametrize(
+        "bucket",
+        [
+            {"ReplicationConfiguration": REPLICATION},
+            {"VersioningConfiguration": SUSPENDED, "ReplicationConfiguration": REPLICATION},
+            {"ObjectLockConfiguration": LOCK},
+            {"ObjectLockEnabled": True, "VersioningConfiguration": SUSPENDED},
+        ],
+    )
+    def test_rejects(self, bucket_validator, bucket):
+        assert list(bucket_validator.iter_errors(bucket)) != []
+
+
+class TestS3BucketReplicationRuleKmsAndDestination:
+    """A rule needs Priority with a Filter, a replica key for SSE-KMS objects, and a bucket ARN."""
+
+    BASE = {
+        "definitions": {
+            "ReplicationDestination": {
+                "type": "object",
+                "properties": {
+                    "Bucket": {"type": "string"},
+                    "EncryptionConfiguration": {"type": "object"},
+                },
+                "required": ["Bucket"],
+            },
+            "ReplicationRule": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "DeleteMarkerReplication": {"type": "object"},
+                    "Destination": {"$ref": "#/definitions/ReplicationDestination"},
+                    "Filter": {"type": "object"},
+                    "Prefix": {"type": "string"},
+                    "Priority": {"type": "integer"},
+                    "SourceSelectionCriteria": {"type": "object"},
+                    "Status": {"type": "string"},
+                },
+                "required": ["Destination", "Status"],
+            },
+        }
+    }
+
+    DEST = {"Bucket": "arn:aws:s3:::dest-bucket"}
+    KEY = {"ReplicaKmsKeyID": "arn:aws:kms:us-east-1:123456789012:key/1234abcd"}
+    SSE_KMS = {"SseKmsEncryptedObjects": {"Status": "Enabled"}}
+    V2 = {"Filter": {"Prefix": "logs/"}, "DeleteMarkerReplication": {"Status": "Disabled"}}
+
+    @pytest.fixture
+    def rule_validator(self):
+        schema = apply_patches(json.loads(json.dumps(self.BASE)), _load_manual("aws_s3_bucket"))
+        schema = translate_custom_keywords(schema)
+        rule = {**schema["definitions"]["ReplicationRule"], "definitions": schema["definitions"]}
+        return validators.extend(
+            RegexValidator,
+            {"dependentRequired": Draft202012Validator.VALIDATORS["dependentRequired"]},
+        )(rule)
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "Prefix": "", "Destination": DEST},
+            {"Status": "Enabled", "Priority": 1, **V2, "Destination": DEST},
+            {
+                "Status": "Enabled",
+                "Prefix": "",
+                "Destination": {"Bucket": "arn:aws-cn:s3:::dest-bucket"},
+            },
+            {
+                "Status": "Enabled",
+                "Priority": 1,
+                **V2,
+                "Destination": {**DEST, "EncryptionConfiguration": KEY},
+                "SourceSelectionCriteria": SSE_KMS,
+            },
+            {
+                "Status": "Enabled",
+                "Priority": 1,
+                **V2,
+                "Destination": DEST,
+                "SourceSelectionCriteria": {"SseKmsEncryptedObjects": {"Status": "Disabled"}},
+            },
+        ],
+    )
+    def test_accepts(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) == []
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", **V2, "Destination": DEST},
+            {
+                "Status": "Enabled",
+                "Priority": 1,
+                **V2,
+                "Destination": DEST,
+                "SourceSelectionCriteria": SSE_KMS,
+            },
+            {"Status": "Enabled", "Prefix": "", "Destination": {"Bucket": "dest-bucket"}},
         ],
     )
     def test_rejects(self, rule_validator, rule):

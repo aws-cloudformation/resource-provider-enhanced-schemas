@@ -222,7 +222,8 @@
   "path": "/definitions/ReplicationRule/dependentRequired",
   "value": {
    "Filter": [
-    "DeleteMarkerReplication"
+    "DeleteMarkerReplication",
+    "Priority"
    ]
   }
  },
@@ -414,5 +415,127 @@
     "Days"
    ]
   }
+ },
+ {
+  "op": "add",
+  "path": "/dependencies",
+  "value": {
+   "ObjectLockConfiguration": {
+    "type": "object",
+    "anyOf": [
+     {
+      "type": "object",
+      "required": [
+       "ObjectLockEnabled"
+      ]
+     },
+     {
+      "type": "object",
+      "required": [
+       "VersioningConfiguration"
+      ]
+     }
+    ]
+   },
+   "ObjectLockEnabled": {
+    "type": "object",
+    "not": {
+     "type": "object",
+     "required": [
+      "VersioningConfiguration"
+     ],
+     "properties": {
+      "ObjectLockEnabled": {
+       "type": "boolean",
+       "const": true
+      },
+      "VersioningConfiguration": {
+       "type": "object",
+       "required": [
+        "Status"
+       ],
+       "properties": {
+        "Status": {
+         "type": "string",
+         "const": "Suspended"
+        }
+       }
+      }
+     }
+    }
+   },
+   "ReplicationConfiguration": {
+    "type": "object",
+    "required": [
+     "VersioningConfiguration"
+    ],
+    "properties": {
+     "VersioningConfiguration": {
+      "type": "object",
+      "required": [
+       "Status"
+      ],
+      "properties": {
+       "Status": {
+        "type": "string",
+        "const": "Enabled"
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationRule/if",
+  "value": {
+   "type": "object",
+   "required": [
+    "SourceSelectionCriteria"
+   ],
+   "properties": {
+    "SourceSelectionCriteria": {
+     "type": "object",
+     "required": [
+      "SseKmsEncryptedObjects"
+     ],
+     "properties": {
+      "SseKmsEncryptedObjects": {
+       "type": "object",
+       "required": [
+        "Status"
+       ],
+       "properties": {
+        "Status": {
+         "type": "string",
+         "const": "Enabled"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationRule/then",
+  "value": {
+   "type": "object",
+   "properties": {
+    "Destination": {
+     "type": "object",
+     "required": [
+      "EncryptionConfiguration"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationDestination/properties/Bucket/pattern",
+  "value": "^arn:aws[a-z\\-]*:s3:::[^/]+$"
  }
 ]
