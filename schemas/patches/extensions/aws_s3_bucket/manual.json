@@ -31,6 +31,9 @@
    "ObjectSizeLessThan": [
     "AbortIncompleteMultipartUpload"
    ],
+   "TagFilters": [
+    "AbortIncompleteMultipartUpload"
+   ],
    "Transition": [
     "Transitions"
    ],
@@ -414,5 +417,31 @@
     "Days"
    ]
   }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Rule/requiredOr",
+  "value": [
+   "AbortIncompleteMultipartUpload",
+   "ExpirationDate",
+   "ExpirationInDays",
+   "ExpiredObjectDeleteMarker",
+   "NoncurrentVersionExpiration",
+   "NoncurrentVersionExpirationInDays",
+   "NoncurrentVersionTransition",
+   "NoncurrentVersionTransitions",
+   "Transition",
+   "Transitions"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Rule/properties/ExpirationInDays/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/iso8601UTC/pattern",
+  "value": "^(\\d{4})-(0[0-9]|1[0-2])-([0-2]\\d|3[01])T00:00:00(\\.\\d{3})?Z$"
  }
 ]
