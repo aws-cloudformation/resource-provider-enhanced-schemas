@@ -1,0 +1,7 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/MatchAnyPrefix/maxItems",
+  "value": 10
+ }
+]
