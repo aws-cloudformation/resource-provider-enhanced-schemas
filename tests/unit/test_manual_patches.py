@@ -1199,6 +1199,123 @@ class TestS3BucketAndAccessPointNames:
     @pytest.mark.parametrize("name", ["reports-s3alias", "Reports", "reports-"])
     def test_access_point_rejects(self, access_point_name, name):
         assert list(access_point_name.iter_errors(name)) != []
+class TestS3BucketLifecycleRuleActions:
+    """A lifecycle rule needs an action, a positive ExpirationInDays, midnight dates, and no
+    AbortIncompleteMultipartUpload in a tag-filtered rule."""
+
+    BASE = {
+        "definitions": {
+            "iso8601UTC": {
+                "type": "string",
+                "pattern": (
+                    "^(\\d{4})-(0[0-9]|1[0-2])-([0-2]\\d|3[01])"
+                    "T([01]\\d|2[0-4]):([0-5]\\d):([0-6]\\d)((\\.\\d{3})?)Z$"
+                ),
+            },
+            "Transition": {
+                "type": "object",
+                "properties": {
+                    "StorageClass": {"type": "string"},
+                    "TransitionDate": {"$ref": "#/definitions/iso8601UTC"},
+                    "TransitionInDays": {"type": "integer"},
+                },
+            },
+            "Rule": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "AbortIncompleteMultipartUpload": {"type": "object"},
+                    "ExpirationDate": {"$ref": "#/definitions/iso8601UTC"},
+                    "ExpirationInDays": {"type": "integer"},
+                    "ExpiredObjectDeleteMarker": {"type": "boolean"},
+                    "Id": {"type": "string"},
+                    "NoncurrentVersionExpiration": {"type": "object"},
+                    "NoncurrentVersionExpirationInDays": {"type": "integer"},
+                    "NoncurrentVersionTransition": {"type": "object"},
+                    "NoncurrentVersionTransitions": {
+                        "type": "array",
+                        "items": {"type": "object"},
+                    },
+                    "ObjectSizeGreaterThan": {"type": "string"},
+                    "ObjectSizeLessThan": {"type": "string"},
+                    "Prefix": {"type": "string"},
+                    "Status": {"type": "string"},
+                    "TagFilters": {"type": "array", "items": {"type": "object"}},
+                    "Transition": {"$ref": "#/definitions/Transition"},
+                    "Transitions": {
+                        "type": "array",
+                        "items": {"$ref": "#/definitions/Transition"},
+                    },
+                },
+                "required": ["Status"],
+            },
+        }
+    }
+
+    TAG = {"Key": "env", "Value": "dev"}
+
+    @pytest.fixture
+    def rule_validator(self):
+        schema = translate_custom_keywords(apply_patches(self.BASE, _load_manual("aws_s3_bucket")))
+        return Draft7Validator({**schema["definitions"]["Rule"], "definitions": schema["definitions"]})
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "Prefix": "logs/", "ExpirationInDays": 30},
+            {"Status": "Enabled", "ExpirationInDays": 1},
+            {"Status": "Enabled", "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7}},
+            {"Status": "Enabled", "ExpiredObjectDeleteMarker": True},
+            {"Status": "Enabled", "NoncurrentVersionExpiration": {"NoncurrentDays": 30}},
+            {"Status": "Enabled", "NoncurrentVersionExpirationInDays": 30},
+            {"Status": "Enabled", "NoncurrentVersionTransition": {"StorageClass": "GLACIER"}},
+            {"Status": "Enabled", "Transition": {"StorageClass": "GLACIER", "TransitionInDays": 0}},
+            {"Status": "Enabled", "ExpirationDate": "2030-01-01T00:00:00Z"},
+            {"Status": "Enabled", "ExpirationDate": "2030-01-01T00:00:00.000Z"},
+            {
+                "Status": "Enabled",
+                "Transitions": [
+                    {"StorageClass": "GLACIER", "TransitionDate": "2030-01-01T00:00:00Z"}
+                ],
+            },
+            {
+                "Status": "Enabled",
+                "Prefix": "uploads/",
+                "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7},
+            },
+            {"Status": "Enabled", "TagFilters": [TAG], "ExpirationInDays": 30},
+            {
+                "Status": "Enabled",
+                "TagFilters": [],
+                "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7},
+            },
+        ],
+    )
+    def test_accepts(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) == []
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "Prefix": "logs/"},
+            {"Status": "Enabled", "Transitions": []},
+            {"Status": "Enabled", "ExpirationInDays": 0},
+            {"Status": "Enabled", "ExpirationDate": "2030-01-01T12:30:00Z"},
+            {
+                "Status": "Enabled",
+                "Transitions": [
+                    {"StorageClass": "GLACIER", "TransitionDate": "2030-01-01T12:30:00Z"}
+                ],
+            },
+            {
+                "Status": "Enabled",
+                "TagFilters": [TAG],
+                "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7},
+            },
+        ],
+    )
+    def test_rejects(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) != []
 
 
 class TestS3BucketKmsMasterKeyId:
