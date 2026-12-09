@@ -1,0 +1,63 @@
+[
+ {
+  "op": "test",
+  "path": "/writeOnlyProperties",
+  "value": [
+   "/properties/Autotune/Mode",
+   "/properties/HyperParameterTuningJobConfig",
+   "/properties/Tags/*/Key",
+   "/properties/Tags/*/Value",
+   "/properties/TrainingJobDefinitions",
+   "/properties/HyperParameterTuningJobSummaries",
+   "/properties/TrainingJobDefinition",
+   "/properties/ConsumedResources",
+   "/properties/ResourceLimits",
+   "/properties/NextToken",
+   "/properties/StatusEquals",
+   "/properties/WarmStartConfig",
+   "/properties/ParentHyperParameterTuningJobs",
+   "/properties/CreationTimeBefore",
+   "/properties/CreationTimeAfter",
+   "/properties/LastModifiedTimeBefore",
+   "/properties/NameContains",
+   "/properties/SortOrder",
+   "/properties/MaxResults",
+   "/properties/Strategy",
+   "/properties/SortBy",
+   "/properties/LastModifiedTimeAfter",
+   "/properties/OverallBestTrainingJob",
+   "/properties/BestTrainingJob",
+   "/properties/TuningJobCompletionDetails"
+  ]
+ },
+ {
+  "op": "replace",
+  "path": "/writeOnlyProperties",
+  "value": [
+   "/properties/Autotune/Mode",
+   "/properties/HyperParameterTuningJobConfig",
+   "/properties/Tags/*/Key",
+   "/properties/Tags/*/Value",
+   "/properties/TrainingJobDefinitions",
+   "/properties/HyperParameterTuningJobSummaries",
+   "/properties/TrainingJobDefinition",
+   "/properties/ConsumedResources",
+   "/properties/ResourceLimits",
+   "/properties/NextToken",
+   "/properties/StatusEquals",
+   "/properties/WarmStartConfig",
+   "/properties/CreationTimeBefore",
+   "/properties/CreationTimeAfter",
+   "/properties/LastModifiedTimeBefore",
+   "/properties/NameContains",
+   "/properties/SortOrder",
+   "/properties/MaxResults",
+   "/properties/Strategy",
+   "/properties/SortBy",
+   "/properties/LastModifiedTimeAfter",
+   "/properties/OverallBestTrainingJob",
+   "/properties/BestTrainingJob",
+   "/properties/TuningJobCompletionDetails"
+  ]
+ }
+]
