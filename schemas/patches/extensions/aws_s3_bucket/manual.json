@@ -225,7 +225,8 @@
   "path": "/definitions/ReplicationRule/dependentRequired",
   "value": {
    "Filter": [
-    "DeleteMarkerReplication"
+    "DeleteMarkerReplication",
+    "Priority"
    ]
   }
  },
@@ -417,6 +418,148 @@
     "Days"
    ]
   }
+ },
+ {
+  "op": "add",
+  "path": "/dependencies",
+  "value": {
+   "ObjectLockConfiguration": {
+    "type": "object",
+    "if": {
+     "type": "object",
+     "not": {
+      "type": "object",
+      "required": [
+       "ObjectLockEnabled"
+      ]
+     }
+    },
+    "then": {
+     "type": "object",
+     "required": [
+      "VersioningConfiguration"
+     ],
+     "properties": {
+      "VersioningConfiguration": {
+       "type": "object",
+       "required": [
+        "Status"
+       ],
+       "properties": {
+        "Status": {
+         "type": "string",
+         "const": "Enabled"
+        }
+       }
+      }
+     }
+    }
+   },
+   "ObjectLockEnabled": {
+    "type": "object",
+    "if": {
+     "type": "object",
+     "required": [
+      "ObjectLockEnabled"
+     ],
+     "properties": {
+      "ObjectLockEnabled": {
+       "type": "boolean",
+       "const": true
+      }
+     }
+    },
+    "then": {
+     "type": "object",
+     "properties": {
+      "VersioningConfiguration": {
+       "type": "object",
+       "required": [
+        "Status"
+       ],
+       "properties": {
+        "Status": {
+         "type": "string",
+         "const": "Enabled"
+        }
+       }
+      }
+     }
+    }
+   },
+   "ReplicationConfiguration": {
+    "type": "object",
+    "required": [
+     "VersioningConfiguration"
+    ],
+    "properties": {
+     "VersioningConfiguration": {
+      "type": "object",
+      "required": [
+       "Status"
+      ],
+      "properties": {
+       "Status": {
+        "type": "string",
+        "const": "Enabled"
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationRule/if",
+  "value": {
+   "type": "object",
+   "required": [
+    "SourceSelectionCriteria"
+   ],
+   "properties": {
+    "SourceSelectionCriteria": {
+     "type": "object",
+     "required": [
+      "SseKmsEncryptedObjects"
+     ],
+     "properties": {
+      "SseKmsEncryptedObjects": {
+       "type": "object",
+       "required": [
+        "Status"
+       ],
+       "properties": {
+        "Status": {
+         "type": "string",
+         "const": "Enabled"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationRule/then",
+  "value": {
+   "type": "object",
+   "properties": {
+    "Destination": {
+     "type": "object",
+     "required": [
+      "EncryptionConfiguration"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationDestination/properties/Bucket/pattern",
+  "value": "^arn:aws[a-z\\-]*:s3:::[^/]+$"
  },
  {
   "op": "add",
