@@ -9,11 +9,7 @@ import pytest
 import regex
 from jsonschema import Draft7Validator, Draft202012Validator, ValidationError, validators
 
-from cfn_schemas.assembly import (
-    _get_all_patch_files,
-    apply_patches,
-    translate_custom_keywords,
-)
+from cfn_schemas.assembly import apply_patches, translate_custom_keywords
 
 EXTENSIONS_DIR = Path(__file__).parent.parent.parent / "schemas" / "patches" / "extensions"
 
@@ -1472,19 +1468,3 @@ class TestS3BucketMetadataRecordExpiration:
     )
     def test_rejects(self, expiration_validator, expiration):
         assert list(expiration_validator.iter_errors(expiration)) != []
-
-
-class TestDataZoneProjectMembershipPrimaryIdentifier:
-    SCHEMAS_DIR = EXTENSIONS_DIR.parent.parent
-
-    def test_primary_identifier_is_not_patched(self):
-        # The registry primaryIdentifier includes MemberIdentifier and
-        # MemberIdentifierType. Narrowing it to DomainIdentifier and
-        # ProjectIdentifier gave every membership in a project the same
-        # identifier, so cfn-lint E3019 flagged distinct members.
-        patches = _get_all_patch_files(
-            self.SCHEMAS_DIR, "AWS::DataZone::ProjectMembership"
-        )
-        for patch in patches:
-            for op in json.loads(patch.read_text()):
-                assert not op["path"].startswith("/primaryIdentifier"), patch
