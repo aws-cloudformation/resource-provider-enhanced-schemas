@@ -1,0 +1,83 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/StorageLensConfiguration/dependentExcluded",
+  "value": {
+   "Exclude": [
+    "Include"
+   ],
+   "Include": [
+    "Exclude"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/StorageLensConfiguration/properties/PrefixDelimiter/maxLength",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/BucketsAndRegions/properties/Buckets/items",
+  "value": {
+   "type": "string",
+   "pattern": "^arn:aws[a-z\\-]*:s3:::[^/]+$"
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AccountLevel/if",
+  "value": {
+   "type": "object",
+   "required": [
+    "BucketLevel"
+   ],
+   "properties": {
+    "BucketLevel": {
+     "type": "object",
+     "required": [
+      "AdvancedDataProtectionMetrics"
+     ],
+     "properties": {
+      "AdvancedDataProtectionMetrics": {
+       "type": "object",
+       "required": [
+        "IsEnabled"
+       ],
+       "properties": {
+        "IsEnabled": {
+         "type": "boolean",
+         "const": true
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AccountLevel/then",
+  "value": {
+   "type": "object",
+   "required": [
+    "AdvancedDataProtectionMetrics"
+   ],
+   "properties": {
+    "AdvancedDataProtectionMetrics": {
+     "type": "object",
+     "required": [
+      "IsEnabled"
+     ],
+     "properties": {
+      "IsEnabled": {
+       "type": "boolean",
+       "const": true
+      }
+     }
+    }
+   }
+  }
+ }
+]

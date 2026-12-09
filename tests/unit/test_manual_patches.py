@@ -1140,6 +1140,131 @@ class TestS3BucketLifecycleDateDaysMix:
         assert list(rule_validator.iter_errors(rule)) != []
 
 
+class TestS3StorageLensConfiguration:
+    """Include and Exclude are exclusive, scope buckets are ARNs, PrefixDelimiter is one
+    character, and bucket-level data protection metrics need the account-level ones."""
+
+    BASE = {
+        "definitions": {
+            "BucketsAndRegions": {
+                "type": "object",
+                "properties": {
+                    "Buckets": {"type": "array", "items": {"$ref": "#/definitions/Arn"}},
+                    "Regions": {"type": "array", "items": {"type": "string"}},
+                },
+            },
+            "Arn": {"type": "string"},
+            "AdvancedDataProtectionMetrics": {
+                "type": "object",
+                "properties": {"IsEnabled": {"type": "boolean"}},
+            },
+            "BucketLevel": {
+                "type": "object",
+                "properties": {
+                    "AdvancedDataProtectionMetrics": {
+                        "$ref": "#/definitions/AdvancedDataProtectionMetrics"
+                    }
+                },
+            },
+            "AccountLevel": {
+                "type": "object",
+                "properties": {
+                    "AdvancedDataProtectionMetrics": {
+                        "$ref": "#/definitions/AdvancedDataProtectionMetrics"
+                    },
+                    "BucketLevel": {"$ref": "#/definitions/BucketLevel"},
+                },
+                "required": ["BucketLevel"],
+            },
+            "StorageLensConfiguration": {
+                "type": "object",
+                "properties": {
+                    "AccountLevel": {"$ref": "#/definitions/AccountLevel"},
+                    "Exclude": {"$ref": "#/definitions/BucketsAndRegions"},
+                    "Id": {"type": "string"},
+                    "Include": {"$ref": "#/definitions/BucketsAndRegions"},
+                    "IsEnabled": {"type": "boolean"},
+                    "PrefixDelimiter": {"type": "string"},
+                },
+                "required": ["Id", "AccountLevel", "IsEnabled"],
+            },
+        }
+    }
+
+    ON = {"IsEnabled": True}
+    BASIC = {"Id": "lens", "IsEnabled": True, "AccountLevel": {"BucketLevel": {}}}
+
+    @pytest.fixture
+    def config_validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_s3_storagelens")
+        )
+        schema = translate_custom_keywords(patched)
+        config = schema["definitions"]["StorageLensConfiguration"]
+        return RegexValidator({**config, "definitions": schema["definitions"]})
+
+    @pytest.mark.parametrize(
+        "config",
+        [
+            BASIC,
+            {**BASIC, "Include": {"Buckets": ["arn:aws:s3:::bucket-a"]}},
+            {**BASIC, "Exclude": {"Regions": ["us-east-1"]}},
+            {**BASIC, "PrefixDelimiter": "/"},
+            {
+                **BASIC,
+                "AccountLevel": {
+                    "AdvancedDataProtectionMetrics": ON,
+                    "BucketLevel": {"AdvancedDataProtectionMetrics": ON},
+                },
+            },
+            {
+                **BASIC,
+                "AccountLevel": {
+                    "BucketLevel": {"AdvancedDataProtectionMetrics": {"IsEnabled": False}}
+                },
+            },
+        ],
+    )
+    def test_accepts(self, config_validator, config):
+        assert list(config_validator.iter_errors(config)) == []
+
+    @pytest.mark.parametrize(
+        "config",
+        [
+            {
+                **BASIC,
+                "Include": {"Buckets": ["arn:aws:s3:::bucket-a"]},
+                "Exclude": {"Buckets": ["arn:aws:s3:::bucket-b"]},
+            },
+            {**BASIC, "Include": {"Buckets": ["my-bucket"]}},
+            {**BASIC, "PrefixDelimiter": "::"},
+            {**BASIC, "AccountLevel": {"BucketLevel": {"AdvancedDataProtectionMetrics": ON}}},
+        ],
+    )
+    def test_rejects(self, config_validator, config):
+        assert list(config_validator.iter_errors(config)) != []
+
+
+class TestS3StorageLensGroupMatchAny:
+    """A Storage Lens group matches at most 10 prefixes, suffixes or tags."""
+
+    @pytest.fixture
+    def definitions(self):
+        base = {
+            "definitions": {
+                k: {"type": "array", "items": {}}
+                for k in ("MatchAnyPrefix", "MatchAnySuffix", "MatchAnyTag")
+            }
+        }
+        return apply_patches(base, _load_manual("aws_s3_storagelensgroup"))["definitions"]
+
+    @pytest.mark.parametrize("name", ["MatchAnyPrefix", "MatchAnySuffix", "MatchAnyTag"])
+    def test_accepts_ten(self, definitions, name):
+        assert list(Draft7Validator(definitions[name]).iter_errors(list(range(10)))) == []
+
+    @pytest.mark.parametrize("name", ["MatchAnyPrefix", "MatchAnySuffix", "MatchAnyTag"])
+    def test_rejects_eleven(self, definitions, name):
+        assert list(Draft7Validator(definitions[name]).iter_errors(list(range(11)))) != []
 class TestS3BucketAndAccessPointNames:
     """Bucket names cannot look like an IP address or use a reserved prefix or suffix;
     access point names cannot end with -s3alias."""
