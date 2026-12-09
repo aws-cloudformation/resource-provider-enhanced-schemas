@@ -20,5 +20,60 @@
     }
    }
   }
+ },
+ {
+  "op": "add",
+  "path": "/properties/BucketName/pattern",
+  "value": "^(?!xn--|sthree-|amzn-s3-demo-)[a-z0-9][a-z0-9-]*--[a-z0-9-]+--x-s3$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerSideEncryptionByDefault/properties/KMSMasterKeyID/pattern",
+  "value": "^(arn:aws[a-z\\-]*:kms:[a-z0-9-]+:[0-9]{12}:key/)?[A-Za-z0-9-]+$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerSideEncryptionRule/if",
+  "value": {
+   "type": "object",
+   "required": [
+    "ServerSideEncryptionByDefault"
+   ],
+   "properties": {
+    "ServerSideEncryptionByDefault": {
+     "type": "object",
+     "required": [
+      "SSEAlgorithm"
+     ],
+     "properties": {
+      "SSEAlgorithm": {
+       "type": "string",
+       "const": "aws:kms"
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerSideEncryptionRule/then",
+  "value": {
+   "type": "object",
+   "properties": {
+    "BucketKeyEnabled": {
+     "type": "boolean",
+     "const": true
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Rule/requiredOr",
+  "value": [
+   "AbortIncompleteMultipartUpload",
+   "ExpirationInDays"
+  ]
  }
 ]

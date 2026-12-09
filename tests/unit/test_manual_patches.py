@@ -1265,6 +1265,182 @@ class TestS3StorageLensGroupMatchAny:
     @pytest.mark.parametrize("name", ["MatchAnyPrefix", "MatchAnySuffix", "MatchAnyTag"])
     def test_rejects_eleven(self, definitions, name):
         assert list(Draft7Validator(definitions[name]).iter_errors(list(range(11)))) != []
+class TestS3BucketAndAccessPointNames:
+    """Bucket names cannot look like an IP address or use a reserved prefix or suffix;
+    access point names cannot end with -s3alias."""
+
+    @pytest.fixture
+    def bucket_name(self):
+        base = {"properties": {"BucketName": {"type": "string", "maxLength": 63}}}
+        schema = apply_patches(base, _load_manual("aws_s3_bucket"))
+        return RegexValidator(schema["properties"]["BucketName"])
+
+    @pytest.fixture
+    def access_point_name(self):
+        base = {"properties": {"Name": {"type": "string", "maxLength": 50}}}
+        schema = apply_patches(base, _load_manual("aws_s3_accesspoint"))
+        return RegexValidator(schema["properties"]["Name"])
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "my-bucket",
+            "logs.example.com",
+            "192.168.5",
+            "v1.2.3.4-data",
+            "my-sthree-bucket",
+            "x-s3",
+            "data-xn--1",
+            "my-s3alias-data",
+            "data-mrap",
+            "data-table-s3",
+        ],
+    )
+    def test_bucket_accepts(self, bucket_name, name):
+        assert list(bucket_name.iter_errors(name)) == []
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "192.168.5.4",
+            "xn--data",
+            "sthree-my-data",
+            "amzn-s3-demo-bucket",
+            "my-data-s3alias",
+            "my-data--ol-s3",
+            "my-data.mrap",
+            "my-data--x-s3",
+            "my-data--table-s3",
+            "-my-data",
+        ],
+    )
+    def test_bucket_rejects(self, bucket_name, name):
+        assert list(bucket_name.iter_errors(name)) != []
+
+    @pytest.mark.parametrize("name", ["reports", "s3alias-reports", "reports-s3"])
+    def test_access_point_accepts(self, access_point_name, name):
+        assert list(access_point_name.iter_errors(name)) == []
+
+    @pytest.mark.parametrize("name", ["reports-s3alias", "Reports", "reports-"])
+    def test_access_point_rejects(self, access_point_name, name):
+        assert list(access_point_name.iter_errors(name)) != []
+class TestS3BucketLifecycleRuleActions:
+    """A lifecycle rule needs an action, a positive ExpirationInDays, midnight dates, and no
+    AbortIncompleteMultipartUpload in a tag-filtered rule."""
+
+    BASE = {
+        "definitions": {
+            "iso8601UTC": {
+                "type": "string",
+                "pattern": (
+                    "^(\\d{4})-(0[0-9]|1[0-2])-([0-2]\\d|3[01])"
+                    "T([01]\\d|2[0-4]):([0-5]\\d):([0-6]\\d)((\\.\\d{3})?)Z$"
+                ),
+            },
+            "Transition": {
+                "type": "object",
+                "properties": {
+                    "StorageClass": {"type": "string"},
+                    "TransitionDate": {"$ref": "#/definitions/iso8601UTC"},
+                    "TransitionInDays": {"type": "integer"},
+                },
+            },
+            "Rule": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "AbortIncompleteMultipartUpload": {"type": "object"},
+                    "ExpirationDate": {"$ref": "#/definitions/iso8601UTC"},
+                    "ExpirationInDays": {"type": "integer"},
+                    "ExpiredObjectDeleteMarker": {"type": "boolean"},
+                    "Id": {"type": "string"},
+                    "NoncurrentVersionExpiration": {"type": "object"},
+                    "NoncurrentVersionExpirationInDays": {"type": "integer"},
+                    "NoncurrentVersionTransition": {"type": "object"},
+                    "NoncurrentVersionTransitions": {
+                        "type": "array",
+                        "items": {"type": "object"},
+                    },
+                    "ObjectSizeGreaterThan": {"type": "string"},
+                    "ObjectSizeLessThan": {"type": "string"},
+                    "Prefix": {"type": "string"},
+                    "Status": {"type": "string"},
+                    "TagFilters": {"type": "array", "items": {"type": "object"}},
+                    "Transition": {"$ref": "#/definitions/Transition"},
+                    "Transitions": {
+                        "type": "array",
+                        "items": {"$ref": "#/definitions/Transition"},
+                    },
+                },
+                "required": ["Status"],
+            },
+        }
+    }
+
+    TAG = {"Key": "env", "Value": "dev"}
+
+    @pytest.fixture
+    def rule_validator(self):
+        schema = translate_custom_keywords(apply_patches(self.BASE, _load_manual("aws_s3_bucket")))
+        return Draft7Validator({**schema["definitions"]["Rule"], "definitions": schema["definitions"]})
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "Prefix": "logs/", "ExpirationInDays": 30},
+            {"Status": "Enabled", "ExpirationInDays": 1},
+            {"Status": "Enabled", "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7}},
+            {"Status": "Enabled", "ExpiredObjectDeleteMarker": True},
+            {"Status": "Enabled", "NoncurrentVersionExpiration": {"NoncurrentDays": 30}},
+            {"Status": "Enabled", "NoncurrentVersionExpirationInDays": 30},
+            {"Status": "Enabled", "NoncurrentVersionTransition": {"StorageClass": "GLACIER"}},
+            {"Status": "Enabled", "Transition": {"StorageClass": "GLACIER", "TransitionInDays": 0}},
+            {"Status": "Enabled", "ExpirationDate": "2030-01-01T00:00:00Z"},
+            {"Status": "Enabled", "ExpirationDate": "2030-01-01T00:00:00.000Z"},
+            {
+                "Status": "Enabled",
+                "Transitions": [
+                    {"StorageClass": "GLACIER", "TransitionDate": "2030-01-01T00:00:00Z"}
+                ],
+            },
+            {
+                "Status": "Enabled",
+                "Prefix": "uploads/",
+                "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7},
+            },
+            {"Status": "Enabled", "TagFilters": [TAG], "ExpirationInDays": 30},
+            {
+                "Status": "Enabled",
+                "TagFilters": [],
+                "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7},
+            },
+        ],
+    )
+    def test_accepts(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) == []
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "Prefix": "logs/"},
+            {"Status": "Enabled", "Transitions": []},
+            {"Status": "Enabled", "ExpirationInDays": 0},
+            {"Status": "Enabled", "ExpirationDate": "2030-01-01T12:30:00Z"},
+            {
+                "Status": "Enabled",
+                "Transitions": [
+                    {"StorageClass": "GLACIER", "TransitionDate": "2030-01-01T12:30:00Z"}
+                ],
+            },
+            {
+                "Status": "Enabled",
+                "TagFilters": [TAG],
+                "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7},
+            },
+        ],
+    )
+    def test_rejects(self, rule_validator, rule):
+        assert list(rule_validator.iter_errors(rule)) != []
 
 
 class TestS3BucketKmsMasterKeyId:
@@ -1352,6 +1528,156 @@ class TestS3ExpressDirectoryBucketKmsMasterKeyId:
     def test_rejects_key_with_aes256(self, sse_validator):
         sse = {"SSEAlgorithm": "AES256", "KMSMasterKeyID": self.KEY}
         assert list(sse_validator.iter_errors(sse)) != []
+
+
+class TestS3ExpressNamesAndSettings:
+    """Directory bucket and access point name suffixes, KMS key form, bucket keys, and
+    lifecycle actions on S3 Express."""
+
+    BASE = {
+        "properties": {"BucketName": {"type": "string", "maxLength": 63}},
+        "definitions": {
+            "ServerSideEncryptionByDefault": {
+                "type": "object",
+                "properties": {
+                    "KMSMasterKeyID": {"type": "string"},
+                    "SSEAlgorithm": {"type": "string", "enum": ["aws:kms", "AES256"]},
+                },
+                "required": ["SSEAlgorithm"],
+            },
+            "ServerSideEncryptionRule": {
+                "type": "object",
+                "properties": {
+                    "BucketKeyEnabled": {"type": "boolean"},
+                    "ServerSideEncryptionByDefault": {
+                        "$ref": "#/definitions/ServerSideEncryptionByDefault"
+                    },
+                },
+            },
+            "Rule": {
+                "type": "object",
+                "properties": {
+                    "AbortIncompleteMultipartUpload": {"type": "object"},
+                    "ExpirationInDays": {"type": "integer"},
+                    "Prefix": {"type": "string"},
+                    "Status": {"type": "string"},
+                },
+                "required": ["Status"],
+            },
+        },
+    }
+
+    @pytest.fixture
+    def schema(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_s3express_directorybucket")
+        )
+        return translate_custom_keywords(patched)
+
+    def _validator(self, schema, definition):
+        return RegexValidator(
+            {**schema["definitions"][definition], "definitions": schema["definitions"]}
+        )
+
+    @pytest.mark.parametrize("name", ["b0--use1-az4--x-s3", "my-bucket--usw2-lax1-az1--x-s3"])
+    def test_bucket_name_accepts(self, schema, name):
+        assert list(RegexValidator(schema["properties"]["BucketName"]).iter_errors(name)) == []
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "my-directory-bucket",
+            "my.bucket--use1-az4--x-s3",
+            "b0--x-s3",
+            "xn--b0--use1-az4--x-s3",
+            "sthree-b0--use1-az4--x-s3",
+            "amzn-s3-demo-b0--use1-az4--x-s3",
+        ],
+    )
+    def test_bucket_name_rejects(self, schema, name):
+        assert list(RegexValidator(schema["properties"]["BucketName"]).iter_errors(name)) != []
+
+    KEY_ARN = "arn:aws:kms:us-east-1:123456789012:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {
+                "BucketKeyEnabled": True,
+                "ServerSideEncryptionByDefault": {
+                    "SSEAlgorithm": "aws:kms",
+                    "KMSMasterKeyID": KEY_ARN,
+                },
+            },
+            {
+                "ServerSideEncryptionByDefault": {
+                    "SSEAlgorithm": "aws:kms",
+                    "KMSMasterKeyID": "1234abcd-12ab-34cd-56ef-1234567890ab",
+                }
+            },
+            {
+                "BucketKeyEnabled": False,
+                "ServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"},
+            },
+        ],
+    )
+    def test_encryption_accepts(self, schema, rule):
+        assert list(self._validator(schema, "ServerSideEncryptionRule").iter_errors(rule)) == []
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {
+                "BucketKeyEnabled": False,
+                "ServerSideEncryptionByDefault": {
+                    "SSEAlgorithm": "aws:kms",
+                    "KMSMasterKeyID": KEY_ARN,
+                },
+            },
+            {
+                "BucketKeyEnabled": True,
+                "ServerSideEncryptionByDefault": {
+                    "SSEAlgorithm": "aws:kms",
+                    "KMSMasterKeyID": "alias/my-key",
+                },
+            },
+            {
+                "ServerSideEncryptionByDefault": {
+                    "SSEAlgorithm": "aws:kms",
+                    "KMSMasterKeyID": "arn:aws:kms:us-east-1:123456789012:alias/my-key",
+                },
+            },
+        ],
+    )
+    def test_encryption_rejects(self, schema, rule):
+        assert list(self._validator(schema, "ServerSideEncryptionRule").iter_errors(rule)) != []
+
+    @pytest.mark.parametrize(
+        "rule",
+        [
+            {"Status": "Enabled", "Prefix": "logs/", "ExpirationInDays": 30},
+            {"Status": "Enabled", "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7}},
+        ],
+    )
+    def test_lifecycle_accepts(self, schema, rule):
+        assert list(self._validator(schema, "Rule").iter_errors(rule)) == []
+
+    def test_lifecycle_rejects(self, schema):
+        rule = {"Status": "Enabled", "Prefix": "logs/"}
+        assert list(self._validator(schema, "Rule").iter_errors(rule)) != []
+
+    @pytest.fixture
+    def access_point_name(self):
+        base = {"properties": {"Name": {"type": "string", "maxLength": 50}}}
+        schema = apply_patches(base, _load_manual("aws_s3express_accesspoint"))
+        return RegexValidator(schema["properties"]["Name"])
+
+    def test_access_point_name_accepts(self, access_point_name):
+        assert list(access_point_name.iter_errors("ap--use1-az4--xa-s3")) == []
+
+    @pytest.mark.parametrize("name", ["myap", "ap--use1-az4--x-s3"])
+    def test_access_point_name_rejects(self, access_point_name, name):
+        assert list(access_point_name.iter_errors(name)) != []
 
 
 class TestS3BucketRedirectRuleReplaceKey:
