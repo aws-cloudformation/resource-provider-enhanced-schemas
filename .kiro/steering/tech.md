@@ -63,7 +63,9 @@ empty lists before calling the service, so a schema that errored on `NetworkInte
 beside `SubnetId` was a false positive. `dependentExcluded` is expressed as
 `allOf[anyOf[not,not]]` rather than `dependencies`/`if`-`then`, because `dependencies` triggers
 on key presence regardless of value (so it cannot express the empty-array guard) and `if`/`then`
-is not permitted in these schemas.
+is not permitted at the schema root (the provider definition schema allows no `if`/`then`
+there). Under `definitions/<Name>`, `if`/`then` is allowed and is used by manual patches, for
+example `aws_s3_bucket` `/definitions/Rule/if`.
 
 ## Validation and tests
 
