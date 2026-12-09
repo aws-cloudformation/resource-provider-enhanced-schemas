@@ -1140,6 +1140,65 @@ class TestS3BucketLifecycleDateDaysMix:
         assert list(rule_validator.iter_errors(rule)) != []
 
 
+class TestS3BucketAndAccessPointNames:
+    """Bucket names cannot look like an IP address or use a reserved prefix or suffix;
+    access point names cannot end with -s3alias."""
+
+    @pytest.fixture
+    def bucket_name(self):
+        base = {"properties": {"BucketName": {"type": "string", "maxLength": 63}}}
+        schema = apply_patches(base, _load_manual("aws_s3_bucket"))
+        return RegexValidator(schema["properties"]["BucketName"])
+
+    @pytest.fixture
+    def access_point_name(self):
+        base = {"properties": {"Name": {"type": "string", "maxLength": 50}}}
+        schema = apply_patches(base, _load_manual("aws_s3_accesspoint"))
+        return RegexValidator(schema["properties"]["Name"])
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "my-bucket",
+            "logs.example.com",
+            "192.168.5",
+            "v1.2.3.4-data",
+            "my-sthree-bucket",
+            "x-s3",
+            "data-xn--1",
+            "my-s3alias-data",
+            "data-mrap",
+            "data-table-s3",
+        ],
+    )
+    def test_bucket_accepts(self, bucket_name, name):
+        assert list(bucket_name.iter_errors(name)) == []
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "192.168.5.4",
+            "xn--data",
+            "sthree-my-data",
+            "amzn-s3-demo-bucket",
+            "my-data-s3alias",
+            "my-data--ol-s3",
+            "my-data.mrap",
+            "my-data--x-s3",
+            "my-data--table-s3",
+            "-my-data",
+        ],
+    )
+    def test_bucket_rejects(self, bucket_name, name):
+        assert list(bucket_name.iter_errors(name)) != []
+
+    @pytest.mark.parametrize("name", ["reports", "s3alias-reports", "reports-s3"])
+    def test_access_point_accepts(self, access_point_name, name):
+        assert list(access_point_name.iter_errors(name)) == []
+
+    @pytest.mark.parametrize("name", ["reports-s3alias", "Reports", "reports-"])
+    def test_access_point_rejects(self, access_point_name, name):
+        assert list(access_point_name.iter_errors(name)) != []
 class TestS3BucketLifecycleRuleActions:
     """A lifecycle rule needs an action, a positive ExpirationInDays, midnight dates, and no
     AbortIncompleteMultipartUpload in a tag-filtered rule."""
