@@ -1,0 +1,17 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/MatchAnyPrefix/maxItems",
+  "value": 10
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MatchAnySuffix/maxItems",
+  "value": 10
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MatchAnyTag/maxItems",
+  "value": 10
+ }
+]
