@@ -2072,3 +2072,236 @@ class TestS3BucketMetadataRecordExpiration:
     )
     def test_rejects(self, expiration_validator, expiration):
         assert list(expiration_validator.iter_errors(expiration)) != []
+
+
+Route53Validator = validators.extend(
+    Draft7Validator,
+    {
+        "pattern": _regex_pattern,
+        "dependentRequired": Draft202012Validator.VALIDATORS["dependentRequired"],
+    },
+)
+
+
+class TestRoute53RecordSetRouting:
+    """Weight and TTL ranges, MultiValueAnswer, routing policy pairing and exclusivity,
+    and geoproximity coordinates on AWS::Route53::RecordSet and the record sets of
+    AWS::Route53::RecordSetGroup."""
+
+    COORDINATES = {
+        "type": "object",
+        "properties": {
+            "Latitude": {"type": "string", "pattern": "[-+]?[0-9]{1,2}(\\.[0-9]{0,2})?"},
+            "Longitude": {"type": "string", "pattern": "[-+]?[0-9]{1,3}(\\.[0-9]{0,2})?"},
+        },
+        "required": ["Longitude", "Latitude"],
+    }
+    RECORD_PROPERTIES = {
+        "Name": {"type": "string"},
+        "Type": {"type": "string"},
+        "SetIdentifier": {"type": "string"},
+        "Region": {"type": "string"},
+        "Failover": {"type": "string"},
+        "GeoLocation": {"type": "object"},
+        "GeoProximityLocation": {"type": "object"},
+        "CidrRoutingConfig": {"type": "object"},
+    }
+    RECORD_SET_BASE = {
+        "type": "object",
+        "properties": {
+            **RECORD_PROPERTIES,
+            "AZAffinity": {"type": "object"},
+            "MultiValueAnswer": {"$ref": "#/definitions/MultiValueAnswer"},
+            "TTL": {"$ref": "#/definitions/TTL"},
+            "Weight": {"$ref": "#/definitions/Weight"},
+        },
+        "definitions": {
+            "Coordinates": COORDINATES,
+            "MultiValueAnswer": {"type": "boolean"},
+            "TTL": {"type": "string"},
+            "Weight": {"type": "integer"},
+        },
+    }
+    RECORD_SET_GROUP_BASE = {
+        "type": "object",
+        "properties": {
+            "RecordSets": {
+                "type": "array",
+                "items": {"$ref": "#/definitions/RecordSet"},
+                "uniqueItems": True,
+            }
+        },
+        "definitions": {
+            "Coordinates": {
+                "type": "object",
+                "properties": {
+                    "Latitude": {"type": "string"},
+                    "Longitude": {"type": "string"},
+                },
+                "required": ["Latitude", "Longitude"],
+            },
+            "RecordSet": {
+                "type": "object",
+                "properties": {
+                    **RECORD_PROPERTIES,
+                    "GeoProximityLocation": {
+                        "type": "object",
+                        "properties": {"Coordinates": {"$ref": "#/definitions/Coordinates"}},
+                    },
+                    "MultiValueAnswer": {"type": "boolean"},
+                    "TTL": {"type": "string"},
+                    "Weight": {"type": "integer"},
+                },
+                "required": ["Type", "Name"],
+            },
+        },
+    }
+
+    def _schema(self, base, resource_dir):
+        patched = apply_patches(json.loads(json.dumps(base)), _load_manual(resource_dir))
+        return translate_custom_keywords(patched)
+
+    @pytest.fixture(scope="class")
+    def record_set(self):
+        return Route53Validator(self._schema(self.RECORD_SET_BASE, "aws_route53_recordset"))
+
+    @pytest.fixture(scope="class")
+    def group(self):
+        return Route53Validator(
+            self._schema(self.RECORD_SET_GROUP_BASE, "aws_route53_recordsetgroup")
+        )
+
+    @pytest.fixture(scope="class")
+    def group_record(self):
+        schema = self._schema(self.RECORD_SET_GROUP_BASE, "aws_route53_recordsetgroup")
+        return Route53Validator(
+            {**schema["definitions"]["RecordSet"], "definitions": schema["definitions"]}
+        )
+
+    @pytest.fixture(scope="class")
+    def coordinates(self):
+        schema = self._schema(self.RECORD_SET_BASE, "aws_route53_recordset")
+        return Route53Validator(schema["definitions"]["Coordinates"])
+
+    RECORD = {"HostedZoneName": "example.com.", "Name": "www.example.com.", "Type": "A"}
+    ZONE = {"HostedZoneName": "example.com."}
+
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            {},
+            {"SetIdentifier": "a", "Weight": 0},
+            {"SetIdentifier": "a", "Weight": 255},
+            {"SetIdentifier": "a", "Failover": "PRIMARY"},
+            {"SetIdentifier": "a", "MultiValueAnswer": True},
+            {"SetIdentifier": "a", "GeoProximityLocation": {"AWSRegion": "us-east-1"}},
+            {"TTL": "0"},
+            {"TTL": "300"},
+            {"TTL": "2147483647"},
+        ],
+    )
+    def test_record_accepts(self, record_set, group_record, extra):
+        record = {**self.RECORD, **extra}
+        assert list(record_set.iter_errors(record)) == []
+        if "AZAffinity" not in extra:
+            assert list(group_record.iter_errors(record)) == []
+
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            # Member must have value less than or equal to 255 / greater than or equal to 0
+            {"SetIdentifier": "a", "Weight": 256},
+            {"SetIdentifier": "a", "Weight": -1},
+            # Member must have value less than or equal to 2147483647 / greater than or equal to 0
+            {"TTL": "2147483648"},
+            {"TTL": "-1"},
+            # The MultiRecordAnswer boolean may not be false if present
+            {"SetIdentifier": "a", "MultiValueAnswer": False},
+            # Missing field 'SetIdentifier'
+            {"Weight": 1},
+            {"Failover": "PRIMARY"},
+            {"GeoProximityLocation": {"AWSRegion": "us-east-1"}},
+            # Expected exactly one of [...], but found none
+            {"SetIdentifier": "a"},
+            # Expected exactly one of [...], but found more than one
+            {"SetIdentifier": "a", "Weight": 1, "Region": "us-east-1"},
+            {"SetIdentifier": "a", "Weight": 1, "MultiValueAnswer": True},
+            {
+                "SetIdentifier": "a",
+                "GeoLocation": {"CountryCode": "JP"},
+                "GeoProximityLocation": {"AWSRegion": "us-east-1"},
+            },
+        ],
+    )
+    def test_record_rejects(self, record_set, group_record, extra):
+        record = {**self.RECORD, **extra}
+        assert list(record_set.iter_errors(record)) != []
+        assert list(group_record.iter_errors(record)) != []
+
+    def test_az_affinity_is_a_routing_policy(self, record_set):
+        assert list(record_set.iter_errors({**self.RECORD, "AZAffinity": {}})) != []
+        assert (
+            list(
+                record_set.iter_errors(
+                    {**self.RECORD, "SetIdentifier": "a", "AZAffinity": {}, "Weight": 1}
+                )
+            )
+            != []
+        )
+
+    @pytest.mark.parametrize(
+        "coords",
+        [
+            {"Latitude": "47.61", "Longitude": "-122.33"},
+            {"Latitude": "-90", "Longitude": "180"},
+            {"Latitude": "+47.6", "Longitude": "180"},
+            {"Latitude": "47.", "Longitude": "1"},
+            {"Latitude": "47.61", "Longitude": "179.99"},
+        ],
+    )
+    def test_coordinates_accept(self, coordinates, group, coords):
+        assert list(coordinates.iter_errors(coords)) == []
+        assert (
+            list(
+                group.iter_errors(
+                    {
+                        **self.ZONE,
+                        "RecordSets": [
+                            {
+                                **self.RECORD,
+                                "SetIdentifier": "a",
+                                "GeoProximityLocation": {"Coordinates": coords},
+                            }
+                        ],
+                    }
+                )
+            )
+            == []
+        )
+
+    @pytest.mark.parametrize(
+        "coords",
+        [
+            {"Latitude": "47.611", "Longitude": "-122.33"},
+            {"Latitude": "47.61", "Longitude": "139.691"},
+            {"Latitude": ".5", "Longitude": "1"},
+            {"Latitude": "047.6", "Longitude": "1"},
+            {"Latitude": "1e1", "Longitude": "1"},
+            {"Latitude": "90.00", "Longitude": "1"},
+        ],
+    )
+    def test_coordinates_reject(self, coordinates, coords):
+        assert list(coordinates.iter_errors(coords)) != []
+
+    def test_group_coordinates_reject(self, group):
+        record = {
+            **self.RECORD,
+            "SetIdentifier": "a",
+            "GeoProximityLocation": {"Coordinates": {"Latitude": "35.68", "Longitude": "139.691"}},
+        }
+        assert list(group.iter_errors({**self.ZONE, "RecordSets": [record]})) != []
+
+    def test_group_record_sets_not_empty(self, group):
+        # Property RecordSets cannot be empty.
+        assert list(group.iter_errors({**self.ZONE, "RecordSets": []})) != []
+        assert list(group.iter_errors({**self.ZONE, "RecordSets": [self.RECORD]})) == []
