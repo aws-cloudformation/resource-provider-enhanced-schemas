@@ -679,7 +679,7 @@ class TestS3BucketReplicationTimeMinutes:
 
 
 class TestS3BucketReplicationTimeAndMetrics:
-    """A replication destination takes both ReplicationTime and Metrics, or neither."""
+    """ReplicationTime needs Metrics; Metrics alone (replication metrics without RTC) is valid."""
 
     BASE = {
         "definitions": {
@@ -712,9 +712,37 @@ class TestS3BucketReplicationTimeAndMetrics:
     def test_accepts_neither(self, destination_validator):
         assert list(destination_validator.iter_errors({"Bucket": self.BUCKET})) == []
 
-    @pytest.mark.parametrize("present", ["ReplicationTime", "Metrics"])
-    def test_rejects_one_without_the_other(self, destination_validator, present):
-        destination = {"Bucket": self.BUCKET, present: {}}
+    def test_accepts_metrics_without_replication_time(self, destination_validator):
+        destination = {"Bucket": self.BUCKET, "Metrics": {"Status": "Enabled"}}
+        assert list(destination_validator.iter_errors(destination)) == []
+
+    def test_rejects_replication_time_without_metrics(self, destination_validator):
+        destination = {"Bucket": self.BUCKET, "ReplicationTime": {}}
+        assert list(destination_validator.iter_errors(destination)) != []
+
+
+class TestS3BucketReplicationMetricsEventThreshold:
+    """Metrics.EventThreshold needs ReplicationTime (S3 RTC)."""
+
+    BASE = TestS3BucketReplicationTimeAndMetrics.BASE
+    BUCKET = "arn:aws:s3:::destination-bucket"
+    THRESHOLD = {"Status": "Enabled", "EventThreshold": {"Minutes": 15}}
+
+    @pytest.fixture
+    def destination_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return DependentRequiredValidator(schema["definitions"]["ReplicationDestination"])
+
+    def test_accepts_event_threshold_with_replication_time(self, destination_validator):
+        destination = {
+            "Bucket": self.BUCKET,
+            "Metrics": self.THRESHOLD,
+            "ReplicationTime": {"Status": "Enabled", "Time": {"Minutes": 15}},
+        }
+        assert list(destination_validator.iter_errors(destination)) == []
+
+    def test_rejects_event_threshold_without_replication_time(self, destination_validator):
+        destination = {"Bucket": self.BUCKET, "Metrics": self.THRESHOLD}
         assert list(destination_validator.iter_errors(destination)) != []
 
 
