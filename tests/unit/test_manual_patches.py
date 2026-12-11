@@ -721,6 +721,31 @@ class TestS3BucketReplicationTimeAndMetrics:
         assert list(destination_validator.iter_errors(destination)) != []
 
 
+class TestS3BucketReplicationMetricsEventThreshold:
+    """Metrics.EventThreshold needs ReplicationTime (S3 RTC)."""
+
+    BASE = TestS3BucketReplicationTimeAndMetrics.BASE
+    BUCKET = "arn:aws:s3:::destination-bucket"
+    THRESHOLD = {"Status": "Enabled", "EventThreshold": {"Minutes": 15}}
+
+    @pytest.fixture
+    def destination_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return DependentRequiredValidator(schema["definitions"]["ReplicationDestination"])
+
+    def test_accepts_event_threshold_with_replication_time(self, destination_validator):
+        destination = {
+            "Bucket": self.BUCKET,
+            "Metrics": self.THRESHOLD,
+            "ReplicationTime": {"Status": "Enabled", "Time": {"Minutes": 15}},
+        }
+        assert list(destination_validator.iter_errors(destination)) == []
+
+    def test_rejects_event_threshold_without_replication_time(self, destination_validator):
+        destination = {"Bucket": self.BUCKET, "Metrics": self.THRESHOLD}
+        assert list(destination_validator.iter_errors(destination)) != []
+
+
 class TestS3BucketReplicationAccessControlTranslation:
     """AccessControlTranslation needs the destination Account."""
 
