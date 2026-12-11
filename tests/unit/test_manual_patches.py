@@ -2100,3 +2100,28 @@ class TestS3BucketMetadataRecordExpiration:
     )
     def test_rejects(self, expiration_validator, expiration):
         assert list(expiration_validator.iter_errors(expiration)) != []
+
+
+class TestRdsDbClusterMasterUsernameDependency:
+    # MasterUserPassword needs MasterUsername on a new cluster. A cluster restored from a
+    # snapshot or a source cluster inherits the user name, so the pair is not required there.
+    @pytest.fixture(scope="class")
+    def validator(self):
+        return Draft7Validator(apply_patches({}, _load_manual("aws_rds_dbcluster")))
+
+    @pytest.mark.parametrize(
+        "cluster",
+        [
+            {"MasterUsername": "dbadmin", "MasterUserPassword": "password1"},
+            {"MasterUsername": "dbadmin"},
+            {"MasterUserPassword": "password1", "SnapshotIdentifier": "snap"},
+            {"MasterUserPassword": "password1", "SourceDBClusterIdentifier": "source"},
+            {"SnapshotIdentifier": "snap"},
+            {},
+        ],
+    )
+    def test_accepts(self, validator, cluster):
+        assert list(validator.iter_errors(cluster)) == []
+
+    def test_rejects_password_without_username(self, validator):
+        assert list(validator.iter_errors({"MasterUserPassword": "password1"})) != []

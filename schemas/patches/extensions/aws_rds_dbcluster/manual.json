@@ -1,15 +1,6 @@
 [
  {
   "op": "add",
-  "path": "/dependentRequired",
-  "value": {
-   "MasterUserPassword": [
-    "MasterUsername"
-   ]
-  }
- },
- {
-  "op": "add",
   "path": "/allOf",
   "value": [
    {
@@ -47,6 +38,32 @@
        }
       }
      }
+    }
+   },
+   {
+    "if": {
+     "required": [
+      "MasterUserPassword"
+     ],
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "SnapshotIdentifier"
+        ]
+       },
+       {
+        "required": [
+         "SourceDBClusterIdentifier"
+        ]
+       }
+      ]
+     }
+    },
+    "then": {
+     "required": [
+      "MasterUsername"
+     ]
     }
    }
   ]
