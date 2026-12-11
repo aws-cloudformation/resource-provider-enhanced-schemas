@@ -679,7 +679,7 @@ class TestS3BucketReplicationTimeMinutes:
 
 
 class TestS3BucketReplicationTimeAndMetrics:
-    """A replication destination takes both ReplicationTime and Metrics, or neither."""
+    """ReplicationTime needs Metrics; Metrics alone (replication metrics without RTC) is valid."""
 
     BASE = {
         "definitions": {
@@ -712,9 +712,12 @@ class TestS3BucketReplicationTimeAndMetrics:
     def test_accepts_neither(self, destination_validator):
         assert list(destination_validator.iter_errors({"Bucket": self.BUCKET})) == []
 
-    @pytest.mark.parametrize("present", ["ReplicationTime", "Metrics"])
-    def test_rejects_one_without_the_other(self, destination_validator, present):
-        destination = {"Bucket": self.BUCKET, present: {}}
+    def test_accepts_metrics_without_replication_time(self, destination_validator):
+        destination = {"Bucket": self.BUCKET, "Metrics": {"Status": "Enabled"}}
+        assert list(destination_validator.iter_errors(destination)) == []
+
+    def test_rejects_replication_time_without_metrics(self, destination_validator):
+        destination = {"Bucket": self.BUCKET, "ReplicationTime": {}}
         assert list(destination_validator.iter_errors(destination)) != []
 
 
