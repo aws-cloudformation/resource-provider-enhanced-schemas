@@ -679,7 +679,7 @@ class TestS3BucketReplicationTimeMinutes:
 
 
 class TestS3BucketReplicationTimeAndMetrics:
-    """A replication destination takes both ReplicationTime and Metrics, or neither."""
+    """ReplicationTime needs Metrics; Metrics alone (replication metrics without RTC) is valid."""
 
     BASE = {
         "definitions": {
@@ -712,9 +712,37 @@ class TestS3BucketReplicationTimeAndMetrics:
     def test_accepts_neither(self, destination_validator):
         assert list(destination_validator.iter_errors({"Bucket": self.BUCKET})) == []
 
-    @pytest.mark.parametrize("present", ["ReplicationTime", "Metrics"])
-    def test_rejects_one_without_the_other(self, destination_validator, present):
-        destination = {"Bucket": self.BUCKET, present: {}}
+    def test_accepts_metrics_without_replication_time(self, destination_validator):
+        destination = {"Bucket": self.BUCKET, "Metrics": {"Status": "Enabled"}}
+        assert list(destination_validator.iter_errors(destination)) == []
+
+    def test_rejects_replication_time_without_metrics(self, destination_validator):
+        destination = {"Bucket": self.BUCKET, "ReplicationTime": {}}
+        assert list(destination_validator.iter_errors(destination)) != []
+
+
+class TestS3BucketReplicationMetricsEventThreshold:
+    """Metrics.EventThreshold needs ReplicationTime (S3 RTC)."""
+
+    BASE = TestS3BucketReplicationTimeAndMetrics.BASE
+    BUCKET = "arn:aws:s3:::destination-bucket"
+    THRESHOLD = {"Status": "Enabled", "EventThreshold": {"Minutes": 15}}
+
+    @pytest.fixture
+    def destination_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_s3_bucket"))
+        return DependentRequiredValidator(schema["definitions"]["ReplicationDestination"])
+
+    def test_accepts_event_threshold_with_replication_time(self, destination_validator):
+        destination = {
+            "Bucket": self.BUCKET,
+            "Metrics": self.THRESHOLD,
+            "ReplicationTime": {"Status": "Enabled", "Time": {"Minutes": 15}},
+        }
+        assert list(destination_validator.iter_errors(destination)) == []
+
+    def test_rejects_event_threshold_without_replication_time(self, destination_validator):
+        destination = {"Bucket": self.BUCKET, "Metrics": self.THRESHOLD}
         assert list(destination_validator.iter_errors(destination)) != []
 
 
@@ -2074,6 +2102,31 @@ class TestS3BucketMetadataRecordExpiration:
         assert list(expiration_validator.iter_errors(expiration)) != []
 
 
+class TestRdsDbClusterMasterUsernameDependency:
+    # MasterUserPassword needs MasterUsername on a new cluster. A cluster restored from a
+    # snapshot or a source cluster inherits the user name, so the pair is not required there.
+    @pytest.fixture(scope="class")
+    def validator(self):
+        return Draft7Validator(apply_patches({}, _load_manual("aws_rds_dbcluster")))
+
+    @pytest.mark.parametrize(
+        "cluster",
+        [
+            {"MasterUsername": "dbadmin", "MasterUserPassword": "password1"},
+            {"MasterUsername": "dbadmin"},
+            {"MasterUserPassword": "password1", "SnapshotIdentifier": "snap"},
+            {"MasterUserPassword": "password1", "SourceDBClusterIdentifier": "source"},
+            {"SnapshotIdentifier": "snap"},
+            {},
+        ],
+    )
+    def test_accepts(self, validator, cluster):
+        assert list(validator.iter_errors(cluster)) == []
+
+    def test_rejects_password_without_username(self, validator):
+        assert list(validator.iter_errors({"MasterUserPassword": "password1"})) != []
+
+
 Route53Validator = validators.extend(
     Draft7Validator,
     {
@@ -2198,6 +2251,9 @@ class TestRoute53RecordSetRouting:
             {"TTL": "0"},
             {"TTL": "300"},
             {"TTL": "2147483647"},
+            {"TTL": "+60"},
+            {"TTL": "0060"},
+            {"TTL": "02147483647"},
         ],
     )
     def test_record_accepts(self, record_set, group_record, extra):
@@ -2215,6 +2271,8 @@ class TestRoute53RecordSetRouting:
             # Member must have value less than or equal to 2147483647 / greater than or equal to 0
             {"TTL": "2147483648"},
             {"TTL": "-1"},
+            {"TTL": "02147483648"},
+            {"TTL": "60.0"},
             # The MultiRecordAnswer boolean may not be false if present
             {"SetIdentifier": "a", "MultiValueAnswer": False},
             # Missing field 'SetIdentifier'

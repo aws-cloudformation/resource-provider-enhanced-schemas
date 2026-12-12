@@ -200,11 +200,36 @@
    "AccessControlTranslation": [
     "Account"
    ],
-   "Metrics": [
-    "ReplicationTime"
-   ],
    "ReplicationTime": [
     "Metrics"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationDestination/if",
+  "value": {
+   "type": "object",
+   "required": [
+    "Metrics"
+   ],
+   "properties": {
+    "Metrics": {
+     "type": "object",
+     "required": [
+      "EventThreshold"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicationDestination/then",
+  "value": {
+   "type": "object",
+   "required": [
+    "ReplicationTime"
    ]
   }
  },
