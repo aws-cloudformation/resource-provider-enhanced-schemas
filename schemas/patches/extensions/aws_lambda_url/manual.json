@@ -1,0 +1,34 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/AllowMethods/not",
+  "value": {
+   "contains": {
+    "const": "*"
+   },
+   "minItems": 2
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AllowOrigins/not",
+  "value": {
+   "contains": {
+    "const": "*"
+   },
+   "minItems": 2
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/Qualifier/pattern",
+  "value": "^(?![0-9]+$)[a-zA-Z0-9-_]+$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/TargetFunctionArn/not",
+  "value": {
+   "pattern": "^[a-zA-Z0-9-_]{65,}$"
+  }
+ }
+]

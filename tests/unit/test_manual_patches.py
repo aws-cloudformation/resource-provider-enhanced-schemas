@@ -118,6 +118,103 @@ class TestServerlessFunctionAlarms:
             RegexValidator(self._alarms_schema()).validate("not-a-list")
 
 
+class TestLambdaUrlCorsWildcardQualifierAndTarget:
+    """CORS wildcard lists, the qualifier form and the bare target name length on
+    AWS::Lambda::Url."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "AuthType": {"type": "string", "enum": ["AWS_IAM", "NONE"]},
+            "Cors": {"$ref": "#/definitions/Cors"},
+            "Qualifier": {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "((?!^[0-9]+$)([a-zA-Z0-9-_]+))",
+            },
+            "TargetFunctionArn": {
+                "type": "string",
+                "pattern": "^(arn:(aws[a-zA-Z-]*)?:lambda:)?([a-z]{2}((-gov)|(-iso(b?)))?-[a-z]+-\\d{1}:)?"
+                "(\\d{12}:)?(function:)?([a-zA-Z0-9-_]+)(:((?!\\d+)[0-9a-zA-Z-_]+))?$",
+            },
+        },
+        "required": ["TargetFunctionArn", "AuthType"],
+        "definitions": {
+            "AllowMethods": {
+                "type": "array",
+                "items": {
+                    "type": "string",
+                    "enum": ["GET", "PUT", "HEAD", "POST", "PATCH", "DELETE", "*"],
+                },
+                "maxItems": 6,
+                "minItems": 1,
+            },
+            "AllowOrigins": {
+                "type": "array",
+                "items": {"type": "string", "maxLength": 253, "minLength": 1},
+                "maxItems": 100,
+                "minItems": 1,
+            },
+            "Cors": {
+                "type": "object",
+                "properties": {
+                    "AllowMethods": {"$ref": "#/definitions/AllowMethods"},
+                    "AllowOrigins": {"$ref": "#/definitions/AllowOrigins"},
+                },
+            },
+        },
+    }
+    ARN = "arn:aws:lambda:us-east-1:123456789012:function:"
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_url"))
+        return RegexValidator(translate_custom_keywords(patched))
+
+    @staticmethod
+    def _url(**props):
+        return {"TargetFunctionArn": "fn", "AuthType": "AWS_IAM", **props}
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            {},
+            {"Cors": {"AllowMethods": ["*"], "AllowOrigins": ["*"]}},
+            {"Cors": {"AllowMethods": ["GET", "POST"]}},
+            {"Cors": {"AllowOrigins": ["https://a.example.com", "https://b.example.com"]}},
+            {"Qualifier": "live"},
+            {"Qualifier": "prod-2_blue"},
+            {"Qualifier": "v1"},
+            {"TargetFunctionArn": "a" * 64},
+            {"TargetFunctionArn": ARN + "a" * 64},
+            {"TargetFunctionArn": ARN + "fn:live"},
+        ],
+    )
+    def test_accepts(self, validator, props):
+        assert list(validator.iter_errors(self._url(**props))) == []
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            # You can't specify additional fields for AllowMethods because you already
+            # specified the wildcard character (*).
+            {"Cors": {"AllowMethods": ["*", "GET"]}},
+            {"Cors": {"AllowMethods": ["GET", "*"]}},
+            # You can't specify additional fields for AllowOrigins because you already
+            # specified the wildcard character (*).
+            {"Cors": {"AllowOrigins": ["*", "https://a.example.com"]}},
+            # Internal error occurred. ($LATEST; the unanchored pattern matched "LATEST")
+            {"Qualifier": "$LATEST"},
+            {"Qualifier": "1"},
+            # Internal error occurred. (65-character bare name; 64 deploys)
+            {"TargetFunctionArn": "a" * 65},
+        ],
+    )
+    def test_rejects(self, validator, props):
+        assert list(validator.iter_errors(self._url(**props))) != []
+
+
 class TestServerlessApiUserPoolArn:
     """CognitoAuthorizer.UserPoolArn accepts a string or a list of strings (#103)."""
 
