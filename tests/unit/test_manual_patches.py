@@ -2125,3 +2125,53 @@ class TestRdsDbClusterMasterUsernameDependency:
 
     def test_rejects_password_without_username(self, validator):
         assert list(validator.iter_errors({"MasterUserPassword": "password1"})) != []
+
+
+class TestLambdaWebFunctionEndpointRevisionWeights:
+    """RevisionWeights on AWS::Lambda::WebFunctionEndpoint cannot list the same entry twice."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "RevisionWeights": {
+                "type": "array",
+                "insertionOrder": False,
+                "minItems": 1,
+                "maxItems": 2,
+                "items": {"$ref": "#/definitions/RevisionWeight"},
+            },
+        },
+        "definitions": {
+            "RevisionWeight": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "RevisionId": {"type": "string"},
+                    "Weight": {"type": "integer", "minimum": 1, "maximum": 100},
+                },
+                "required": ["RevisionId", "Weight"],
+            },
+        },
+    }
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_webfunctionendpoint")
+        )
+        return Draft7Validator(translate_custom_keywords(patched))
+
+    @pytest.mark.parametrize(
+        "weights",
+        [
+            [{"RevisionId": "r1", "Weight": 100}],
+            [{"RevisionId": "r1", "Weight": 50}, {"RevisionId": "r2", "Weight": 50}],
+        ],
+    )
+    def test_accepts(self, validator, weights):
+        assert list(validator.iter_errors({"RevisionWeights": weights})) == []
+
+    def test_rejects_duplicate_entry(self, validator):
+        # The revisionWeights must contain unique revisionIds
+        weights = [{"RevisionId": "r1", "Weight": 50}, {"RevisionId": "r1", "Weight": 50}]
+        assert list(validator.iter_errors({"RevisionWeights": weights})) != []
