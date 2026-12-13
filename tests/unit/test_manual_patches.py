@@ -2206,6 +2206,8 @@ class TestLambdaEventSourceMappingSourceAndPosition:
                 "EventSourceArn": QUEUE,
             },
             {"FunctionName": "123456789012:function:fn:$LATEST", "EventSourceArn": QUEUE},
+            {"FunctionName": "function:fn", "EventSourceArn": QUEUE},
+            {"FunctionName": "fn:live", "EventSourceArn": QUEUE},
             {"FunctionName": "a" * 64, "EventSourceArn": QUEUE},
             {
                 "FunctionName": "fn",
