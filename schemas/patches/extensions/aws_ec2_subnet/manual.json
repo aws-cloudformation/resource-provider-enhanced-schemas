@@ -50,5 +50,95 @@
     "Ipv6IpamPoolId"
    ]
   }
+ },
+ {
+  "op": "add",
+  "path": "/properties/CidrBlock/pattern",
+  "value": "^(([0-9]{1,3}\\.){3}[0-9]{1,3}/(1[6-9]|2[0-8]))?$"
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "not": {
+     "anyOf": [
+      {
+       "properties": {
+        "CidrBlock": {
+         "minLength": 1
+        }
+       },
+       "required": [
+        "CidrBlock"
+       ]
+      },
+      {
+       "properties": {
+        "Ipv4IpamPoolId": {
+         "minLength": 1
+        }
+       },
+       "required": [
+        "Ipv4IpamPoolId"
+       ]
+      }
+     ],
+     "properties": {
+      "Ipv6Native": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "Ipv6Native"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "EnableDns64": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "EnableDns64"
+     ]
+    },
+    "then": {
+     "anyOf": [
+      {
+       "required": [
+        "Ipv6CidrBlock"
+       ]
+      },
+      {
+       "properties": {
+        "Ipv6CidrBlocks": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "Ipv6CidrBlocks"
+       ]
+      },
+      {
+       "required": [
+        "Ipv6IpamPoolId"
+       ]
+      },
+      {
+       "required": [
+        "Ipv6Native"
+       ]
+      }
+     ]
+    }
+   }
+  ]
  }
 ]

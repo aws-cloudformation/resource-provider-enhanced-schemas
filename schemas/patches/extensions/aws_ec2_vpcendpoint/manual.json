@@ -1,0 +1,68 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "not": {
+     "properties": {
+      "SubnetIds": {
+       "minItems": 1
+      },
+      "VpcEndpointType": {
+       "enum": [
+        "Gateway"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "VpcEndpointType",
+      "SubnetIds"
+     ]
+    }
+   },
+   {
+    "not": {
+     "properties": {
+      "RouteTableIds": {
+       "minItems": 1
+      },
+      "VpcEndpointType": {
+       "enum": [
+        "Interface"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "VpcEndpointType",
+      "RouteTableIds"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "VpcEndpointType": {
+       "enum": [
+        "Gateway"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "VpcEndpointType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ServiceName": {
+       "pattern": "^(?!com\\.amazonaws\\.[a-z0-9-]+\\.(?!(s3|dynamodb)$)[^.]+$)"
+      }
+     }
+    }
+   }
+  ]
+ }
+]
