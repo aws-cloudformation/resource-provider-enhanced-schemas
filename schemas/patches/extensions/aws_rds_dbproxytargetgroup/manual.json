@@ -1,0 +1,12 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/ConnectionPoolConfigurationInfoFormat/properties/MaxConnectionsPercent/maximum",
+  "value": 100
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ConnectionPoolConfigurationInfoFormat/properties/MaxConnectionsPercent/minimum",
+  "value": 1
+ }
+]
