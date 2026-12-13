@@ -273,6 +273,9 @@
       },
       "MasterUsername": {
        "maxLength": 63
+      },
+      "MasterUserPassword": {
+       "pattern": "^[\\x21\\x23-\\x2E\\x30-\\x3F\\x41-\\x7E]*$"
       }
      }
     }
@@ -380,11 +383,6 @@
    "minLength": 1,
    "maxLength": 7
   }
- },
- {
-  "op": "add",
-  "path": "/properties/MasterUserPassword/pattern",
-  "value": "^[\\x21\\x23-\\x2E\\x30-\\x3F\\x41-\\x7E]*$"
  },
  {
   "op": "add",

@@ -97,6 +97,7 @@ def _db(**props):
         {"MasterUserPassword": "Passw0rd#2026!"},
         {"MasterUserPassword": ""},
         {"Engine": "mysql", "MasterUserPassword": "a" * 41},
+        {"Engine": "mysql", "MasterUserPassword": "abc@defgh"},
         {"MasterUserPassword": "a" * 128},
         # MasterUsername
         {"MasterUsername": "a" * 63},
