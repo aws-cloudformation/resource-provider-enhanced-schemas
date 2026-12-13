@@ -1,0 +1,66 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/ClusterName/pattern",
+  "value": "^[a-zA-Z0-9\\-_]{1,255}$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ExecuteCommandConfiguration/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Logging": {
+       "enum": [
+        "OVERRIDE"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Logging"
+     ]
+    },
+    "then": {
+     "properties": {
+      "LogConfiguration": {
+       "anyOf": [
+        {
+         "required": [
+          "CloudWatchLogGroupName"
+         ]
+        },
+        {
+         "required": [
+          "S3BucketName"
+         ]
+        }
+       ]
+      }
+     },
+     "required": [
+      "LogConfiguration"
+     ]
+    }
+   },
+   {
+    "not": {
+     "properties": {
+      "Logging": {
+       "enum": [
+        "DEFAULT",
+        "NONE"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Logging",
+      "LogConfiguration"
+     ]
+    }
+   }
+  ]
+ }
+]
