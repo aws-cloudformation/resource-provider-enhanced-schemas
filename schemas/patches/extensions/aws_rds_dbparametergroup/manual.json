@@ -1,0 +1,7 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/Description/pattern",
+  "value": "^[\\x00-\\x7F]*$"
+ }
+]
