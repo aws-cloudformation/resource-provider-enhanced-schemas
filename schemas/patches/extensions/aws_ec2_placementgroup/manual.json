@@ -1,0 +1,53 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Strategy": {
+       "enum": [
+        "cluster",
+        "spread"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Strategy"
+     ]
+    },
+    "then": {
+     "not": {
+      "required": [
+       "PartitionCount"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Strategy": {
+       "enum": [
+        "cluster"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Strategy"
+     ]
+    },
+    "then": {
+     "not": {
+      "required": [
+       "SpreadLevel"
+      ]
+     }
+    }
+   }
+  ]
+ }
+]

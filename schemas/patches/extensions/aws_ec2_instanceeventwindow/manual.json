@@ -1,0 +1,40 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "anyOf": [
+     {
+      "required": [
+       "CronExpression"
+      ]
+     },
+     {
+      "properties": {
+       "TimeRanges": {
+        "minItems": 1
+       }
+      },
+      "required": [
+       "TimeRanges"
+      ]
+     }
+    ]
+   },
+   {
+    "not": {
+     "properties": {
+      "TimeRanges": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "CronExpression",
+      "TimeRanges"
+     ]
+    }
+   }
+  ]
+ }
+]
