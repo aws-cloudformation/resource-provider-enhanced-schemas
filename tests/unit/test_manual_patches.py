@@ -1321,6 +1321,12 @@ class TestLambdaAliasRoutingAndProvisionedConcurrency:
                 )
             },
             {"RoutingConfig": _alias_weights({"FunctionVersion": "live", "FunctionWeight": 0.2})},
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "+2", "FunctionWeight": 0.1})},
+            {
+                "RoutingConfig": _alias_weights(
+                    {"FunctionVersion": "$LATEST.PUBLISHED", "FunctionWeight": 0.1}
+                )
+            },
             {"RoutingConfig": _alias_weights({"FunctionVersion": "", "FunctionWeight": 0.2})},
             {"ProvisionedConcurrencyConfig": {"ProvisionedConcurrentExecutions": 0}},
             {
