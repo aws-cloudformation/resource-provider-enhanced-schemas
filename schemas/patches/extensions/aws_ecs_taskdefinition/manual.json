@@ -71,8 +71,8 @@
       "then": {
        "properties": {
         "Options": {
-         "properties": {
-          "awslogs-stream-prefix": {
+         "patternProperties": {
+          "^awslogs-stream-prefix$": {
            "pattern": "^.*\\S.*$"
           }
          }
