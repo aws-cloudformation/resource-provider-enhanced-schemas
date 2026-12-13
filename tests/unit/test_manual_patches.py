@@ -118,10 +118,17 @@ class TestServerlessFunctionAlarms:
             RegexValidator(self._alarms_schema()).validate("not-a-list")
 
 
+PatternAndDependentRequiredUrlValidator = validators.extend(
+    RegexValidator,
+    {"dependentRequired": Draft202012Validator.VALIDATORS["dependentRequired"]},
+)
+
+
 class TestLambdaUrlCorsWildcardQualifierAndTarget:
-    """CORS wildcard lists, the qualifier form and the bare target name length on
+    """CORS wildcard lists and origins, the qualifier form and the bare target name length on
     AWS::Lambda::Url."""
 
+    _LIST = {"type": "array", "items": {"type": "string"}, "minItems": 1}
     BASE = {
         "type": "object",
         "properties": {
@@ -141,36 +148,30 @@ class TestLambdaUrlCorsWildcardQualifierAndTarget:
         },
         "required": ["TargetFunctionArn", "AuthType"],
         "definitions": {
-            "AllowMethods": {
-                "type": "array",
-                "items": {
-                    "type": "string",
-                    "enum": ["GET", "PUT", "HEAD", "POST", "PATCH", "DELETE", "*"],
-                },
-                "maxItems": 6,
-                "minItems": 1,
-            },
-            "AllowOrigins": {
-                "type": "array",
-                "items": {"type": "string", "maxLength": 253, "minLength": 1},
-                "maxItems": 100,
-                "minItems": 1,
-            },
+            "AllowHeaders": _LIST,
+            "AllowMethods": _LIST,
+            "AllowOrigins": _LIST,
+            "ExposeHeaders": _LIST,
             "Cors": {
                 "type": "object",
                 "properties": {
+                    "AllowCredentials": {"type": "boolean"},
+                    "AllowHeaders": {"$ref": "#/definitions/AllowHeaders"},
                     "AllowMethods": {"$ref": "#/definitions/AllowMethods"},
                     "AllowOrigins": {"$ref": "#/definitions/AllowOrigins"},
+                    "ExposeHeaders": {"$ref": "#/definitions/ExposeHeaders"},
+                    "MaxAge": {"type": "integer"},
                 },
             },
         },
     }
     ARN = "arn:aws:lambda:us-east-1:123456789012:function:"
+    ANY = {"AllowOrigins": ["*"]}
 
     @pytest.fixture(scope="class")
     def validator(self):
         patched = apply_patches(json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_url"))
-        return RegexValidator(translate_custom_keywords(patched))
+        return PatternAndDependentRequiredUrlValidator(translate_custom_keywords(patched))
 
     @staticmethod
     def _url(**props):
@@ -180,8 +181,24 @@ class TestLambdaUrlCorsWildcardQualifierAndTarget:
         "props",
         [
             {},
-            {"Cors": {"AllowMethods": ["*"], "AllowOrigins": ["*"]}},
-            {"Cors": {"AllowMethods": ["GET", "POST"]}},
+            {"Cors": {}},
+            {"Cors": {"AllowOrigins": ["https://a.example.com"]}},
+            {
+                "Cors": {
+                    "AllowMethods": ["*"],
+                    "AllowOrigins": ["*"],
+                    "AllowHeaders": ["*"],
+                    "ExposeHeaders": ["*"],
+                    "AllowCredentials": False,
+                    "MaxAge": 0,
+                }
+            },
+            # A repeated wildcard is accepted.
+            {"Cors": {"AllowOrigins": ["*", "*"]}},
+            {"Cors": {**ANY, "AllowMethods": ["*", "*"]}},
+            {"Cors": {**ANY, "AllowHeaders": ["*", "*"]}},
+            {"Cors": {**ANY, "ExposeHeaders": ["*", "*"]}},
+            {"Cors": {**ANY, "AllowMethods": ["GET", "POST"]}},
             {"Cors": {"AllowOrigins": ["https://a.example.com", "https://b.example.com"]}},
             {"Qualifier": "live"},
             {"Qualifier": "prod-2_blue"},
@@ -198,16 +215,23 @@ class TestLambdaUrlCorsWildcardQualifierAndTarget:
         "props",
         [
             # You can't specify additional fields for AllowMethods because you already
-            # specified the wildcard character (*).
-            {"Cors": {"AllowMethods": ["*", "GET"]}},
-            {"Cors": {"AllowMethods": ["GET", "*"]}},
-            # You can't specify additional fields for AllowOrigins because you already
-            # specified the wildcard character (*).
+            # specified the wildcard character (*). (the same for each list)
+            {"Cors": {**ANY, "AllowMethods": ["*", "GET"]}},
+            {"Cors": {**ANY, "AllowMethods": ["GET", "*"]}},
             {"Cors": {"AllowOrigins": ["*", "https://a.example.com"]}},
-            # Internal error occurred. ($LATEST; the unanchored pattern matched "LATEST")
+            {"Cors": {**ANY, "AllowHeaders": ["x-a", "*"]}},
+            {"Cors": {**ANY, "ExposeHeaders": ["*", "x-a"]}},
+            # You can't leave AllowOrigins as empty when Cors is enabled.
+            {"Cors": {"AllowCredentials": False}},
+            {"Cors": {"AllowHeaders": ["x-a"]}},
+            {"Cors": {"AllowMethods": ["GET"]}},
+            {"Cors": {"ExposeHeaders": ["x-a"]}},
+            {"Cors": {"MaxAge": 0}},
+            # Value '$LATEST' at 'qualifier' failed to satisfy constraint: Member must satisfy
+            # regular expression pattern: ((?!^\d+$)^[0-9a-zA-Z-_]+$)
             {"Qualifier": "$LATEST"},
             {"Qualifier": "1"},
-            # Internal error occurred. (65-character bare name; 64 deploys)
+            # Value '...' at 'functionName' failed to satisfy constraint: ... ([a-zA-Z0-9-_]{1,64})
             {"TargetFunctionArn": "a" * 65},
         ],
     )
