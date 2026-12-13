@@ -156,6 +156,106 @@ class TestServerlessApiUserPoolArn:
         assert list(arn_validator.iter_errors(value)) != []
 
 
+class TestLambdaEventInvokeConfigDestinations:
+    """Destination services, S3 on success and FIFO targets on AWS::Lambda::EventInvokeConfig."""
+
+    _DEST = {
+        "type": "object",
+        "properties": {
+            "Destination": {
+                "type": "string",
+                "maxLength": 350,
+                "minLength": 0,
+                "pattern": "^$|arn:(aws[a-zA-Z0-9-]*):([a-zA-Z0-9\\-])+:([a-z]+(-[a-z]+)+-\\d{1})?"
+                ":(\\d{12})?:(.*)",
+            }
+        },
+        "required": ["Destination"],
+    }
+    BASE = {
+        "type": "object",
+        "properties": {
+            "FunctionName": {"type": "string"},
+            "Qualifier": {"type": "string"},
+            "DestinationConfig": {"$ref": "#/definitions/DestinationConfig"},
+        },
+        "required": ["FunctionName", "Qualifier"],
+        "definitions": {
+            "DestinationConfig": {
+                "type": "object",
+                "properties": {
+                    "OnFailure": {"$ref": "#/definitions/OnFailure"},
+                    "OnSuccess": {"$ref": "#/definitions/OnSuccess"},
+                },
+            },
+            "OnFailure": _DEST,
+            "OnSuccess": _DEST,
+        },
+    }
+    QUEUE = "arn:aws:sqs:us-east-1:123456789012:q"
+    TOPIC = "arn:aws:sns:us-east-1:123456789012:t"
+    FUNCTION = "arn:aws:lambda:us-east-1:123456789012:function:fn"
+    BUS = "arn:aws:events:us-east-1:123456789012:event-bus/default"
+    BUCKET = "arn:aws:s3:::my-bucket"
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_eventinvokeconfig")
+        )
+        return RegexValidator(translate_custom_keywords(patched))
+
+    @staticmethod
+    def _config(side, destination):
+        return {
+            "FunctionName": "fn",
+            "Qualifier": "$LATEST",
+            "DestinationConfig": {side: {"Destination": destination}},
+        }
+
+    @pytest.mark.parametrize(
+        "side,destination",
+        [
+            ("OnFailure", QUEUE),
+            ("OnFailure", TOPIC),
+            ("OnFailure", FUNCTION),
+            ("OnFailure", BUS),
+            ("OnFailure", BUCKET),
+            ("OnFailure", "arn:aws-cn:sqs:cn-north-1:123456789012:q"),
+            ("OnFailure", "arn:aws:events:us-east-1:123456789012:event-bus/my.fifo"),
+            ("OnFailure", "arn:aws:s3:::logs.fifo"),
+            ("OnFailure", ""),
+            ("OnSuccess", QUEUE),
+            ("OnSuccess", TOPIC),
+            ("OnSuccess", FUNCTION),
+            ("OnSuccess", BUS),
+            ("OnSuccess", ""),
+        ],
+    )
+    def test_accepts(self, validator, side, destination):
+        assert list(validator.iter_errors(self._config(side, destination))) == []
+
+    @pytest.mark.parametrize(
+        "side,destination",
+        [
+            # The provided destination config ... is invalid. (Kinesis stream)
+            ("OnFailure", "arn:aws:kinesis:us-east-1:123456789012:stream/s"),
+            ("OnSuccess", "arn:aws:kinesis:us-east-1:123456789012:stream/s"),
+            ("OnFailure", "arn:aws:logs:us-east-1:123456789012:log-group:g"),
+            # The provided destination config ... is invalid. (S3 bucket on success)
+            ("OnSuccess", BUCKET),
+            # The provided destination config ... is invalid. (FIFO queue)
+            ("OnFailure", QUEUE + ".fifo"),
+            ("OnSuccess", QUEUE + ".fifo"),
+            # FIFO-type Amazon SNS topics aren't supported as a destination.
+            ("OnFailure", TOPIC + ".fifo"),
+            ("OnSuccess", TOPIC + ".fifo"),
+        ],
+    )
+    def test_rejects(self, validator, side, destination):
+        assert list(validator.iter_errors(self._config(side, destination))) != []
+
+
 class TestIamManagedPolicyArns:
     """IAM normalizes the ARN account segment, so aws is case-insensitive (#85)."""
 
