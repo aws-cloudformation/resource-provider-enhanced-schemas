@@ -32,6 +32,131 @@ def _load_manual(resource_dir: str) -> list[dict]:
     return json.loads((EXTENSIONS_DIR / resource_dir / "manual.json").read_text())
 
 
+class TestLambdaFunctionConfigBlocks:
+    """Log group names, environment variable names, runtime management mode, and VPC subnet
+    and security group pairing on AWS::Lambda::Function."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "Environment": {"$ref": "#/definitions/Environment"},
+            "LoggingConfig": {"$ref": "#/definitions/LoggingConfig"},
+            "RuntimeManagementConfig": {"$ref": "#/definitions/RuntimeManagementConfig"},
+            "VpcConfig": {"$ref": "#/definitions/VpcConfig"},
+        },
+        "definitions": {
+            "Environment": {
+                "type": "object",
+                "properties": {
+                    "Variables": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "patternProperties": {"[a-zA-Z][a-zA-Z0-9_]+": {"type": "string"}},
+                    }
+                },
+            },
+            "LoggingConfig": {
+                "type": "object",
+                "properties": {
+                    "LogGroup": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "[\\.\\-_/#A-Za-z0-9]+",
+                    }
+                },
+            },
+            "RuntimeManagementConfig": {
+                "type": "object",
+                "properties": {
+                    "RuntimeVersionArn": {"type": "string"},
+                    "UpdateRuntimeOn": {
+                        "type": "string",
+                        "enum": ["Auto", "FunctionUpdate", "Manual"],
+                    },
+                },
+                "required": ["UpdateRuntimeOn"],
+            },
+            "VpcConfig": {
+                "type": "object",
+                "properties": {
+                    "Ipv6AllowedForDualStack": {"type": "boolean"},
+                    "SecurityGroupIds": {"type": "array", "items": {"type": "string"}},
+                    "SubnetIds": {"type": "array", "items": {"type": "string"}},
+                },
+            },
+        },
+    }
+    RUNTIME_VERSION = (
+        "arn:aws:lambda:us-east-1::runtime:"
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    )
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_function")
+        )
+        return RegexValidator(translate_custom_keywords(patched))
+
+    @pytest.mark.parametrize(
+        "function",
+        [
+            {"Environment": {"Variables": {"MY_VAR": "v", "a1": "b", "LOG_LEVEL_2": "3"}}},
+            {"LoggingConfig": {"LogGroup": "/aws/lambda/my-function"}},
+            {"LoggingConfig": {"LogGroup": "my.group-1_/#x"}},
+            {"LoggingConfig": {"LogGroup": "awsome/group"}},
+            {"RuntimeManagementConfig": {"UpdateRuntimeOn": "Auto"}},
+            {"RuntimeManagementConfig": {"UpdateRuntimeOn": "FunctionUpdate"}},
+            {
+                "RuntimeManagementConfig": {
+                    "UpdateRuntimeOn": "Manual",
+                    "RuntimeVersionArn": RUNTIME_VERSION,
+                }
+            },
+            {"VpcConfig": {"SubnetIds": ["subnet-1"], "SecurityGroupIds": ["sg-1"]}},
+            {"VpcConfig": {"SubnetIds": [], "SecurityGroupIds": []}},
+            {"VpcConfig": {}},
+            {"VpcConfig": {"Ipv6AllowedForDualStack": False}},
+        ],
+    )
+    def test_accepts(self, validator, function):
+        assert list(validator.iter_errors(function)) == []
+
+    @pytest.mark.parametrize(
+        "function",
+        [
+            # Map keys must satisfy constraint: [Member must satisfy regular expression
+            # pattern: [a-zA-Z]([a-zA-Z0-9_])+]
+            {"Environment": {"Variables": {"1ABC": "v"}}},
+            {"Environment": {"Variables": {"_ABC": "v"}}},
+            {"Environment": {"Variables": {"MY-VAR": "v"}}},
+            # Member must satisfy regular expression pattern: [\.\-_/#A-Za-z0-9]+
+            {"LoggingConfig": {"LogGroup": "my group!"}},
+            {"LoggingConfig": {"LogGroup": "group:1"}},
+            # Log groups starting with AWS/ are reserved for AWS.
+            {"LoggingConfig": {"LogGroup": "aws/my-group"}},
+            # Missing runtime version ARN. A runtime version ARN is required when
+            # UpdateRuntimeVersionOn=Manual.
+            {"RuntimeManagementConfig": {"UpdateRuntimeOn": "Manual"}},
+            # Unexpected runtime version ARN when UpdateRuntimeVersionOn=Auto.
+            {
+                "RuntimeManagementConfig": {
+                    "UpdateRuntimeOn": "Auto",
+                    "RuntimeVersionArn": RUNTIME_VERSION,
+                }
+            },
+            # SubnetIds and SecurityIds must coexist or be both empty list.
+            {"VpcConfig": {"SubnetIds": [], "SecurityGroupIds": ["sg-1"]}},
+            {"VpcConfig": {"SubnetIds": ["subnet-1"], "SecurityGroupIds": []}},
+            {"VpcConfig": {"SubnetIds": ["subnet-1"]}},
+            {"VpcConfig": {"SecurityGroupIds": ["sg-1"]}},
+        ],
+    )
+    def test_rejects(self, validator, function):
+        assert list(validator.iter_errors(function)) != []
+
+
 class TestSqsQueueTags:
     # Tag definition as published in the AWS::SQS::Queue provider schema.
     BASE = {
