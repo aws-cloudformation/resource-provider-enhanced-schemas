@@ -44,5 +44,374 @@
   "op": "add",
   "path": "/properties/PromotionTier/maximum",
   "value": 15
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "properties": {
+     "MasterUsername": {
+      "not": {
+       "enum": [
+        "rdsadmin"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "not": {
+     "properties": {
+      "ManageMasterUserPassword": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "ManageMasterUserPassword",
+      "MasterUserPassword"
+     ]
+    }
+   },
+   {
+    "not": {
+     "properties": {
+      "MultiAZ": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "MultiAZ",
+      "AvailabilityZone"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "MonitoringInterval": {
+       "exclusiveMinimum": 0
+      }
+     },
+     "required": [
+      "MonitoringInterval"
+     ]
+    },
+    "then": {
+     "required": [
+      "MonitoringRoleArn"
+     ]
+    }
+   },
+   {
+    "if": {
+     "required": [
+      "PerformanceInsightsRetentionPeriod"
+     ],
+     "not": {
+      "required": [
+       "DBClusterIdentifier"
+      ]
+     }
+    },
+    "then": {
+     "properties": {
+      "EnablePerformanceInsights": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "EnablePerformanceInsights"
+     ]
+    }
+   },
+   {
+    "not": {
+     "properties": {
+      "StorageType": {
+       "enum": [
+        "gp2"
+       ]
+      }
+     },
+     "required": [
+      "StorageType",
+      "StorageThroughput"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "StorageType": {
+       "enum": [
+        "io1",
+        "io2"
+       ]
+      }
+     },
+     "required": [
+      "StorageType"
+     ],
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "DBSnapshotIdentifier"
+        ]
+       },
+       {
+        "required": [
+         "DBClusterSnapshotIdentifier"
+        ]
+       },
+       {
+        "required": [
+         "SourceDBInstanceIdentifier"
+        ]
+       },
+       {
+        "required": [
+         "SourceDBInstanceAutomatedBackupsArn"
+        ]
+       },
+       {
+        "required": [
+         "SourceDbiResourceId"
+        ]
+       },
+       {
+        "required": [
+         "DBClusterIdentifier"
+        ]
+       }
+      ]
+     }
+    },
+    "then": {
+     "required": [
+      "Iops"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Domain": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "Domain"
+     ]
+    },
+    "then": {
+     "required": [
+      "DomainIAMRoleName"
+     ],
+     "not": {
+      "properties": {
+       "DomainFqdn": {
+        "minLength": 1
+       }
+      },
+      "required": [
+       "DomainFqdn"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "DomainFqdn": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "DomainFqdn"
+     ]
+    },
+    "then": {
+     "required": [
+      "DomainOu",
+      "DomainAuthSecretArn",
+      "DomainDnsIps"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Engine": {
+       "enum": [
+        "postgres"
+       ]
+      }
+     },
+     "required": [
+      "Engine"
+     ]
+    },
+    "then": {
+     "properties": {
+      "CharacterSetName": false,
+      "Timezone": false,
+      "LicenseModel": {
+       "enum": [
+        "postgresql-license"
+       ]
+      },
+      "DBName": {
+       "pattern": "^$|^[A-Za-z]"
+      },
+      "MasterUsername": {
+       "maxLength": 63
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Engine": {
+       "enum": [
+        "mysql"
+       ]
+      }
+     },
+     "required": [
+      "Engine"
+     ]
+    },
+    "then": {
+     "properties": {
+      "MasterUserPassword": {
+       "maxLength": 41
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Engine": {
+       "enum": [
+        "mariadb"
+       ]
+      }
+     },
+     "required": [
+      "Engine"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Domain": false
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Engine": {
+       "enum": [
+        "sqlserver-ee",
+        "sqlserver-se",
+        "sqlserver-ex",
+        "sqlserver-web"
+       ]
+      }
+     },
+     "required": [
+      "Engine"
+     ]
+    },
+    "then": {
+     "properties": {
+      "DBName": false,
+      "EnableIAMDatabaseAuthentication": {
+       "enum": [
+        false
+       ]
+      },
+      "Port": {
+       "not": {
+        "pattern": "^0*(1234|1434|3260|3343|3389|47001|4915[2-6])$"
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/dependentRequired",
+  "value": {
+   "PromotionTier": [
+    "DBClusterIdentifier"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/DomainDnsIps/maxItems",
+  "value": 2
+ },
+ {
+  "op": "add",
+  "path": "/properties/DomainDnsIps/not",
+  "value": {
+   "minItems": 1,
+   "maxItems": 1
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/MasterUserPassword/not",
+  "value": {
+   "minLength": 1,
+   "maxLength": 7
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/MasterUserPassword/pattern",
+  "value": "^[\\x21\\x23-\\x2E\\x30-\\x3F\\x41-\\x7E]*$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/MonitoringInterval/enum",
+  "value": [
+   0,
+   1,
+   5,
+   10,
+   15,
+   30,
+   60
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/Port/pattern",
+  "value": "^$|^0*(115[0-9]|11[6-9][0-9]|1[2-9][0-9]{2}|[2-9][0-9]{3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/PreferredBackupWindow/pattern",
+  "value": "^([01]?[0-9]|2[0-3]):[0-5][0-9]-([01]?[0-9]|2[0-3]):[0-5][0-9]$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/StorageThroughput/maximum",
+  "value": 4000
  }
 ]
