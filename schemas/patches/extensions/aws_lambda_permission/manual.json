@@ -16,7 +16,7 @@
    "FunctionUrlAuthType": {
     "properties": {
      "Action": {
-      "enum": [
+      "enumCaseInsensitive": [
        "lambda:InvokeFunctionUrl"
       ]
      }

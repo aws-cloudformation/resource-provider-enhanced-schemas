@@ -133,6 +133,10 @@ class TestLambdaPermissionTokenUrlAuthAndPrincipal:
                 "FunctionUrlAuthType": "AWS_IAM",
             },
             {"Action": "lambda:InvokeFunctionUrl", "Principal": "*"},
+            # The service matches the action name case-insensitively.
+            {"Action": "lambda:invokeFunctionUrl", "Principal": "*", "FunctionUrlAuthType": "NONE"},
+            {"Action": "lambda:InvokeFunctionURL", "Principal": "*", "FunctionUrlAuthType": "NONE"},
+            {"Action": "lambda:invokefunctionurl", "Principal": "*", "FunctionUrlAuthType": "NONE"},
             {"FunctionName": "fn:live"},
             {"FunctionName": "fn:1"},
             {"FunctionName": "arn:aws:lambda:us-east-1:123456789012:function:fn:live"},
@@ -155,6 +159,7 @@ class TestLambdaPermissionTokenUrlAuthAndPrincipal:
             {"Principal": "*", "FunctionUrlAuthType": "NONE"},
             {"Principal": "*", "FunctionUrlAuthType": "AWS_IAM"},
             {"Action": "lambda:*", "Principal": "*", "FunctionUrlAuthType": "NONE"},
+            {"Action": "*", "Principal": "*", "FunctionUrlAuthType": "NONE"},
             # We currently do not support adding policies for $LATEST.
             {"FunctionName": "fn:$LATEST"},
             {"FunctionName": "arn:aws:lambda:us-east-1:123456789012:function:fn:$LATEST"},
