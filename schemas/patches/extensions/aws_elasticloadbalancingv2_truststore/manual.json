@@ -1,0 +1,10 @@
+[
+ {
+  "op": "add",
+  "path": "/required",
+  "value": [
+   "CaCertificatesBundleS3Bucket",
+   "CaCertificatesBundleS3Key"
+  ]
+ }
+]
