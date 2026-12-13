@@ -78,6 +78,8 @@ def _db(**props):
         {"Port": "65535"},
         {"Port": "5432"},
         {"Port": ""},
+        {"Port": "+5432"},
+        {"Port": "05432"},
         {"Engine": "sqlserver-ex", "Port": "1433"},
         {"Engine": "mysql", "Port": "3389"},
         # MonitoringInterval
@@ -154,6 +156,9 @@ def test_accepts(validator, props):
         # Port 3389 is reserved for this configuration.
         {"Engine": "sqlserver-ex", "Port": "3389"},
         {"Engine": "sqlserver-se", "Port": "49152"},
+        {"Engine": "sqlserver-web", "Port": "+3389"},
+        {"Port": "+1149"},
+        {"Port": "5432.0"},
         # Invalid monitoring interval, please enter a value in [0, 1, 5, 10, 15, 30, 60]
         {"MonitoringInterval": 45, "MonitoringRoleArn": ROLE},
         # A MonitoringRoleARN value is required if you specify a MonitoringInterval value other than 0.
