@@ -1,0 +1,286 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "VolumeType": {
+       "enum": [
+        "gp3"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "VolumeType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Iops": {
+       "maximum": 80000,
+       "minimum": 100
+      },
+      "Throughput": {
+       "maximum": 2000
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "VolumeType": {
+       "enum": [
+        "io1"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "VolumeType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Iops": {
+       "maximum": 64000,
+       "minimum": 100
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "VolumeType": {
+       "enum": [
+        "io2"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "VolumeType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Iops": {
+       "maximum": 256000,
+       "minimum": 100
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "SnapshotId"
+        ]
+       },
+       {
+        "required": [
+         "SourceVolumeId"
+        ]
+       }
+      ]
+     },
+     "properties": {
+      "VolumeType": {
+       "enum": [
+        "io1",
+        "io2"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "VolumeType"
+     ]
+    },
+    "then": {
+     "required": [
+      "Iops"
+     ]
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "required": [
+       "Iops"
+      ]
+     },
+     "properties": {
+      "VolumeType": {
+       "enum": [
+        "gp3"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "VolumeType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Throughput": {
+       "maximum": 750
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "VolumeType": {
+       "enum": [
+        "gp2"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "VolumeType"
+     ]
+    },
+    "then": {
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "Iops"
+        ]
+       },
+       {
+        "required": [
+         "Throughput"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "VolumeType": {
+       "enum": [
+        "st1"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "VolumeType"
+     ]
+    },
+    "then": {
+     "not": {
+      "required": [
+       "Throughput"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "VolumeType": {
+       "enum": [
+        "io1",
+        "io2"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "VolumeType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Size": {
+       "minimum": 4
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "VolumeType": {
+       "enum": [
+        "st1",
+        "sc1"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "VolumeType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Size": {
+       "minimum": 125
+      }
+     }
+    }
+   },
+   {
+    "not": {
+     "properties": {
+      "MultiAttachEnabled": {
+       "enum": [
+        true
+       ]
+      },
+      "VolumeType": {
+       "enum": [
+        "gp3"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "VolumeType",
+      "MultiAttachEnabled"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "KmsKeyId": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "KmsKeyId"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Encrypted": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "Encrypted"
+     ]
+    }
+   }
+  ]
+ }
+]
