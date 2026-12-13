@@ -91,6 +91,14 @@ class TestLambdaFunctionConfigBlocks:
         "arn:aws:lambda:us-east-1::runtime:"
         "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
     )
+    # Every case is a complete inline-code function, so it stays valid under the patches
+    # that check Code, Handler and PackageType.
+    FUNCTION = {
+        "Role": "arn:aws:iam::123456789012:role/r",
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Code": {"ZipFile": "def handler(e, c):\n    return 0\n"},
+    }
 
     @pytest.fixture(scope="class")
     def validator(self):
@@ -121,7 +129,7 @@ class TestLambdaFunctionConfigBlocks:
         ],
     )
     def test_accepts(self, validator, function):
-        assert list(validator.iter_errors(function)) == []
+        assert list(validator.iter_errors({**self.FUNCTION, **function})) == []
 
     @pytest.mark.parametrize(
         "function",
@@ -154,7 +162,7 @@ class TestLambdaFunctionConfigBlocks:
         ],
     )
     def test_rejects(self, validator, function):
-        assert list(validator.iter_errors(function)) != []
+        assert list(validator.iter_errors({**self.FUNCTION, **function})) != []
 
 
 class TestSqsQueueTags:
