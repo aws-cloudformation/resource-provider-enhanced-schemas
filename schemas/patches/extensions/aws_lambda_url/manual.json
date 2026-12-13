@@ -1,0 +1,115 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/AllowHeaders/not",
+  "value": {
+   "allOf": [
+    {
+     "contains": {
+      "const": "*"
+     }
+    },
+    {
+     "contains": {
+      "not": {
+       "const": "*"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AllowMethods/not",
+  "value": {
+   "allOf": [
+    {
+     "contains": {
+      "const": "*"
+     }
+    },
+    {
+     "contains": {
+      "not": {
+       "const": "*"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AllowOrigins/not",
+  "value": {
+   "allOf": [
+    {
+     "contains": {
+      "const": "*"
+     }
+    },
+    {
+     "contains": {
+      "not": {
+       "const": "*"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ExposeHeaders/not",
+  "value": {
+   "allOf": [
+    {
+     "contains": {
+      "const": "*"
+     }
+    },
+    {
+     "contains": {
+      "not": {
+       "const": "*"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Cors/dependentRequired",
+  "value": {
+   "AllowCredentials": [
+    "AllowOrigins"
+   ],
+   "AllowHeaders": [
+    "AllowOrigins"
+   ],
+   "AllowMethods": [
+    "AllowOrigins"
+   ],
+   "ExposeHeaders": [
+    "AllowOrigins"
+   ],
+   "MaxAge": [
+    "AllowOrigins"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/Qualifier/pattern",
+  "value": "^(?![0-9]+$)[a-zA-Z0-9-_]+$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/TargetFunctionArn/not",
+  "value": {
+   "pattern": "^[a-zA-Z0-9-_]{65,}$"
+  }
+ }
+]

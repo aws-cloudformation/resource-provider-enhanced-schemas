@@ -118,6 +118,127 @@ class TestServerlessFunctionAlarms:
             RegexValidator(self._alarms_schema()).validate("not-a-list")
 
 
+PatternAndDependentRequiredUrlValidator = validators.extend(
+    RegexValidator,
+    {"dependentRequired": Draft202012Validator.VALIDATORS["dependentRequired"]},
+)
+
+
+class TestLambdaUrlCorsWildcardQualifierAndTarget:
+    """CORS wildcard lists and origins, the qualifier form and the bare target name length on
+    AWS::Lambda::Url."""
+
+    _LIST = {"type": "array", "items": {"type": "string"}, "minItems": 1}
+    BASE = {
+        "type": "object",
+        "properties": {
+            "AuthType": {"type": "string", "enum": ["AWS_IAM", "NONE"]},
+            "Cors": {"$ref": "#/definitions/Cors"},
+            "Qualifier": {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "((?!^[0-9]+$)([a-zA-Z0-9-_]+))",
+            },
+            "TargetFunctionArn": {
+                "type": "string",
+                "pattern": "^(arn:(aws[a-zA-Z-]*)?:lambda:)?([a-z]{2}((-gov)|(-iso(b?)))?-[a-z]+-\\d{1}:)?"
+                "(\\d{12}:)?(function:)?([a-zA-Z0-9-_]+)(:((?!\\d+)[0-9a-zA-Z-_]+))?$",
+            },
+        },
+        "required": ["TargetFunctionArn", "AuthType"],
+        "definitions": {
+            "AllowHeaders": _LIST,
+            "AllowMethods": _LIST,
+            "AllowOrigins": _LIST,
+            "ExposeHeaders": _LIST,
+            "Cors": {
+                "type": "object",
+                "properties": {
+                    "AllowCredentials": {"type": "boolean"},
+                    "AllowHeaders": {"$ref": "#/definitions/AllowHeaders"},
+                    "AllowMethods": {"$ref": "#/definitions/AllowMethods"},
+                    "AllowOrigins": {"$ref": "#/definitions/AllowOrigins"},
+                    "ExposeHeaders": {"$ref": "#/definitions/ExposeHeaders"},
+                    "MaxAge": {"type": "integer"},
+                },
+            },
+        },
+    }
+    ARN = "arn:aws:lambda:us-east-1:123456789012:function:"
+    ANY = {"AllowOrigins": ["*"]}
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_url"))
+        return PatternAndDependentRequiredUrlValidator(translate_custom_keywords(patched))
+
+    @staticmethod
+    def _url(**props):
+        return {"TargetFunctionArn": "fn", "AuthType": "AWS_IAM", **props}
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            {},
+            {"Cors": {}},
+            {"Cors": {"AllowOrigins": ["https://a.example.com"]}},
+            {
+                "Cors": {
+                    "AllowMethods": ["*"],
+                    "AllowOrigins": ["*"],
+                    "AllowHeaders": ["*"],
+                    "ExposeHeaders": ["*"],
+                    "AllowCredentials": False,
+                    "MaxAge": 0,
+                }
+            },
+            # A repeated wildcard is accepted.
+            {"Cors": {"AllowOrigins": ["*", "*"]}},
+            {"Cors": {**ANY, "AllowMethods": ["*", "*"]}},
+            {"Cors": {**ANY, "AllowHeaders": ["*", "*"]}},
+            {"Cors": {**ANY, "ExposeHeaders": ["*", "*"]}},
+            {"Cors": {**ANY, "AllowMethods": ["GET", "POST"]}},
+            {"Cors": {"AllowOrigins": ["https://a.example.com", "https://b.example.com"]}},
+            {"Qualifier": "live"},
+            {"Qualifier": "prod-2_blue"},
+            {"Qualifier": "v1"},
+            {"TargetFunctionArn": "a" * 64},
+            {"TargetFunctionArn": ARN + "a" * 64},
+            {"TargetFunctionArn": ARN + "fn:live"},
+        ],
+    )
+    def test_accepts(self, validator, props):
+        assert list(validator.iter_errors(self._url(**props))) == []
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            # You can't specify additional fields for AllowMethods because you already
+            # specified the wildcard character (*). (the same for each list)
+            {"Cors": {**ANY, "AllowMethods": ["*", "GET"]}},
+            {"Cors": {**ANY, "AllowMethods": ["GET", "*"]}},
+            {"Cors": {"AllowOrigins": ["*", "https://a.example.com"]}},
+            {"Cors": {**ANY, "AllowHeaders": ["x-a", "*"]}},
+            {"Cors": {**ANY, "ExposeHeaders": ["*", "x-a"]}},
+            # You can't leave AllowOrigins as empty when Cors is enabled.
+            {"Cors": {"AllowCredentials": False}},
+            {"Cors": {"AllowHeaders": ["x-a"]}},
+            {"Cors": {"AllowMethods": ["GET"]}},
+            {"Cors": {"ExposeHeaders": ["x-a"]}},
+            {"Cors": {"MaxAge": 0}},
+            # Value '$LATEST' at 'qualifier' failed to satisfy constraint: Member must satisfy
+            # regular expression pattern: ((?!^\d+$)^[0-9a-zA-Z-_]+$)
+            {"Qualifier": "$LATEST"},
+            {"Qualifier": "1"},
+            # Value '...' at 'functionName' failed to satisfy constraint: ... ([a-zA-Z0-9-_]{1,64})
+            {"TargetFunctionArn": "a" * 65},
+        ],
+    )
+    def test_rejects(self, validator, props):
+        assert list(validator.iter_errors(self._url(**props))) != []
+
+
 class TestServerlessApiUserPoolArn:
     """CognitoAuthorizer.UserPoolArn accepts a string or a list of strings (#103)."""
 
