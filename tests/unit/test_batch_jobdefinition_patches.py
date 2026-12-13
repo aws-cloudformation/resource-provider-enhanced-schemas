@@ -77,7 +77,11 @@ def _node(**range_props):
 
 
 ECS = {"TaskProperties": [{"Containers": [{"Image": IMAGE, "ResourceRequirements": _rr()}]}]}
-EKS = {"PodProperties": {"Containers": [{"Image": IMAGE}]}}
+EKS = {
+    "PodProperties": {
+        "Containers": [{"Image": IMAGE, "Resources": {"Limits": {"cpu": "1", "memory": "2048Mi"}}}]
+    }
+}
 WINDOWS = {"OperatingSystemFamily": "WINDOWS_SERVER_2022_CORE", "CpuArchitecture": "X86_64"}
 
 
@@ -456,4 +460,175 @@ def test_invalid(validator, jd):
     for r in jd.get("NodeProperties", {}).get("NodeRangeProperties", []):
         for k in [k for k, v in r.items() if v is None]:
             del r[k]
+    assert list(validator.iter_errors(jd))
+
+
+# ---- EcsProperties and EksProperties ---------------------------------------
+
+
+def _ecs_container(name="main", **kw):
+    return {"Name": name, "Image": IMAGE, "ResourceRequirements": _rr(), **kw}
+
+
+def _ecs(*containers, caps=None, **task):
+    jd = {
+        "Type": "container",
+        "EcsProperties": {
+            "TaskProperties": [{"Containers": list(containers) or [_ecs_container()], **task}]
+        },
+    }
+    if caps:
+        jd["PlatformCapabilities"] = [caps]
+    return jd
+
+
+def _eks_container(name="main", limits=None, requests=None, **kw):
+    res = {}
+    if limits is not None:
+        res["Limits"] = limits
+    if requests is not None:
+        res["Requests"] = requests
+    if limits is None and requests is None:
+        res["Limits"] = {"cpu": "1", "memory": "2048Mi"}
+    return {"Name": name, "Image": IMAGE, "Resources": res, **kw}
+
+
+def _eks(*containers, **pod):
+    return {
+        "Type": "container",
+        "EksProperties": {
+            "PodProperties": {"Containers": list(containers) or [_eks_container()], **pod}
+        },
+    }
+
+
+FIRELENS = {"Type": "fluentbit"}
+
+
+@pytest.mark.parametrize(
+    "jd",
+    [
+        pytest.param(_ecs(), id="ecs"),
+        pytest.param(_ecs(*[_ecs_container(f"c{i}") for i in range(10)]), id="ten containers"),
+        pytest.param(_ecs(IpcMode="task", PidMode="host"), id="modes"),
+        pytest.param(_ecs(_ecs_container(Essential=True)), id="essential"),
+        pytest.param(
+            _ecs(
+                _ecs_container(Essential=False),
+                _ecs_container("side", DependsOn=[{"ContainerName": "main", "Condition": "START"}]),
+            ),
+            id="dependency",
+        ),
+        pytest.param(
+            _ecs(
+                _ecs_container(FirelensConfiguration=FIRELENS),
+                _ecs_container("app", LogConfiguration={"LogDriver": "awsfirelens"}),
+            ),
+            id="firelens",
+        ),
+        pytest.param(_ecs(caps="FARGATE", ExecutionRoleArn=ROLE), id="ecs on fargate"),
+        pytest.param(
+            _ecs(caps="MANAGED_INSTANCES", RuntimePlatform={"OperatingSystemFamily": "LINUX"}),
+            id="linux on managed instances",
+        ),
+        pytest.param(
+            _ecs(RuntimePlatform={"OperatingSystemFamily": "WINDOWS_SERVER_2022_CORE"}),
+            id="windows on ec2 ecs",
+        ),
+        pytest.param(_eks(), id="eks"),
+        pytest.param(
+            _eks(
+                _eks_container(
+                    limits={"cpu": "1.25", "memory": "2048", "nvidia.com/gpu": "1"},
+                    requests={"cpu": "0.5", "memory": "2048Mi", "nvidia.com/gpu": "1"},
+                    ImagePullPolicy="IfNotPresent",
+                ),
+                _eks_container("side", limits={"cpu": "2"}, requests={"memory": "512Mi"}),
+                DnsPolicy="ClusterFirstWithHostNet",
+                Metadata={
+                    "Namespace": "my-kube-jobs",
+                    "Labels": {"app.example.com/team": "a" * 63, "env": ""},
+                    "Annotations": {"example.com/note": "a" * 255},
+                },
+                Volumes=[
+                    {"Name": "v", "EmptyDir": {"Medium": "Memory", "SizeLimit": "1024Mi"}},
+                    {"Name": "w", "EmptyDir": {"Medium": "", "SizeLimit": "64"}},
+                ],
+            ),
+            id="eks pod",
+        ),
+    ],
+)
+def test_valid_ecs_eks(validator, jd):
+    assert list(validator.iter_errors(jd)) == []
+
+
+@pytest.mark.parametrize(
+    "jd",
+    [
+        pytest.param(
+            {"Type": "container", "EcsProperties": {"TaskProperties": [{"Containers": []}]}},
+            id="no containers",
+        ),
+        pytest.param(_ecs(*[_ecs_container(f"c{i}") for i in range(11)]), id="11 containers"),
+        # uniqueKeys degrades to whole-item uniqueness in the standard build.
+        pytest.param(_ecs(_ecs_container(), _ecs_container()), id="duplicate name"),
+        pytest.param(_ecs(IpcMode="private"), id="ipc mode"),
+        pytest.param(_ecs(PidMode="none"), id="pid mode"),
+        pytest.param(_ecs(_ecs_container(Essential=False)), id="no essential container"),
+        pytest.param(
+            _ecs(_ecs_container(DependsOn=[{"ContainerName": "main", "Condition": "START"}])),
+            id="dependency in a single container",
+        ),
+        pytest.param(
+            _ecs(
+                _ecs_container(Essential=False),
+                _ecs_container(
+                    "side", DependsOn=[{"ContainerName": "main", "Condition": "HEALTHY"}]
+                ),
+            ),
+            id="healthy condition",
+        ),
+        pytest.param(_ecs(_ecs_container(FirelensConfiguration=FIRELENS)), id="firelens"),
+        pytest.param(_ecs(caps="FARGATE"), id="ecs on fargate without role"),
+        pytest.param(
+            _ecs(
+                caps="MANAGED_INSTANCES",
+                RuntimePlatform={"OperatingSystemFamily": "WINDOWS_SERVER_2019_CORE"},
+            ),
+            id="windows on managed instances",
+        ),
+        pytest.param(
+            {"Type": "container", "EksProperties": {"PodProperties": {}}}, id="no pod containers"
+        ),
+        pytest.param(_eks(_eks_container(), _eks_container()), id="duplicate eks name"),
+        pytest.param(_eks({"Name": "main", "Image": IMAGE}), id="no resources"),
+        pytest.param(_eks(_eks_container(limits={"cpu": "1"})), id="no memory"),
+        pytest.param(_eks(_eks_container(requests={"memory": "512Mi"})), id="no cpu"),
+        pytest.param(_eks(_eks_container(limits={"cpu": "0.3", "memory": "512"})), id="cpu 0.3"),
+        pytest.param(_eks(_eks_container(limits={"cpu": "100m", "memory": "512"})), id="millicpu"),
+        pytest.param(_eks(_eks_container(limits={"cpu": "1", "memory": "2Gi"})), id="memory 2Gi"),
+        pytest.param(_eks(_eks_container(limits={"cpu": "1", "memory": ""})), id="empty memory"),
+        pytest.param(
+            _eks(_eks_container(limits={"cpu": "1", "memory": "512", "nvidia.com/gpu": "0.5"})),
+            id="half a gpu",
+        ),
+        pytest.param(_eks(_eks_container(ImagePullPolicy="always")), id="lower-case pull policy"),
+        pytest.param(_eks(DnsPolicy="None"), id="dns policy"),
+        pytest.param(_eks(Volumes=[{"Name": "v", "EmptyDir": {"Medium": "Disk"}}]), id="medium"),
+        pytest.param(
+            _eks(Volumes=[{"Name": "v", "EmptyDir": {"SizeLimit": "1Gi"}}]), id="size 1Gi"
+        ),
+        pytest.param(_eks(Metadata={"Namespace": "default"}), id="default namespace"),
+        pytest.param(_eks(Metadata={"Namespace": "kube-system"}), id="kube- namespace"),
+        pytest.param(_eks(Metadata={"Labels": {"-team": "a"}}), id="label key"),
+        pytest.param(_eks(Metadata={"Labels": {"kubernetes.io/team": "a"}}), id="reserved label"),
+        pytest.param(_eks(Metadata={"Labels": {"team": "a" * 64}}), id="64-character label"),
+        pytest.param(
+            _eks(Metadata={"Annotations": {"batch.amazonaws.com/note": "a"}}), id="reserved note"
+        ),
+        pytest.param(_eks(Metadata={"Annotations": {"note": "a" * 256}}), id="256-character note"),
+    ],
+)
+def test_invalid_ecs_eks(validator, jd):
     assert list(validator.iter_errors(jd))

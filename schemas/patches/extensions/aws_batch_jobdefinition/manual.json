@@ -943,5 +943,418 @@
     }
    }
   ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EcsTaskProperties/properties/Containers/minItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EcsTaskProperties/properties/Containers/maxItems",
+  "value": 10
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EcsTaskProperties/properties/Containers/uniqueKeys",
+  "value": [
+   "Name"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EcsTaskProperties/properties/IpcMode/enumCaseInsensitive",
+  "value": [
+   "host",
+   "none",
+   "task"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EcsTaskProperties/properties/PidMode/enumCaseInsensitive",
+  "value": [
+   "host",
+   "task"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EcsTaskProperties/properties/Containers/allOf",
+  "value": [
+   {
+    "not": {
+     "items": {
+      "properties": {
+       "Essential": {
+        "enum": [
+         false
+        ]
+       }
+      },
+      "required": [
+       "Essential"
+      ]
+     },
+     "minItems": 1
+    }
+   },
+   {
+    "if": {
+     "maxItems": 1
+    },
+    "then": {
+     "items": {
+      "not": {
+       "required": [
+        "DependsOn"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "contains": {
+      "required": [
+       "FirelensConfiguration"
+      ]
+     }
+    },
+    "then": {
+     "contains": {
+      "properties": {
+       "LogConfiguration": {
+        "properties": {
+         "LogDriver": {
+          "enumCaseInsensitive": [
+           "awsfirelens"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "LogDriver"
+        ]
+       }
+      },
+      "required": [
+       "LogConfiguration"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TaskContainerDependency/properties/Condition/enumCaseInsensitive",
+  "value": [
+   "complete",
+   "start",
+   "success"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksContainerResourceRequirements/properties/Limits/allOf",
+  "value": [
+   {
+    "patternProperties": {
+     ".*": {
+      "minLength": 1
+     },
+     "^cpu$": {
+      "pattern": "^\\+?[0-9]+(\\.(0+|250*|50*|750*))?$"
+     },
+     "^memory$": {
+      "pattern": "^\\+?[0-9]+(\\.[0-9]+)?(Mi)?$"
+     },
+     "^nvidia\\.com/gpu$": {
+      "pattern": "^\\+?[0-9]+$"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksContainerResourceRequirements/properties/Requests/allOf",
+  "value": [
+   {
+    "patternProperties": {
+     ".*": {
+      "minLength": 1
+     },
+     "^cpu$": {
+      "pattern": "^\\+?[0-9]+(\\.(0+|250*|50*|750*))?$"
+     },
+     "^memory$": {
+      "pattern": "^\\+?[0-9]+(\\.[0-9]+)?(Mi)?$"
+     },
+     "^nvidia\\.com/gpu$": {
+      "pattern": "^\\+?[0-9]+$"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksPodProperties/required",
+  "value": [
+   "Containers"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksPodProperties/properties/Containers/minItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksPodProperties/properties/Containers/uniqueKeys",
+  "value": [
+   "Name"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksPodProperties/properties/Containers/allOf",
+  "value": [
+   {
+    "items": {
+     "properties": {
+      "Resources": {
+       "allOf": [
+        {
+         "anyOf": [
+          {
+           "properties": {
+            "Limits": {
+             "required": [
+              "cpu"
+             ]
+            }
+           },
+           "required": [
+            "Limits"
+           ]
+          },
+          {
+           "properties": {
+            "Requests": {
+             "required": [
+              "cpu"
+             ]
+            }
+           },
+           "required": [
+            "Requests"
+           ]
+          }
+         ]
+        },
+        {
+         "anyOf": [
+          {
+           "properties": {
+            "Limits": {
+             "required": [
+              "memory"
+             ]
+            }
+           },
+           "required": [
+            "Limits"
+           ]
+          },
+          {
+           "properties": {
+            "Requests": {
+             "required": [
+              "memory"
+             ]
+            }
+           },
+           "required": [
+            "Requests"
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "required": [
+      "Resources"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksPodProperties/properties/DnsPolicy/enumCaseInsensitive",
+  "value": [
+   "clusterfirst",
+   "clusterfirstwithhostnet",
+   "default"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksContainer/properties/ImagePullPolicy/enum",
+  "value": [
+   "Always",
+   "IfNotPresent",
+   "Never"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksEmptyDir/properties/Medium/enumCaseInsensitive",
+  "value": [
+   "",
+   "memory"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksEmptyDir/properties/SizeLimit/pattern",
+  "value": "^(\\+?[0-9]+(\\.[0-9]+)?(Mi)?)?$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksMetadata/properties/Namespace/not",
+  "value": {
+   "anyOf": [
+    {
+     "enum": [
+      "default"
+     ]
+    },
+    {
+     "pattern": "^kube-"
+    }
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksMetadata/properties/Labels/allOf",
+  "value": [
+   {
+    "patternProperties": {
+     ".*": {
+      "maxLength": 63
+     }
+    },
+    "propertyNames": {
+     "not": {
+      "pattern": "^(kubernetes\\.io|k8s\\.io|batch\\.amazonaws\\.com)/"
+     },
+     "pattern": "^(.*/)?[a-zA-Z0-9]([a-zA-Z0-9._-]{0,61}[a-zA-Z0-9])?$"
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksMetadata/properties/Annotations/allOf",
+  "value": [
+   {
+    "patternProperties": {
+     ".*": {
+      "maxLength": 255
+     }
+    },
+    "propertyNames": {
+     "not": {
+      "pattern": "^(kubernetes\\.io|k8s\\.io|batch\\.amazonaws\\.com)/"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "properties": {
+     "PlatformCapabilities": {
+      "contains": {
+       "enumCaseInsensitive": [
+        "fargate"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "PlatformCapabilities"
+    ]
+   },
+   "then": {
+    "properties": {
+     "EcsProperties": {
+      "properties": {
+       "TaskProperties": {
+        "items": {
+         "required": [
+          "ExecutionRoleArn"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "properties": {
+     "PlatformCapabilities": {
+      "contains": {
+       "enumCaseInsensitive": [
+        "managed_instances"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "PlatformCapabilities"
+    ]
+   },
+   "then": {
+    "properties": {
+     "EcsProperties": {
+      "properties": {
+       "TaskProperties": {
+        "items": {
+         "properties": {
+          "RuntimePlatform": {
+           "properties": {
+            "OperatingSystemFamily": {
+             "not": {
+              "pattern": "^[Ww][Ii][Nn][Dd][Oo][Ww][Ss]_"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
  }
 ]
