@@ -35,5 +35,80 @@
     }
    }
   }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AliasRoutingConfiguration/properties/AdditionalVersionWeights/maxItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/VersionWeight/properties/FunctionVersion/pattern",
+  "value": "^[0-9]+$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/VersionWeight/properties/FunctionVersion/maxLength",
+  "value": 1024
+ },
+ {
+  "op": "add",
+  "path": "/definitions/VersionWeight/properties/FunctionWeight/minimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/definitions/VersionWeight/properties/FunctionWeight/maximum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ProvisionedConcurrencyConfiguration/properties/ProvisionedConcurrentExecutions/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "not": {
+     "required": [
+      "FunctionVersion",
+      "RoutingConfig"
+     ],
+     "properties": {
+      "FunctionVersion": {
+       "type": "string",
+       "const": "$LATEST"
+      },
+      "RoutingConfig": {
+       "type": "object",
+       "required": [
+        "AdditionalVersionWeights"
+       ],
+       "properties": {
+        "AdditionalVersionWeights": {
+         "minItems": 1
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "not": {
+     "required": [
+      "FunctionVersion",
+      "ProvisionedConcurrencyConfig"
+     ],
+     "properties": {
+      "FunctionVersion": {
+       "type": "string",
+       "const": "$LATEST"
+      }
+     }
+    }
+   }
+  ]
  }
 ]

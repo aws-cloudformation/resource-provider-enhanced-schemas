@@ -1233,6 +1233,110 @@ class TestS3BucketLifecycleExpiredObjectDeleteMarker:
         assert list(rule_validator.iter_errors(rule)) != []
 
 
+def _alias_weights(*weights):
+    return {"AdditionalVersionWeights": list(weights)}
+
+
+class TestLambdaAliasRoutingAndProvisionedConcurrency:
+    """Routing weights, the routed version, and the $LATEST combinations on AWS::Lambda::Alias."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "FunctionName": {"type": "string"},
+            "FunctionVersion": {"type": "string"},
+            "Name": {"type": "string"},
+            "ProvisionedConcurrencyConfig": {
+                "$ref": "#/definitions/ProvisionedConcurrencyConfiguration"
+            },
+            "RoutingConfig": {"$ref": "#/definitions/AliasRoutingConfiguration"},
+        },
+        "required": ["FunctionName", "FunctionVersion", "Name"],
+        "definitions": {
+            "AliasRoutingConfiguration": {
+                "type": "object",
+                "properties": {
+                    "AdditionalVersionWeights": {
+                        "type": "array",
+                        "uniqueItems": True,
+                        "items": {"$ref": "#/definitions/VersionWeight"},
+                    }
+                },
+            },
+            "ProvisionedConcurrencyConfiguration": {
+                "type": "object",
+                "properties": {"ProvisionedConcurrentExecutions": {"type": "integer"}},
+                "required": ["ProvisionedConcurrentExecutions"],
+            },
+            "VersionWeight": {
+                "type": "object",
+                "properties": {
+                    "FunctionVersion": {"type": "string"},
+                    "FunctionWeight": {"type": "number"},
+                },
+                "required": ["FunctionVersion", "FunctionWeight"],
+            },
+        },
+    }
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_alias"))
+        return RegexValidator(translate_custom_keywords(patched))
+
+    @staticmethod
+    def _alias(**props):
+        return {"FunctionName": "fn", "FunctionVersion": "1", "Name": "live", **props}
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            {},
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "2", "FunctionWeight": 0})},
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "2", "FunctionWeight": 1})},
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "12", "FunctionWeight": 0.05})},
+            {"ProvisionedConcurrencyConfig": {"ProvisionedConcurrentExecutions": 1}},
+            {"FunctionVersion": "$LATEST"},
+            {"FunctionVersion": "$LATEST", "RoutingConfig": {}},
+            {"FunctionVersion": "$LATEST", "RoutingConfig": {"AdditionalVersionWeights": []}},
+        ],
+    )
+    def test_accepts(self, validator, props):
+        assert list(validator.iter_errors(self._alias(**props))) == []
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            {
+                "RoutingConfig": _alias_weights(
+                    {"FunctionVersion": "2", "FunctionWeight": 0.1},
+                    {"FunctionVersion": "3", "FunctionWeight": 0.1},
+                )
+            },
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "2", "FunctionWeight": 1.5})},
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "2", "FunctionWeight": -0.1})},
+            {
+                "RoutingConfig": _alias_weights(
+                    {"FunctionVersion": "$LATEST", "FunctionWeight": 0.2}
+                )
+            },
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "live", "FunctionWeight": 0.2})},
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "", "FunctionWeight": 0.2})},
+            {"ProvisionedConcurrencyConfig": {"ProvisionedConcurrentExecutions": 0}},
+            {
+                "FunctionVersion": "$LATEST",
+                "RoutingConfig": _alias_weights({"FunctionVersion": "2", "FunctionWeight": 0.2}),
+            },
+            {
+                "FunctionVersion": "$LATEST",
+                "ProvisionedConcurrencyConfig": {"ProvisionedConcurrentExecutions": 1},
+            },
+        ],
+    )
+    def test_rejects(self, validator, props):
+        assert list(validator.iter_errors(self._alias(**props))) != []
+
+
 class TestS3BucketLifecycleDateDaysMix:
     """A lifecycle rule schedules its expiration and transitions by date or by days, not both."""
 
