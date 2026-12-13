@@ -85,6 +85,88 @@ class TestSqsQueueTags:
 
 
 
+class TestLambdaPermissionTokenUrlAuthAndPrincipal:
+    """Event source token exclusions, the function URL auth type action, $LATEST and principal
+    whitespace on AWS::Lambda::Permission."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "Action": {"type": "string"},
+            "EventSourceToken": {"type": "string"},
+            "FunctionName": {"type": "string"},
+            "FunctionUrlAuthType": {"type": "string", "enum": ["AWS_IAM", "NONE"]},
+            "Principal": {"type": "string", "pattern": "^.*$"},
+            "SourceAccount": {"type": "string"},
+            "SourceArn": {"type": "string"},
+        },
+        "required": ["FunctionName", "Action", "Principal"],
+    }
+    ALEXA = "alexa-connectedhome.amazon.com"
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_permission")
+        )
+        return RegexValidator(translate_custom_keywords(patched))
+
+    @staticmethod
+    def _perm(**props):
+        return {
+            "FunctionName": "fn",
+            "Action": "lambda:InvokeFunction",
+            "Principal": "s3.amazonaws.com",
+            **props,
+        }
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            {},
+            {"SourceArn": "arn:aws:s3:::bucket", "SourceAccount": "123456789012"},
+            {"Principal": ALEXA, "EventSourceToken": "amzn1.ask.skill.token"},
+            {"Action": "lambda:InvokeFunctionUrl", "Principal": "*", "FunctionUrlAuthType": "NONE"},
+            {
+                "Action": "lambda:InvokeFunctionUrl",
+                "Principal": "123456789012",
+                "FunctionUrlAuthType": "AWS_IAM",
+            },
+            {"Action": "lambda:InvokeFunctionUrl", "Principal": "*"},
+            {"FunctionName": "fn:live"},
+            {"FunctionName": "fn:1"},
+            {"FunctionName": "arn:aws:lambda:us-east-1:123456789012:function:fn:live"},
+            {"FunctionName": "fn:$LATEST.PUBLISHED"},
+            {"Principal": "*"},
+            {"Principal": "123456789012"},
+            {"Principal": "arn:aws:iam::123456789012:root"},
+        ],
+    )
+    def test_accepts(self, validator, props):
+        assert list(validator.iter_errors(self._perm(**props))) == []
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            # Source account and source ARN should not be used together with event source token.
+            {"Principal": ALEXA, "EventSourceToken": "tok", "SourceAccount": "123456789012"},
+            {"Principal": ALEXA, "EventSourceToken": "tok", "SourceArn": "arn:aws:s3:::bucket"},
+            # FunctionUrlAuthType is only supported for lambda:InvokeFunctionUrl action
+            {"Principal": "*", "FunctionUrlAuthType": "NONE"},
+            {"Principal": "*", "FunctionUrlAuthType": "AWS_IAM"},
+            {"Action": "lambda:*", "Principal": "*", "FunctionUrlAuthType": "NONE"},
+            # We currently do not support adding policies for $LATEST.
+            {"FunctionName": "fn:$LATEST"},
+            {"FunctionName": "arn:aws:lambda:us-east-1:123456789012:function:fn:$LATEST"},
+            # Member must satisfy regular expression pattern: [^\s]+
+            {"Principal": "s3 .amazonaws.com"},
+            {"Principal": " s3.amazonaws.com"},
+        ],
+    )
+    def test_rejects(self, validator, props):
+        assert list(validator.iter_errors(self._perm(**props))) != []
+
+
 class TestServerlessFunctionAlarms:
     """DeploymentPreference.Alarms accepts a list of alarm names (#54)."""
 
