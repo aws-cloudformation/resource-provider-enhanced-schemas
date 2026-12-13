@@ -65,6 +65,98 @@
       "MasterUsername"
      ]
     }
+   },
+   {
+    "if": {
+     "properties": {
+      "Engine": {
+       "enum": [
+        "aurora-postgresql"
+       ]
+      }
+     },
+     "required": [
+      "Engine"
+     ]
+    },
+    "then": {
+     "properties": {
+      "BacktrackWindow": {
+       "maximum": 0
+      },
+      "MasterUserPassword": {
+       "maxLength": 99
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Engine": {
+       "enum": [
+        "aurora-mysql"
+       ]
+      }
+     },
+     "required": [
+      "Engine"
+     ]
+    },
+    "then": {
+     "properties": {
+      "MasterUserPassword": {
+       "maxLength": 41
+      }
+     }
+    }
+   },
+   {
+    "not": {
+     "properties": {
+      "EnableGlobalWriteForwarding": {
+       "enum": [
+        true
+       ]
+      },
+      "GlobalClusterIdentifier": {
+       "maxLength": 0
+      }
+     },
+     "required": [
+      "EnableGlobalWriteForwarding"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "DatabaseInsightsMode": {
+       "enum": [
+        "advanced"
+       ]
+      }
+     },
+     "required": [
+      "DatabaseInsightsMode"
+     ]
+    },
+    "then": {
+     "properties": {
+      "PerformanceInsightsEnabled": {
+       "enum": [
+        true
+       ]
+      },
+      "PerformanceInsightsRetentionPeriod": {
+       "minimum": 31
+      }
+     },
+     "required": [
+      "PerformanceInsightsEnabled",
+      "PerformanceInsightsRetentionPeriod"
+     ]
+    }
    }
   ]
  },
@@ -72,5 +164,89 @@
   "op": "add",
   "path": "/properties/BackupRetentionPeriod/maximum",
   "value": 35
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerlessV2ScalingConfiguration/properties/MaxCapacity/maximum",
+  "value": 384
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerlessV2ScalingConfiguration/properties/MaxCapacity/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerlessV2ScalingConfiguration/properties/MaxCapacity/multipleOf",
+  "value": 0.5
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerlessV2ScalingConfiguration/properties/MinCapacity/multipleOf",
+  "value": 0.5
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerlessV2ScalingConfiguration/if",
+  "value": {
+   "required": [
+    "SecondsUntilAutoPause",
+    "MinCapacity"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerlessV2ScalingConfiguration/then",
+  "value": {
+   "properties": {
+    "MinCapacity": {
+     "enum": [
+      0
+     ]
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/AvailabilityZones/maxItems",
+  "value": 3
+ },
+ {
+  "op": "add",
+  "path": "/properties/BacktrackWindow/maximum",
+  "value": 259200
+ },
+ {
+  "op": "add",
+  "path": "/properties/MasterUserPassword/not",
+  "value": {
+   "minLength": 1,
+   "maxLength": 7
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/MonitoringInterval/enum",
+  "value": [
+   0,
+   1,
+   5,
+   10,
+   15,
+   30,
+   60
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/Port/maximum",
+  "value": 65535
+ },
+ {
+  "op": "add",
+  "path": "/properties/Port/minimum",
+  "value": 1150
  }
 ]
