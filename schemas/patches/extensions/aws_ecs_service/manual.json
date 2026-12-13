@@ -557,6 +557,7 @@
          "properties": {
           "Type": {
            "enum": [
+            "CODE_DEPLOY",
             "EXTERNAL"
            ],
            "type": "string"

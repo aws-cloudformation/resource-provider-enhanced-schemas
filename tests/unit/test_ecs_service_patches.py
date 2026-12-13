@@ -329,6 +329,26 @@ def validator():
             {
                 "Cluster": "c",
                 "TaskDefinition": "td",
+                "LaunchType": "FARGATE",
+                "NetworkConfiguration": {"AwsvpcConfiguration": {"Subnets": ["subnet-1"]}},
+                "DeploymentController": {"Type": "CODE_DEPLOY"},
+                "LoadBalancers": [
+                    {
+                        "TargetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:1:targetgroup/tg/0123",
+                        "ContainerName": "app",
+                        "ContainerPort": 80,
+                    }
+                ],
+                "DeploymentConfiguration": {
+                    "DeploymentCircuitBreaker": {"Enable": False, "Rollback": False}
+                },
+            },
+            id="codedeploy breaker off",
+        ),
+        pytest.param(
+            {
+                "Cluster": "c",
+                "TaskDefinition": "td",
                 "LaunchType": "EC2",
                 "Role": "arn:aws:iam::1:role/r",
                 "LoadBalancers": [
@@ -648,6 +668,26 @@ def test_accepts(validator, service):
                 },
             },
             id="external breaker",
+        ),
+        pytest.param(
+            {
+                "Cluster": "c",
+                "TaskDefinition": "td",
+                "LaunchType": "FARGATE",
+                "NetworkConfiguration": {"AwsvpcConfiguration": {"Subnets": ["subnet-1"]}},
+                "DeploymentController": {"Type": "CODE_DEPLOY"},
+                "LoadBalancers": [
+                    {
+                        "TargetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:1:targetgroup/tg/0123",
+                        "ContainerName": "app",
+                        "ContainerPort": 80,
+                    }
+                ],
+                "DeploymentConfiguration": {
+                    "DeploymentCircuitBreaker": {"Enable": True, "Rollback": True}
+                },
+            },
+            id="codedeploy breaker",
         ),
         pytest.param(
             {
