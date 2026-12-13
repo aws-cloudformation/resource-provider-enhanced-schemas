@@ -3,5 +3,866 @@
   "op": "add",
   "path": "/definitions/RedirectConfig/properties/Protocol/pattern",
   "value": "^(HTTPS?|#\\{protocol\\})$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Action/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "fixed-response"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "required": [
+      "FixedResponseConfig"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "redirect"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "required": [
+      "RedirectConfig"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "authenticate-cognito"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "required": [
+      "AuthenticateCognitoConfig"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "authenticate-oidc"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "required": [
+      "AuthenticateOidcConfig"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/FixedResponseConfig/properties/ContentType/enumCaseInsensitive",
+  "value": [
+   "application/javascript",
+   "application/json",
+   "text/css",
+   "text/html",
+   "text/plain"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ForwardConfig/properties/TargetGroups/maxItems",
+  "value": 5
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ForwardConfig/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "TargetGroups": {
+       "minItems": 2
+      }
+     },
+     "required": [
+      "TargetGroups"
+     ]
+    },
+    "then": {
+     "properties": {
+      "TargetGroups": {
+       "items": {
+        "required": [
+         "Weight"
+        ]
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TargetGroupTuple/properties/Weight/maximum",
+  "value": 999
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TargetGroupStickinessConfig/properties/DurationSeconds/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TargetGroupStickinessConfig/properties/DurationSeconds/maximum",
+  "value": 604800
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TargetGroupStickinessConfig/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Enabled": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "Enabled"
+     ]
+    },
+    "then": {
+     "required": [
+      "DurationSeconds"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AuthenticateOidcConfig/properties/AuthorizationEndpoint/pattern",
+  "value": "^[Hh][Tt][Tt][Pp][Ss]://\\S+$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AuthenticateOidcConfig/properties/Issuer/pattern",
+  "value": "^[Hh][Tt][Tt][Pp][Ss]://\\S+$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AuthenticateOidcConfig/properties/TokenEndpoint/pattern",
+  "value": "^[Hh][Tt][Tt][Pp][Ss]://\\S+$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AuthenticateOidcConfig/properties/UserInfoEndpoint/pattern",
+  "value": "^[Hh][Tt][Tt][Pp][Ss]://\\S+$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AuthenticateOidcConfig/properties/AuthenticationRequestExtraParams/maxProperties",
+  "value": 10
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AuthenticateCognitoConfig/properties/AuthenticationRequestExtraParams/maxProperties",
+  "value": 10
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AuthenticateOidcConfig/properties/SessionTimeout/pattern",
+  "value": "^\\s*\\+?0*([1-9][0-9]{0,4}|[1-5][0-9]{5}|60[0-3][0-9]{3}|604[0-7][0-9]{2}|604800)\\s*$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AuthenticateCognitoConfig/properties/SessionTimeout/pattern",
+  "value": "^\\s*\\+?0*([1-9][0-9]{0,4}|[1-5][0-9]{5}|60[0-3][0-9]{3}|604[0-7][0-9]{2}|604800)\\s*$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RedirectConfig/properties/Path/pattern",
+  "value": "^/"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RedirectConfig/properties/Port/pattern",
+  "value": "^(#\\{port\\}|\\s*\\+?0*([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])\\s*)$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RedirectConfig/allOf",
+  "value": [
+   {
+    "not": {
+     "allOf": [
+      {
+       "anyOf": [
+        {
+         "not": {
+          "required": [
+           "Protocol"
+          ]
+         }
+        },
+        {
+         "properties": {
+          "Protocol": {
+           "enum": [
+            "#{protocol}"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Protocol"
+         ]
+        }
+       ]
+      },
+      {
+       "anyOf": [
+        {
+         "not": {
+          "required": [
+           "Host"
+          ]
+         }
+        },
+        {
+         "properties": {
+          "Host": {
+           "enum": [
+            "#{host}"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Host"
+         ]
+        }
+       ]
+      },
+      {
+       "anyOf": [
+        {
+         "not": {
+          "required": [
+           "Port"
+          ]
+         }
+        },
+        {
+         "properties": {
+          "Port": {
+           "enum": [
+            "#{port}"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Port"
+         ]
+        }
+       ]
+      },
+      {
+       "anyOf": [
+        {
+         "not": {
+          "required": [
+           "Path"
+          ]
+         }
+        },
+        {
+         "properties": {
+          "Path": {
+           "enum": [
+            "/#{path}"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Path"
+         ]
+        }
+       ]
+      },
+      {
+       "anyOf": [
+        {
+         "not": {
+          "required": [
+           "Query"
+          ]
+         }
+        },
+        {
+         "properties": {
+          "Query": {
+           "enum": [
+            "#{query}"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Query"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/AlpnPolicy/maxItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/properties/AlpnPolicy/items/enumCaseInsensitive",
+  "value": [
+   "HTTP1Only",
+   "HTTP2Only",
+   "HTTP2Optional",
+   "HTTP2Preferred",
+   "None"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/Certificates/maxItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MutualAuthentication/properties/Mode/enumCaseInsensitive",
+  "value": [
+   "off",
+   "passthrough",
+   "verify"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MutualAuthentication/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Mode": {
+       "enum": [
+        "verify"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Mode"
+     ]
+    },
+    "then": {
+     "required": [
+      "TrustStoreArn"
+     ]
+    }
+   },
+   {
+    "not": {
+     "properties": {
+      "Mode": {
+       "enum": [
+        "passthrough"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Mode",
+      "TrustStoreArn"
+     ]
+    }
+   },
+   {
+    "not": {
+     "properties": {
+      "IgnoreClientCertificateExpiry": {
+       "enum": [
+        true
+       ]
+      },
+      "Mode": {
+       "enum": [
+        "passthrough"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Mode",
+      "IgnoreClientCertificateExpiry"
+     ]
+    }
+   },
+   {
+    "not": {
+     "properties": {
+      "AdvertiseTrustStoreCaNames": {
+       "enum": [
+        "on"
+       ],
+       "type": "string"
+      },
+      "Mode": {
+       "enum": [
+        "off"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Mode",
+      "AdvertiseTrustStoreCaNames"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ListenerAttribute/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "routing.http.response.server.enabled"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "pattern": "^\\s*([Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee])\\s*$"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "tcp.idle_timeout.seconds"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "pattern": "^\\s*\\+?0*([6-9][0-9]|[1-9][0-9]{2}|[1-5][0-9]{3}|6000)\\s*$"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "routing.http.response.x_content_type_options.header_value"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "enumCaseInsensitive": [
+        "nosniff"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "routing.http.response.x_frame_options.header_value"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "enumCaseInsensitive": [
+        "DENY",
+        "SAMEORIGIN"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "pattern": "\\.header_name$",
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "pattern": "^[-!#$%&'*+.^_`|~0-9A-Za-z]+$"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "HTTP"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "properties": {
+        "Certificates": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "Certificates"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "HTTP"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "required": [
+        "SslPolicy"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "HTTP"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "required": [
+        "MutualAuthentication"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "HTTP",
+          "HTTPS"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "properties": {
+        "AlpnPolicy": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "AlpnPolicy"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "if": {
+     "allOf": [
+      {
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "not": {
+        "properties": {
+         "Protocol": {
+          "enum": [
+           "GENEVE"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "Protocol"
+        ]
+       }
+      }
+     ]
+    },
+    "then": {
+     "required": [
+      "Port"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "DefaultActions": {
+       "minItems": 2
+      }
+     },
+     "required": [
+      "DefaultActions"
+     ]
+    },
+    "then": {
+     "properties": {
+      "DefaultActions": {
+       "items": {
+        "required": [
+         "Order"
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "TLS"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "properties": {
+        "DefaultActions": {
+         "contains": {
+          "properties": {
+           "ForwardConfig": {
+            "properties": {
+             "TargetGroupStickinessConfig": {
+              "properties": {
+               "Enabled": {
+                "enum": [
+                 true
+                ]
+               }
+              },
+              "required": [
+               "Enabled"
+              ]
+             }
+            },
+            "required": [
+             "TargetGroupStickinessConfig"
+            ]
+           }
+          },
+          "required": [
+           "ForwardConfig"
+          ]
+         }
+        }
+       },
+       "required": [
+        "DefaultActions"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "HTTPS"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "properties": {
+        "DefaultActions": {
+         "contains": {
+          "properties": {
+           "RedirectConfig": {
+            "properties": {
+             "Protocol": {
+              "enum": [
+               "HTTP"
+              ],
+              "type": "string"
+             }
+            },
+            "required": [
+             "Protocol"
+            ]
+           }
+          },
+          "required": [
+           "RedirectConfig"
+          ]
+         }
+        }
+       },
+       "required": [
+        "DefaultActions"
+       ]
+      }
+     ]
+    }
+   }
+  ]
  }
 ]
