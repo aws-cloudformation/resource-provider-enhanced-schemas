@@ -2125,3 +2125,83 @@ class TestRdsDbClusterMasterUsernameDependency:
 
     def test_rejects_password_without_username(self, validator):
         assert list(validator.iter_errors({"MasterUserPassword": "password1"})) != []
+
+
+class TestLambdaVersionProvisionedConcurrencyAndRuntimePolicy:
+    """Provisioned concurrency minimum and the Manual runtime version ARN on
+    AWS::Lambda::Version."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "FunctionName": {"type": "string"},
+            "ProvisionedConcurrencyConfig": {
+                "$ref": "#/definitions/ProvisionedConcurrencyConfiguration"
+            },
+            "RuntimePolicy": {"$ref": "#/definitions/RuntimePolicy"},
+        },
+        "required": ["FunctionName"],
+        "definitions": {
+            "ProvisionedConcurrencyConfiguration": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"ProvisionedConcurrentExecutions": {"type": "integer"}},
+                "required": ["ProvisionedConcurrentExecutions"],
+            },
+            "RuntimePolicy": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "RuntimeVersionArn": {"type": "string"},
+                    "UpdateRuntimeOn": {"type": "string"},
+                },
+                "required": ["UpdateRuntimeOn"],
+            },
+        },
+    }
+    RUNTIME = (
+        "arn:aws:lambda:us-east-1::runtime:"
+        "8b993aab9f05546fb8bbd006aab4afa21b3df8ffc81cb18683800e55613267c7"
+    )
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_version")
+        )
+        return Draft7Validator(translate_custom_keywords(patched))
+
+    @pytest.mark.parametrize(
+        "version",
+        [
+            {"FunctionName": "fn"},
+            {
+                "FunctionName": "fn",
+                "ProvisionedConcurrencyConfig": {"ProvisionedConcurrentExecutions": 1},
+            },
+            {"FunctionName": "fn", "RuntimePolicy": {"UpdateRuntimeOn": "Auto"}},
+            {"FunctionName": "fn", "RuntimePolicy": {"UpdateRuntimeOn": "FunctionUpdate"}},
+            {
+                "FunctionName": "fn",
+                "RuntimePolicy": {"UpdateRuntimeOn": "Manual", "RuntimeVersionArn": RUNTIME},
+            },
+        ],
+    )
+    def test_accepts(self, validator, version):
+        assert list(validator.iter_errors(version)) == []
+
+    @pytest.mark.parametrize(
+        "version",
+        [
+            # Member must have value greater than or equal to 1
+            {
+                "FunctionName": "fn",
+                "ProvisionedConcurrencyConfig": {"ProvisionedConcurrentExecutions": 0},
+            },
+            # Missing runtime version ARN. A runtime version ARN is required when
+            # UpdateRuntimeVersionOn=Manual.
+            {"FunctionName": "fn", "RuntimePolicy": {"UpdateRuntimeOn": "Manual"}},
+        ],
+    )
+    def test_rejects(self, validator, version):
+        assert list(validator.iter_errors(version)) != []
