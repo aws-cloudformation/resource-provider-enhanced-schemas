@@ -1,0 +1,21 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/DBSubnetGroupDescription/pattern",
+  "value": "^[\\x00-\\x7F]*$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/DBSubnetGroupName/not",
+  "value": {
+   "enum": [
+    "default"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/DBSubnetGroupName/pattern",
+  "value": "^[\\x00-\\x7F]*$"
+ }
+]
