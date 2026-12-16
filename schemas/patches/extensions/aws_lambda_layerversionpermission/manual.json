@@ -1,0 +1,24 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/LayerVersionArn/not",
+  "value": {
+   "pattern": "^arn:[^:]+:lambda:[^:]+:[0-9]{12}:layer:[^:]+$"
+  }
+ },
+ {
+  "op": "add",
+  "path": "/dependencies",
+  "value": {
+   "OrganizationId": {
+    "properties": {
+     "Principal": {
+      "enum": [
+       "*"
+      ]
+     }
+    }
+   }
+  }
+ }
+]

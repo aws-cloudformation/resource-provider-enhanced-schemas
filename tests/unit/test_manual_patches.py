@@ -1319,6 +1319,63 @@ class TestS3BucketLifecycleDateDaysMix:
         assert list(rule_validator.iter_errors(rule)) != []
 
 
+class TestLambdaLayerVersionPermission:
+    """A layer version ARN with a version, and OrganizationId only next to a wildcard
+    principal, on AWS::Lambda::LayerVersionPermission."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "Action": {"type": "string"},
+            "LayerVersionArn": {"type": "string"},
+            "OrganizationId": {"type": "string"},
+            "Principal": {"type": "string"},
+        },
+        "required": ["LayerVersionArn", "Action", "Principal"],
+    }
+    LAYER = "arn:aws:lambda:us-east-1:123456789012:layer:my-layer_1"
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_layerversionpermission")
+        )
+        return RegexValidator(translate_custom_keywords(patched))
+
+    @staticmethod
+    def _permission(**props):
+        return {"Action": "lambda:GetLayerVersion", "Principal": "123456789012", **props}
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            {"LayerVersionArn": LAYER + ":1"},
+            {"LayerVersionArn": LAYER + ":12"},
+            {"LayerVersionArn": "arn:aws-us-gov:lambda:us-gov-west-1:123456789012:layer:l:3"},
+            {"LayerVersionArn": LAYER + ":1", "Principal": "*"},
+            {"LayerVersionArn": LAYER + ":1", "Principal": "*", "OrganizationId": "o-abcdefghij"},
+        ],
+    )
+    def test_accepts(self, validator, props):
+        assert list(validator.iter_errors(self._permission(**props))) == []
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            {"LayerVersionArn": LAYER},
+            {"LayerVersionArn": "arn:aws-cn:lambda:cn-north-1:123456789012:layer:l"},
+            {"LayerVersionArn": LAYER + ":1", "OrganizationId": "o-abcdefghij"},
+            {
+                "LayerVersionArn": LAYER + ":1",
+                "Principal": "arn:aws:iam::123456789012:root",
+                "OrganizationId": "o-abcdefghij",
+            },
+        ],
+    )
+    def test_rejects(self, validator, props):
+        assert list(validator.iter_errors(self._permission(**props))) != []
+
+
 class TestS3StorageLensConfiguration:
     """Include and Exclude are exclusive, scope buckets are ARNs, PrefixDelimiter is one
     character, and bucket-level data protection metrics need the account-level ones."""
