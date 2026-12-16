@@ -1481,6 +1481,37 @@ class TestS3StorageLensConfiguration:
         assert list(config_validator.iter_errors(config)) != []
 
 
+class TestLambdaAliasProvisionedConcurrencyOnWeightedAlias:
+    """Provisioned concurrency is rejected on an alias with a non-empty AdditionalVersionWeights.
+    The subschema leaves out type: array, because cfn-lint cannot decide a not over an array
+    typed subschema whose entries hold Fn::GetAtt, the usual way to name the routed version."""
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        return Draft7Validator(apply_patches({}, _load_manual("aws_lambda_alias")))
+
+    PC = {"ProvisionedConcurrentExecutions": 1}
+
+    @pytest.mark.parametrize(
+        "alias",
+        [
+            {"ProvisionedConcurrencyConfig": PC},
+            {"RoutingConfig": {"AdditionalVersionWeights": [{"FunctionVersion": "2"}]}},
+            {"ProvisionedConcurrencyConfig": PC, "RoutingConfig": {}},
+            {"ProvisionedConcurrencyConfig": PC, "RoutingConfig": {"AdditionalVersionWeights": []}},
+        ],
+    )
+    def test_accepts(self, validator, alias):
+        assert list(validator.iter_errors(alias)) == []
+
+    def test_rejects_weighted_alias(self, validator):
+        alias = {
+            "ProvisionedConcurrencyConfig": self.PC,
+            "RoutingConfig": {"AdditionalVersionWeights": [{"FunctionVersion": "2"}]},
+        }
+        assert list(validator.iter_errors(alias)) != []
+
+
 class TestS3StorageLensGroupMatchAny:
     """A Storage Lens group matches at most 10 prefixes, suffixes or tags."""
 
