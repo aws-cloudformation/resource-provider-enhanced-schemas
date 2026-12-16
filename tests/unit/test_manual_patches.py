@@ -580,9 +580,10 @@ class TestBatchComputeEnvironmentServiceRole:
         "properties",
         [
             # MANAGED: the conditional does not fire; the format patch accepts "".
-            {"Type": "MANAGED", "ServiceRole": ""},
-            {"Type": "managed", "ServiceRole": ""},
-            {"Type": "MANAGED"},
+            # (A MANAGED environment needs ComputeResources, which another patch checks.)
+            {"Type": "MANAGED", "ServiceRole": "", "ComputeResources": {}},
+            {"Type": "managed", "ServiceRole": "", "ComputeResources": {}},
+            {"Type": "MANAGED", "ComputeResources": {}},
             {"Type": "UNMANAGED", "ServiceRole": "BatchServiceRole"},
             # Type absent: the base schema's required reports it, not this patch.
             {"ServiceRole": ""},
