@@ -102,6 +102,14 @@ _SKIP_RESOURCE_PATHS: dict[str, list[str]] = {
         "/definitions/Projection/properties/NonKeyAttributes",
         "/definitions/SSESpecification/properties/SSEType",
     ],
+    # ESPartitionInstanceType lists 58 values (c4..r5, t2, no t3, no Graviton).
+    # The service's own enum for the same field is larger and keeps growing
+    # (t3.small, m6g.large, r6g, or1, ... all accepted), so the model enum is a
+    # false positive. The registry schema types both properties as plain strings.
+    "AWS::Elasticsearch::Domain": [
+        "/definitions/ElasticsearchClusterConfig/properties/InstanceType",
+        "/definitions/ElasticsearchClusterConfig/properties/DedicatedMasterType",
+    ],
     "AWS::EC2::Instance": ["/properties/InstanceType"],
     "AWS::EC2::LaunchTemplate": [
         "/definitions/LaunchTemplateData/properties/InstanceType",
