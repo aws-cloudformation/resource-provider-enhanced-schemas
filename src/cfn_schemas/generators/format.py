@@ -193,6 +193,7 @@ _CIDR_V4_PROPS = [
 _CIDR_V6_PROPS = ["Ipv6CidrBlock", "Ipv6Cidrs", "CidrIpv6"]
 _CIDR_SKIP_TYPES = {
     "AWS::SecurityHub::Insight", "AWS::EC2::IPAMPool", "AWS::EC2::PrefixList",
+    "AWS::EC2::TransitGatewayRoute",
 }
 
 def _fmt(path: str, value: Any) -> dict[str, Any]:
@@ -262,6 +263,12 @@ _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
     ],
     "AWS::EC2::PrefixList": [
         _fmt("/definitions/Entry/properties/Cidr/anyOf", [
+            {"format": "ipv4-network"}, {"format": "ipv6-network"},
+        ]),
+    ],
+    # A transit gateway route table holds IPv4 and IPv6 routes (#165)
+    "AWS::EC2::TransitGatewayRoute": [
+        _fmt("/properties/DestinationCidrBlock/anyOf", [
             {"format": "ipv4-network"}, {"format": "ipv6-network"},
         ]),
     ],
