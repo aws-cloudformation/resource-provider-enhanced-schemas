@@ -1,0 +1,114 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "EngineFamily": {
+       "enum": [
+        "MYSQL"
+       ]
+      }
+     },
+     "required": [
+      "EngineFamily"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Auth": {
+       "items": {
+        "properties": {
+         "ClientPasswordAuthType": {
+          "enum": [
+           "MYSQL_NATIVE_PASSWORD",
+           "MYSQL_CACHING_SHA2_PASSWORD"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "EngineFamily": {
+       "enum": [
+        "MYSQL",
+        "POSTGRESQL"
+       ]
+      }
+     },
+     "required": [
+      "EngineFamily"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Auth": {
+       "items": {
+        "properties": {
+         "IAMAuth": {
+          "enum": [
+           "DISABLED",
+           "REQUIRED"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Auth": {
+       "contains": {
+        "properties": {
+         "IAMAuth": {
+          "enum": [
+           "REQUIRED"
+          ]
+         }
+        },
+        "required": [
+         "IAMAuth"
+        ]
+       }
+      }
+     },
+     "required": [
+      "Auth"
+     ]
+    },
+    "then": {
+     "properties": {
+      "RequireTLS": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "RequireTLS"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/IdleClientTimeout/maximum",
+  "value": 28800
+ },
+ {
+  "op": "add",
+  "path": "/properties/IdleClientTimeout/minimum",
+  "value": 1
+ }
+]
