@@ -1,0 +1,20 @@
+[
+ {
+  "op": "add",
+  "path": "/requiredXor",
+  "value": [
+   "CarrierGatewayId",
+   "CoreNetworkArn",
+   "EgressOnlyInternetGatewayId",
+   "GatewayId",
+   "InstanceId",
+   "LocalGatewayId",
+   "NatGatewayId",
+   "NetworkInterfaceId",
+   "OdbNetworkArn",
+   "TransitGatewayId",
+   "VpcEndpointId",
+   "VpcPeeringConnectionId"
+  ]
+ }
+]

@@ -8,5 +8,22 @@
    4,
    8
   ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/NtpServers/maxItems",
+  "value": 4
+ },
+ {
+  "op": "add",
+  "path": "/requiredOr",
+  "value": [
+   "DomainName",
+   "DomainNameServers",
+   "Ipv6AddressPreferredLeaseTime",
+   "NetbiosNameServers",
+   "NetbiosNodeType",
+   "NtpServers"
+  ]
  }
 ]
