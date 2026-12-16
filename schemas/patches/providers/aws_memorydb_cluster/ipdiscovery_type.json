@@ -1,0 +1,11 @@
+[
+ {
+  "op": "test",
+  "path": "/properties/IpDiscovery/type",
+  "value": "object"
+ },
+ {
+  "op": "remove",
+  "path": "/properties/IpDiscovery/type"
+ }
+]

@@ -1,0 +1,11 @@
+[
+ {
+  "op": "test",
+  "path": "/properties/NetworkType/type",
+  "value": "object"
+ },
+ {
+  "op": "remove",
+  "path": "/properties/NetworkType/type"
+ }
+]

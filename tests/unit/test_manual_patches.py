@@ -2627,3 +2627,34 @@ class TestLambdaVersionProvisionedConcurrencyAndRuntimePolicy:
     )
     def test_rejects(self, validator, version):
         assert list(validator.iter_errors(version)) != []
+
+
+class TestMemoryDbClusterStringEnums:
+    # The registry schema puts "type": "object" next to a $ref to a string enum, so no
+    # value satisfies both. The provider patches drop the stray keyword (#166).
+    PROVIDERS_DIR = EXTENSIONS_DIR.parent / "providers" / "aws_memorydb_cluster"
+    ENUMS = {
+        "DataTiering": ("DataTieringStatus", ["true", "false"]),
+        "NetworkType": ("SupportedNetworkTypes", ["ipv4", "ipv6", "dual_stack"]),
+        "IpDiscovery": ("SupportedIpDiscoveryTypes", ["ipv4", "ipv6"]),
+    }
+
+    @pytest.fixture(scope="class")
+    def patched(self):
+        schema = {
+            "properties": {
+                name: {"$ref": f"#/definitions/{definition}", "type": "object"}
+                for name, (definition, _) in self.ENUMS.items()
+            },
+            "definitions": {
+                definition: {"type": "string", "enum": values}
+                for definition, values in self.ENUMS.values()
+            },
+        }
+        for patch_file in sorted(self.PROVIDERS_DIR.glob("*.json")):
+            schema = apply_patches(schema, json.loads(patch_file.read_text()))
+        return schema
+
+    @pytest.mark.parametrize("name", list(ENUMS))
+    def test_no_type_beside_ref(self, patched, name):
+        assert set(patched["properties"][name]) == {"$ref"}
