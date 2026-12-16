@@ -352,6 +352,27 @@ class TestFormatGenerator:
         assert patches[sg] == "AWS::EC2::SecurityGroup.Name"
         assert patches[ids] == "AWS::EC2::SecurityGroup.Id"
 
+    def test_datasync_object_storage_bucket_name_gets_no_s3_format(self, tmp_path):
+        """BucketName on a self-managed object storage server is not an S3 bucket (#163)."""
+        (tmp_path / "datasync").mkdir()
+        (tmp_path / "s3").mkdir()
+        patches = self._run_one(
+            tmp_path / "datasync",
+            {
+                "typeName": "AWS::DataSync::LocationObjectStorage",
+                "properties": {"BucketName": {"type": "string"}},
+            },
+        )
+        assert "/properties/BucketName/format" not in patches
+        patches = self._run_one(
+            tmp_path / "s3",
+            {
+                "typeName": "AWS::Backup::ReportPlan",
+                "properties": {"S3BucketName": {"type": "string"}},
+            },
+        )
+        assert patches["/properties/S3BucketName/format"] == "AWS::S3::Bucket.Name"
+
     def test_pipes_subnets_get_no_id_format(self, tmp_path):
         """Pipes target-parameter Subnets accept dynamic $. paths (issue #51)."""
         patches = self._run_one(

@@ -137,7 +137,13 @@ _ROLE_ARN_SUFFIX_EXCLUSIONS = {"AWS::ECS::TaskDefinition"}
 _ARN_PREFIX_EXCLUSIONS: dict[str, list[str]] = {
     "AWS::SNS::Topic.Arn": ["AWS::MSK::", "AWS::FMS::"],
     "AWS::Lambda::Function.Arn": ["AWS::CloudFront::", "AWS::AppSync::"],
-    "AWS::S3::Bucket.Name": ["AWS::Lightsail::", "AWS::S3Outposts::"],
+    # DataSync LocationObjectStorage.BucketName names a bucket on a self-managed
+    # server, so S3 naming rules do not apply (#163)
+    "AWS::S3::Bucket.Name": [
+        "AWS::Lightsail::",
+        "AWS::S3Outposts::",
+        "AWS::DataSync::LocationObjectStorage",
+    ],
 }
 
 _CERT_EXCLUSIONS = {
