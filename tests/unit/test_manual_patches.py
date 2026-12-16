@@ -2254,6 +2254,10 @@ class TestRoute53RecordSetRouting:
             {"TTL": "+60"},
             {"TTL": "0060"},
             {"TTL": "02147483647"},
+            {"TTL": "+0"},
+            {"TTL": "+2147483647"},
+            {"TTL": "-0"},
+            {"TTL": "-00"},
         ],
     )
     def test_record_accepts(self, record_set, group_record, extra):
@@ -2273,6 +2277,10 @@ class TestRoute53RecordSetRouting:
             {"TTL": "-1"},
             {"TTL": "02147483648"},
             {"TTL": "60.0"},
+            {"TTL": "+02147483648"},
+            {"TTL": "-01"},
+            {"TTL": "-"},
+            {"TTL": "+-0"},
             # The MultiRecordAnswer boolean may not be false if present
             {"SetIdentifier": "a", "MultiValueAnswer": False},
             # Missing field 'SetIdentifier'
