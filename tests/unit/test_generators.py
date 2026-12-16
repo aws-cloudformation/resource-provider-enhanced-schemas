@@ -973,6 +973,14 @@ class TestSmithyGenerator:
         out = tmp_path / "patches" / "extensions" / "aws_transfer_profile" / "smithy.json"
         return {p["path"]: p.get("value") for p in json.loads(out.read_text())}
 
+    def test_elasticsearch_instance_type_enums_are_skipped(self):
+        """The model's 58 instance types miss t3 and Graviton, which deploy (#164)."""
+        from cfn_schemas.generators.smithy import _SKIP_RESOURCE_PATHS
+
+        skipped = _SKIP_RESOURCE_PATHS["AWS::Elasticsearch::Domain"]
+        for prop in ("InstanceType", "DedicatedMasterType"):
+            assert f"/definitions/ElasticsearchClusterConfig/properties/{prop}" in skipped
+
     def test_tags_minimum_is_not_emitted(self, tmp_path):
         """A model minimum on the resource-tag list is dropped, the maximum kept (#86)."""
         patches = self._run(
