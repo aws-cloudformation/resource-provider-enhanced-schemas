@@ -373,6 +373,29 @@ class TestFormatGenerator:
         )
         assert patches["/properties/S3BucketName/format"] == "AWS::S3::Bucket.Name"
 
+    def test_transit_gateway_route_destination_accepts_ipv4_and_ipv6(self, tmp_path):
+        """A transit gateway route table holds IPv6 routes too (#165)."""
+        from jsonschema import Draft7Validator, FormatChecker
+
+        patches = self._run_one(
+            tmp_path,
+            {
+                "typeName": "AWS::EC2::TransitGatewayRoute",
+                "properties": {"DestinationCidrBlock": {"type": "string"}},
+            },
+        )
+        assert "/properties/DestinationCidrBlock/format" not in patches
+        checker = FormatChecker()
+        checker.checks("ipv4-network")(lambda v: bool(re.fullmatch(r"\d+\.\d+\.\d+\.\d+/\d+", v)))
+        checker.checks("ipv6-network")(lambda v: ":" in v and "/" in v)
+        validator = Draft7Validator(
+            {"type": "string", "anyOf": patches["/properties/DestinationCidrBlock/anyOf"]},
+            format_checker=checker,
+        )
+        for ok in ("10.1.0.0/16", "::/0", "2001:db8::/32"):
+            assert list(validator.iter_errors(ok)) == []
+        assert list(validator.iter_errors("not-a-cidr")) != []
+
     def test_pipes_subnets_get_no_id_format(self, tmp_path):
         """Pipes target-parameter Subnets accept dynamic $. paths (issue #51)."""
         patches = self._run_one(
