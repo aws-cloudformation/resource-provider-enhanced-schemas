@@ -2127,7 +2127,7 @@ class TestRdsDbClusterMasterUsernameDependency:
         assert list(validator.iter_errors({"MasterUserPassword": "password1"})) != []
 
 
-Route53Validator = validators.extend(
+PatternAndDependentRequiredValidator = validators.extend(
     Draft7Validator,
     {
         "pattern": _regex_pattern,
@@ -2216,25 +2216,25 @@ class TestRoute53RecordSetRouting:
 
     @pytest.fixture(scope="class")
     def record_set(self):
-        return Route53Validator(self._schema(self.RECORD_SET_BASE, "aws_route53_recordset"))
+        return PatternAndDependentRequiredValidator(self._schema(self.RECORD_SET_BASE, "aws_route53_recordset"))
 
     @pytest.fixture(scope="class")
     def group(self):
-        return Route53Validator(
+        return PatternAndDependentRequiredValidator(
             self._schema(self.RECORD_SET_GROUP_BASE, "aws_route53_recordsetgroup")
         )
 
     @pytest.fixture(scope="class")
     def group_record(self):
         schema = self._schema(self.RECORD_SET_GROUP_BASE, "aws_route53_recordsetgroup")
-        return Route53Validator(
+        return PatternAndDependentRequiredValidator(
             {**schema["definitions"]["RecordSet"], "definitions": schema["definitions"]}
         )
 
     @pytest.fixture(scope="class")
     def coordinates(self):
         schema = self._schema(self.RECORD_SET_BASE, "aws_route53_recordset")
-        return Route53Validator(schema["definitions"]["Coordinates"])
+        return PatternAndDependentRequiredValidator(schema["definitions"]["Coordinates"])
 
     RECORD = {"HostedZoneName": "example.com.", "Name": "www.example.com.", "Type": "A"}
     ZONE = {"HostedZoneName": "example.com."}
@@ -2371,3 +2371,221 @@ class TestRoute53RecordSetRouting:
         # Property RecordSets cannot be empty.
         assert list(group.iter_errors({**self.ZONE, "RecordSets": []})) != []
         assert list(group.iter_errors({**self.ZONE, "RecordSets": [self.RECORD]})) == []
+
+
+class TestLambdaEventSourceMappingSourceAndPosition:
+    """Event source presence, AT_TIMESTAMP pairing, record age, function name, provisioned
+    pollers with maximum concurrency, and the DocumentDB database name on
+    AWS::Lambda::EventSourceMapping."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "FunctionName": {
+                "type": "string",
+                "maxLength": 140,
+                "minLength": 1,
+                "pattern": "(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?"
+                "-[a-z]+-\\d{1}:)?(\\d{12}:)?(function:)?([a-zA-Z0-9-_]+)"
+                "(:(\\$LATEST(\\.PUBLISHED)?|[a-zA-Z0-9-_]+))?",
+            },
+            "EventSourceArn": {"type": "string"},
+            "SelfManagedEventSource": {"type": "object"},
+            "StartingPosition": {"type": "string"},
+            "StartingPositionTimestamp": {"type": "number"},
+            "MaximumRecordAgeInSeconds": {"type": "integer"},
+            "ScalingConfig": {"$ref": "#/definitions/ScalingConfig"},
+            "ProvisionedPollerConfig": {"type": "object"},
+            "DocumentDBEventSourceConfig": {"$ref": "#/definitions/DocumentDBEventSourceConfig"},
+        },
+        "required": ["FunctionName"],
+        "definitions": {
+            "ScalingConfig": {
+                "type": "object",
+                "properties": {"MaximumConcurrency": {"type": "integer"}},
+            },
+            "DocumentDBEventSourceConfig": {
+                "type": "object",
+                "properties": {
+                    "CollectionName": {"type": "string"},
+                    "DatabaseName": {"type": "string"},
+                    "FullDocument": {"type": "string"},
+                },
+            },
+        },
+    }
+    QUEUE = "arn:aws:sqs:us-east-1:123456789012:q"
+    STREAM = "arn:aws:kinesis:us-east-1:123456789012:stream/s"
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_eventsourcemapping")
+        )
+        return PatternAndDependentRequiredValidator(translate_custom_keywords(patched))
+
+    @pytest.mark.parametrize(
+        "mapping",
+        [
+            {"FunctionName": "fn", "EventSourceArn": QUEUE},
+            {"FunctionName": "fn", "SelfManagedEventSource": {}},
+            {"FunctionName": "fn", "EventSourceArn": STREAM, "StartingPosition": "LATEST"},
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": STREAM,
+                "StartingPosition": "AT_TIMESTAMP",
+                "StartingPositionTimestamp": 1700000000,
+            },
+            {"FunctionName": "fn", "EventSourceArn": STREAM, "MaximumRecordAgeInSeconds": -1},
+            {"FunctionName": "fn", "EventSourceArn": STREAM, "MaximumRecordAgeInSeconds": 60},
+            {
+                "FunctionName": "arn:aws:lambda:us-east-1:123456789012:function:my.fn:live",
+                "EventSourceArn": QUEUE,
+            },
+            {"FunctionName": "123456789012:function:fn:$LATEST", "EventSourceArn": QUEUE},
+            {"FunctionName": "function:fn", "EventSourceArn": QUEUE},
+            {"FunctionName": "fn:live", "EventSourceArn": QUEUE},
+            {"FunctionName": "a" * 64, "EventSourceArn": QUEUE},
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": QUEUE,
+                "ScalingConfig": {"MaximumConcurrency": 2},
+            },
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": QUEUE,
+                "ScalingConfig": {},
+                "ProvisionedPollerConfig": {"MinimumPollers": 2},
+            },
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": "arn:aws:rds:us-east-1:123456789012:cluster:docdb",
+                "DocumentDBEventSourceConfig": {"DatabaseName": "db", "CollectionName": "c"},
+            },
+        ],
+    )
+    def test_accepts(self, validator, mapping):
+        assert list(validator.iter_errors(mapping)) == []
+
+    @pytest.mark.parametrize(
+        "mapping",
+        [
+            # Invalid request provided: Unrecognized event source.
+            {"FunctionName": "fn"},
+            # Need to specify a timestamp
+            {"FunctionName": "fn", "EventSourceArn": STREAM, "StartingPosition": "AT_TIMESTAMP"},
+            # Timestamp only valid with StartingPosition AT_TIMESTAMP
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": STREAM,
+                "StartingPosition": "LATEST",
+                "StartingPositionTimestamp": 1700000000,
+            },
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": STREAM,
+                "StartingPositionTimestamp": 1700000000,
+            },
+            # must be either -1 (forever) or between 60 and 604800 (inclusive)
+            {"FunctionName": "fn", "EventSourceArn": STREAM, "MaximumRecordAgeInSeconds": 59},
+            {"FunctionName": "fn", "EventSourceArn": STREAM, "MaximumRecordAgeInSeconds": 0},
+            # Member must satisfy regular expression pattern
+            {"FunctionName": "cdkpf fn", "EventSourceArn": QUEUE},
+            {"FunctionName": "fn:a:b:c", "EventSourceArn": QUEUE},
+            # Provisioned mode for SQS ESM does not support maximum concurrency feature.
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": QUEUE,
+                "ScalingConfig": {"MaximumConcurrency": 2},
+                "ProvisionedPollerConfig": {"MinimumPollers": 2},
+            },
+            # Invalid parameters: databaseName
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": "arn:aws:rds:us-east-1:123456789012:cluster:docdb",
+                "DocumentDBEventSourceConfig": {"CollectionName": "c"},
+            },
+        ],
+    )
+    def test_rejects(self, validator, mapping):
+        assert list(validator.iter_errors(mapping)) != []
+
+
+class TestLambdaVersionProvisionedConcurrencyAndRuntimePolicy:
+    """Provisioned concurrency minimum and the Manual runtime version ARN on
+    AWS::Lambda::Version."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "FunctionName": {"type": "string"},
+            "ProvisionedConcurrencyConfig": {
+                "$ref": "#/definitions/ProvisionedConcurrencyConfiguration"
+            },
+            "RuntimePolicy": {"$ref": "#/definitions/RuntimePolicy"},
+        },
+        "required": ["FunctionName"],
+        "definitions": {
+            "ProvisionedConcurrencyConfiguration": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"ProvisionedConcurrentExecutions": {"type": "integer"}},
+                "required": ["ProvisionedConcurrentExecutions"],
+            },
+            "RuntimePolicy": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "RuntimeVersionArn": {"type": "string"},
+                    "UpdateRuntimeOn": {"type": "string"},
+                },
+                "required": ["UpdateRuntimeOn"],
+            },
+        },
+    }
+    RUNTIME = (
+        "arn:aws:lambda:us-east-1::runtime:"
+        "8b993aab9f05546fb8bbd006aab4afa21b3df8ffc81cb18683800e55613267c7"
+    )
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_version")
+        )
+        return Draft7Validator(translate_custom_keywords(patched))
+
+    @pytest.mark.parametrize(
+        "version",
+        [
+            {"FunctionName": "fn"},
+            {
+                "FunctionName": "fn",
+                "ProvisionedConcurrencyConfig": {"ProvisionedConcurrentExecutions": 1},
+            },
+            {"FunctionName": "fn", "RuntimePolicy": {"UpdateRuntimeOn": "Auto"}},
+            {"FunctionName": "fn", "RuntimePolicy": {"UpdateRuntimeOn": "FunctionUpdate"}},
+            {
+                "FunctionName": "fn",
+                "RuntimePolicy": {"UpdateRuntimeOn": "Manual", "RuntimeVersionArn": RUNTIME},
+            },
+        ],
+    )
+    def test_accepts(self, validator, version):
+        assert list(validator.iter_errors(version)) == []
+
+    @pytest.mark.parametrize(
+        "version",
+        [
+            # Member must have value greater than or equal to 1
+            {
+                "FunctionName": "fn",
+                "ProvisionedConcurrencyConfig": {"ProvisionedConcurrentExecutions": 0},
+            },
+            # Missing runtime version ARN. A runtime version ARN is required when
+            # UpdateRuntimeVersionOn=Manual.
+            {"FunctionName": "fn", "RuntimePolicy": {"UpdateRuntimeOn": "Manual"}},
+        ],
+    )
+    def test_rejects(self, validator, version):
+        assert list(validator.iter_errors(version)) != []
