@@ -2658,3 +2658,16 @@ class TestMemoryDbClusterStringEnums:
     @pytest.mark.parametrize("name", list(ENUMS))
     def test_no_type_beside_ref(self, patched, name):
         assert set(patched["properties"][name]) == {"$ref"}
+
+
+class TestEc2EipDomain:
+    # The registry schema declares Domain as a plain string and CloudFormation accepts any
+    # value, storing "vpc" (propertyTransform). A provider patch that adds an enum would
+    # reject values the service takes (#167).
+    PROVIDERS_DIR = EXTENSIONS_DIR.parent / "providers" / "aws_ec2_eip"
+
+    def test_domain_has_no_enum(self):
+        schema = {"properties": {"Domain": {"type": "string"}}}
+        for patch_file in sorted(self.PROVIDERS_DIR.glob("*.json")):
+            schema = apply_patches(schema, json.loads(patch_file.read_text()))
+        assert schema["properties"]["Domain"] == {"type": "string"}
