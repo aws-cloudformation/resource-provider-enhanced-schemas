@@ -1,0 +1,26 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/OnFailure/properties/Destination/pattern",
+  "value": "^$|^arn:(aws[a-zA-Z0-9-]*):(sqs|sns|lambda|events|s3):([a-z]+(-[a-z]+)+-\\d{1})?:(\\d{12})?:(.*)$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/OnFailure/properties/Destination/not",
+  "value": {
+   "pattern": "^arn:aws[a-zA-Z0-9-]*:(sqs|sns):.*\\.fifo$"
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/OnSuccess/properties/Destination/pattern",
+  "value": "^$|^arn:(aws[a-zA-Z0-9-]*):(sqs|sns|lambda|events):([a-z]+(-[a-z]+)+-\\d{1})?:(\\d{12})?:(.*)$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/OnSuccess/properties/Destination/not",
+  "value": {
+   "pattern": "^arn:aws[a-zA-Z0-9-]*:(sqs|sns):.*\\.fifo$"
+  }
+ }
+]
