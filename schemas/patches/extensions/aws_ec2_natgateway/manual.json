@@ -1,0 +1,84 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "not": {
+     "properties": {
+      "AllocationId": {
+       "minLength": 1
+      },
+      "ConnectivityType": {
+       "enum": [
+        "private"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "ConnectivityType",
+      "AllocationId"
+     ]
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "anyOf": [
+       {
+        "properties": {
+         "ConnectivityType": {
+          "not": {
+           "enum": [
+            "public"
+           ]
+          }
+         }
+        },
+        "required": [
+         "ConnectivityType"
+        ]
+       },
+       {
+        "required": [
+         "AvailabilityMode"
+        ]
+       },
+       {
+        "required": [
+         "AvailabilityZoneAddresses"
+        ]
+       }
+      ]
+     }
+    },
+    "then": {
+     "required": [
+      "AllocationId"
+     ]
+    }
+   },
+   {
+    "not": {
+     "properties": {
+      "ConnectivityType": {
+       "enum": [
+        "private"
+       ],
+       "type": "string"
+      },
+      "SecondaryPrivateIpAddresses": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "ConnectivityType",
+      "SecondaryPrivateIpAddressCount",
+      "SecondaryPrivateIpAddresses"
+     ]
+    }
+   }
+  ]
+ }
+]

@@ -1,0 +1,11 @@
+[
+ {
+  "op": "add",
+  "path": "/requiredXor",
+  "value": [
+   "GatewayLoadBalancerEndpointId",
+   "NetworkInterfaceId",
+   "NetworkLoadBalancerArn"
+  ]
+ }
+]

@@ -1,0 +1,26 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "not": {
+     "properties": {
+      "Blackhole": {
+       "enum": [
+        true
+       ]
+      },
+      "TransitGatewayAttachmentId": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "Blackhole",
+      "TransitGatewayAttachmentId"
+     ]
+    }
+   }
+  ]
+ }
+]
