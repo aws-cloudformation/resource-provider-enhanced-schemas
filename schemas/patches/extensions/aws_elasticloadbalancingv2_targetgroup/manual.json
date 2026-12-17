@@ -18,5 +18,1442 @@
   "op": "add",
   "path": "/properties/UnhealthyThresholdCount/minimum",
   "value": 2
+ },
+ {
+  "op": "add",
+  "path": "/properties/TargetGroupAttributes/uniqueKeys",
+  "value": [
+   "Key"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TargetGroupAttribute/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "stickiness.enabled"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "pattern": "^\\s*([Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee])\\s*$"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "load_balancing.algorithm.type"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "enumCaseInsensitive": [
+        "least_outstanding_requests",
+        "round_robin",
+        "weighted_random"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "load_balancing.algorithm.anomaly_mitigation"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "enumCaseInsensitive": [
+        "off",
+        "on"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "load_balancing.cross_zone.enabled"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "pattern": "^\\s*([Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee]|use_load_balancer_configuration)\\s*$"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "target_failover.on_deregistration"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "enumCaseInsensitive": [
+        "no_rebalance",
+        "rebalance"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "target_failover.on_unhealthy"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "enumCaseInsensitive": [
+        "no_rebalance",
+        "rebalance"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "stickiness.app_cookie.duration_seconds"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "pattern": "^\\s*\\+?0*([1-9][0-9]{0,4}|[1-5][0-9]{5}|60[0-3][0-9]{3}|604[0-7][0-9]{2}|604800)\\s*$"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "stickiness.lb_cookie.duration_seconds"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "pattern": "^\\s*\\+?0*([1-9][0-9]{0,4}|[1-5][0-9]{5}|60[0-3][0-9]{3}|604[0-7][0-9]{2}|604800)\\s*$"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "deregistration_delay.timeout_seconds"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "pattern": "^\\s*\\+?0*([0-9]{1,3}|[1-2][0-9]{3}|3[0-5][0-9]{2}|3600)\\s*$"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "slow_start.duration_seconds"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "pattern": "^\\s*\\+?0*(0|[3-9][0-9]|[1-8][0-9]{2}|900)\\s*$"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "target_health_state.unhealthy.draining_interval_seconds"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "pattern": "^\\s*\\+?0*([0-9]{1,5}|[1-2][0-9]{5}|3[0-5][0-9]{4}|360000)\\s*$"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "target_group_health.dns_failover.minimum_healthy_targets.count"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "pattern": "^\\s*(off|\\+?0*[1-9][0-9]*)\\s*$"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Key": {
+       "enum": [
+        "target_group_health.dns_failover.minimum_healthy_targets.percentage"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Key",
+      "Value"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Value": {
+       "pattern": "^\\s*(off|\\+?0*([1-9][0-9]?|100))\\s*$"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "allOf": [
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "stickiness.enabled"
+            ]
+           },
+           "Value": {
+            "enum": [
+             "true"
+            ]
+           }
+          },
+          "required": [
+           "Key",
+           "Value"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      },
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "stickiness.type"
+            ]
+           },
+           "Value": {
+            "enum": [
+             "app_cookie"
+            ]
+           }
+          },
+          "required": [
+           "Key",
+           "Value"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "TargetGroupAttributes": {
+       "contains": {
+        "properties": {
+         "Key": {
+          "enum": [
+           "stickiness.app_cookie.cookie_name"
+          ]
+         }
+        },
+        "required": [
+         "Key"
+        ]
+       }
+      }
+     },
+     "required": [
+      "TargetGroupAttributes"
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "TCP"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "stickiness.type"
+            ]
+           },
+           "Value": {
+            "enum": [
+             "lb_cookie"
+            ]
+           }
+          },
+          "required": [
+           "Key",
+           "Value"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "HTTP"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "stickiness.type"
+            ]
+           },
+           "Value": {
+            "enum": [
+             "source_ip"
+            ]
+           }
+          },
+          "required": [
+           "Key",
+           "Value"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "if": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "GENEVE"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "stickiness.type"
+            ]
+           }
+          },
+          "required": [
+           "Key"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "TargetGroupAttributes": {
+       "items": {
+        "if": {
+         "properties": {
+          "Key": {
+           "enum": [
+            "stickiness.type"
+           ]
+          }
+         },
+         "required": [
+          "Key",
+          "Value"
+         ]
+        },
+        "then": {
+         "properties": {
+          "Value": {
+           "enum": [
+            "source_ip_dest_ip",
+            "source_ip_dest_ip_proto"
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TargetGroupAttributes": {
+       "contains": {
+        "properties": {
+         "Key": {
+          "enum": [
+           "load_balancing.algorithm.anomaly_mitigation"
+          ]
+         },
+         "Value": {
+          "enum": [
+           "on"
+          ]
+         }
+        },
+        "required": [
+         "Key",
+         "Value"
+        ]
+       }
+      }
+     },
+     "required": [
+      "TargetGroupAttributes"
+     ]
+    },
+    "then": {
+     "allOf": [
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "load_balancing.algorithm.type"
+            ]
+           }
+          },
+          "required": [
+           "Key"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      },
+      {
+       "not": {
+        "properties": {
+         "TargetGroupAttributes": {
+          "contains": {
+           "properties": {
+            "Key": {
+             "enum": [
+              "load_balancing.algorithm.type"
+             ]
+            },
+            "Value": {
+             "enum": [
+              "round_robin"
+             ]
+            }
+           },
+           "required": [
+            "Key",
+            "Value"
+           ]
+          }
+         }
+        },
+        "required": [
+         "TargetGroupAttributes"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "target_failover.on_deregistration"
+            ]
+           },
+           "Value": {
+            "enum": [
+             "rebalance"
+            ]
+           }
+          },
+          "required": [
+           "Key",
+           "Value"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      },
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "target_failover.on_unhealthy"
+            ]
+           },
+           "Value": {
+            "enum": [
+             "no_rebalance"
+            ]
+           }
+          },
+          "required": [
+           "Key",
+           "Value"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "target_failover.on_deregistration"
+            ]
+           },
+           "Value": {
+            "enum": [
+             "no_rebalance"
+            ]
+           }
+          },
+          "required": [
+           "Key",
+           "Value"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      },
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "target_failover.on_unhealthy"
+            ]
+           },
+           "Value": {
+            "enum": [
+             "rebalance"
+            ]
+           }
+          },
+          "required": [
+           "Key",
+           "Value"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "target_health_state.unhealthy.connection_termination.enabled"
+            ]
+           },
+           "Value": {
+            "enum": [
+             "true"
+            ]
+           }
+          },
+          "required": [
+           "Key",
+           "Value"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      },
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "target_health_state.unhealthy.draining_interval_seconds"
+            ]
+           }
+          },
+          "required": [
+           "Key"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "TargetType": {
+         "enum": [
+          "lambda"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "TargetType"
+       ]
+      },
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "deregistration_delay.timeout_seconds"
+            ]
+           }
+          },
+          "required": [
+           "Key"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "HTTP"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "preserve_client_ip.enabled"
+            ]
+           }
+          },
+          "required": [
+           "Key"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "TCP"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "slow_start.duration_seconds"
+            ]
+           }
+          },
+          "required": [
+           "Key"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "UDP",
+          "TCP_UDP"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "enum": [
+             "preserve_client_ip.enabled"
+            ]
+           },
+           "Value": {
+            "enum": [
+             "false"
+            ]
+           }
+          },
+          "required": [
+           "Key",
+           "Value"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "TCP"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "properties": {
+        "TargetGroupAttributes": {
+         "contains": {
+          "properties": {
+           "Key": {
+            "pattern": "^send_tcp_reset\\."
+           }
+          },
+          "required": [
+           "Key"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TargetGroupAttributes"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Protocol": {
+       "enum": [
+        "HTTP",
+        "HTTPS"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Protocol"
+     ]
+    },
+    "then": {
+     "properties": {
+      "HealthCheckProtocol": {
+       "enum": [
+        "HTTP",
+        "HTTPS"
+       ]
+      },
+      "Matcher": {
+       "properties": {
+        "HttpCode": {
+         "pattern": "^\\s*([2-4][0-9]{2}(-[2-4][0-9]{2})?)(\\s*,\\s*([2-4][0-9]{2}(-[2-4][0-9]{2})?))*\\s*$"
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "anyOf": [
+      {
+       "properties": {
+        "HealthCheckProtocol": {
+         "enum": [
+          "TCP"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "HealthCheckProtocol"
+       ]
+      },
+      {
+       "allOf": [
+        {
+         "properties": {
+          "Protocol": {
+           "enum": [
+            "TCP"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Protocol"
+         ]
+        },
+        {
+         "not": {
+          "required": [
+           "HealthCheckProtocol"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "then": {
+     "not": {
+      "required": [
+       "HealthCheckPath"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "allOf": [
+      {
+       "properties": {
+        "Protocol": {
+         "enum": [
+          "TCP"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Protocol"
+       ]
+      },
+      {
+       "not": {
+        "required": [
+         "HealthCheckProtocol"
+        ]
+       }
+      }
+     ]
+    },
+    "then": {
+     "not": {
+      "required": [
+       "Matcher"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ProtocolVersion": {
+       "enum": [
+        "HTTP1"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "ProtocolVersion"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Matcher": {
+       "not": {
+        "required": [
+         "GrpcCode"
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TargetType": {
+       "enum": [
+        "instance"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "TargetType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "HealthCheckEnabled": {
+       "enum": [
+        true
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TargetType": {
+       "enum": [
+        "alb"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "TargetType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Protocol": {
+       "enum": [
+        "TCP"
+       ]
+      },
+      "Targets": {
+       "maxItems": 1
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TargetType": {
+       "enum": [
+        "lambda"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "TargetType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "IpAddressType": {
+       "not": {
+        "enum": [
+         "ipv6"
+        ]
+       }
+      },
+      "Targets": {
+       "maxItems": 1
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Protocol": {
+       "enum": [
+        "TCP_QUIC"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Protocol"
+     ]
+    },
+    "then": {
+     "properties": {
+      "IpAddressType": {
+       "not": {
+        "enum": [
+         "ipv6"
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Protocol": {
+       "enum": [
+        "TCP"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Protocol"
+     ]
+    },
+    "then": {
+     "not": {
+      "required": [
+       "TargetControlPort"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TargetType": {
+       "enum": [
+        "instance"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "TargetType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Targets": {
+       "items": {
+        "properties": {
+         "Id": {
+          "pattern": "^i-"
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TargetType": {
+       "enum": [
+        "ip"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "TargetType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Targets": {
+       "items": {
+        "properties": {
+         "Id": {
+          "pattern": "^([0-9]{1,3}(\\.[0-9]{1,3}){3}|.*:.*)$"
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TargetType": {
+       "enum": [
+        "lambda"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "TargetType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Targets": {
+       "items": {
+        "properties": {
+         "Id": {
+          "pattern": "^arn:"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/Name/maxLength",
+  "value": 32
+ },
+ {
+  "op": "add",
+  "path": "/properties/Name/pattern",
+  "value": "^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)?$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/HealthCheckPath/pattern",
+  "value": "^/[\\x21-\\x7e]*$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/HealthCheckPort/pattern",
+  "value": "^(traffic-port|\\+?0*([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/HealthCheckProtocol/not",
+  "value": {
+   "enum": [
+    "GENEVE",
+    "TCP_UDP",
+    "TLS",
+    "UDP"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/ProtocolVersion/enumCaseInsensitive",
+  "value": [
+   "GRPC",
+   "HTTP1",
+   "HTTP2"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Matcher/properties/GrpcCode/pattern",
+  "value": "^\\s*([0-9]{1,2}(-[0-9]{1,2})?)(\\s*,\\s*([0-9]{1,2}(-[0-9]{1,2})?))*\\s*$"
  }
 ]
