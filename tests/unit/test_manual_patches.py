@@ -2645,8 +2645,6 @@ class TestRdsDbClusterMasterUsernameDependency:
         assert list(validator.iter_errors({"MasterUserPassword": "password1"})) != []
 
 
-class TestLambdaWebFunctionEndpointRevisionWeights:
-    """RevisionWeights on AWS::Lambda::WebFunctionEndpoint cannot list the same entry twice."""
 PatternAndDependentRequiredValidator = validators.extend(
     Draft7Validator,
     {
@@ -2664,26 +2662,6 @@ class TestLambdaEventSourceMappingSourceAndPosition:
     BASE = {
         "type": "object",
         "properties": {
-            "RevisionWeights": {
-                "type": "array",
-                "insertionOrder": False,
-                "minItems": 1,
-                "maxItems": 2,
-                "items": {"$ref": "#/definitions/RevisionWeight"},
-            },
-        },
-        "definitions": {
-            "RevisionWeight": {
-                "type": "object",
-                "additionalProperties": False,
-                "properties": {
-                    "RevisionId": {"type": "string"},
-                    "Weight": {"type": "integer", "minimum": 1, "maximum": 100},
-                },
-                "required": ["RevisionId", "Weight"],
-            },
-        },
-    }
             "FunctionName": {
                 "type": "string",
                 "maxLength": 140,
@@ -2723,7 +2701,6 @@ class TestLambdaEventSourceMappingSourceAndPosition:
     @pytest.fixture(scope="class")
     def validator(self):
         patched = apply_patches(
-            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_webfunctionendpoint")
             json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_eventsourcemapping")
         )
         return PatternAndDependentRequiredValidator(translate_custom_keywords(patched))
@@ -2860,19 +2837,6 @@ class TestLambdaVersionProvisionedConcurrencyAndRuntimePolicy:
         return Draft7Validator(translate_custom_keywords(patched))
 
     @pytest.mark.parametrize(
-        "weights",
-        [
-            [{"RevisionId": "r1", "Weight": 100}],
-            [{"RevisionId": "r1", "Weight": 50}, {"RevisionId": "r2", "Weight": 50}],
-        ],
-    )
-    def test_accepts(self, validator, weights):
-        assert list(validator.iter_errors({"RevisionWeights": weights})) == []
-
-    def test_rejects_duplicate_entry(self, validator):
-        # The revisionWeights must contain unique revisionIds
-        weights = [{"RevisionId": "r1", "Weight": 50}, {"RevisionId": "r1", "Weight": 50}]
-        assert list(validator.iter_errors({"RevisionWeights": weights})) != []
         "version",
         [
             {"FunctionName": "fn"},
@@ -2950,3 +2914,53 @@ class TestEc2EipDomain:
         for patch_file in sorted(self.PROVIDERS_DIR.glob("*.json")):
             schema = apply_patches(schema, json.loads(patch_file.read_text()))
         assert schema["properties"]["Domain"] == {"type": "string"}
+
+
+class TestLambdaWebFunctionEndpointRevisionWeights:
+    """RevisionWeights on AWS::Lambda::WebFunctionEndpoint cannot list the same entry twice."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "RevisionWeights": {
+                "type": "array",
+                "insertionOrder": False,
+                "minItems": 1,
+                "maxItems": 2,
+                "items": {"$ref": "#/definitions/RevisionWeight"},
+            },
+        },
+        "definitions": {
+            "RevisionWeight": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "RevisionId": {"type": "string"},
+                    "Weight": {"type": "integer", "minimum": 1, "maximum": 100},
+                },
+                "required": ["RevisionId", "Weight"],
+            },
+        },
+    }
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_webfunctionendpoint")
+        )
+        return Draft7Validator(translate_custom_keywords(patched))
+
+    @pytest.mark.parametrize(
+        "weights",
+        [
+            [{"RevisionId": "r1", "Weight": 100}],
+            [{"RevisionId": "r1", "Weight": 50}, {"RevisionId": "r2", "Weight": 50}],
+        ],
+    )
+    def test_accepts(self, validator, weights):
+        assert list(validator.iter_errors({"RevisionWeights": weights})) == []
+
+    def test_rejects_duplicate_entry(self, validator):
+        # The revisionWeights must contain unique revisionIds
+        weights = [{"RevisionId": "r1", "Weight": 50}, {"RevisionId": "r1", "Weight": 50}]
+        assert list(validator.iter_errors({"RevisionWeights": weights})) != []
