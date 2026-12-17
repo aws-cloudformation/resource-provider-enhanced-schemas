@@ -1,0 +1,39 @@
+[
+ {
+  "op": "add",
+  "path": "/dependentExcluded",
+  "value": {
+   "TransitGatewayId": [
+    "VpnGatewayId"
+   ],
+   "VpnGatewayId": [
+    "TransitGatewayId"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/VpnTunnelOptionsSpecification/properties/PreSharedKey/pattern",
+  "value": "^([A-Za-z1-9._][A-Za-z0-9._]{7,63})?$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/VpnTunnelOptionsSpecification/properties/TunnelInsideCidr/pattern",
+  "value": "^(169\\.254\\.[0-9]{1,3}\\.[0-9]{1,3}/30)?$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/VpnTunnelOptionsSpecification/properties/TunnelInsideCidr/not",
+  "value": {
+   "enum": [
+    "169.254.0.0/30",
+    "169.254.1.0/30",
+    "169.254.2.0/30",
+    "169.254.3.0/30",
+    "169.254.4.0/30",
+    "169.254.5.0/30",
+    "169.254.169.252/30"
+   ]
+  }
+ }
+]
