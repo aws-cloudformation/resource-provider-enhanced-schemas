@@ -48,5 +48,93 @@
   "op": "add",
   "path": "/properties/ParallelizationFactor/minimum",
   "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/properties/MaximumRecordAgeInSeconds/not",
+  "value": {
+   "minimum": 0,
+   "maximum": 59
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/FunctionName/pattern",
+  "value": "^(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:)?(\\d{12}:)?(function:)?([a-zA-Z0-9-_\\.]+)(:(\\$LATEST(\\.PUBLISHED)?|[a-zA-Z0-9-_]+))?$"
+ },
+ {
+  "op": "add",
+  "path": "/requiredOr",
+  "value": [
+   "EventSourceArn",
+   "SelfManagedEventSource"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/dependencies",
+  "value": {
+   "StartingPosition": {
+    "if": {
+     "properties": {
+      "StartingPosition": {
+       "type": "string",
+       "const": "AT_TIMESTAMP"
+      }
+     },
+     "required": [
+      "StartingPosition"
+     ]
+    },
+    "then": {
+     "required": [
+      "StartingPositionTimestamp"
+     ]
+    }
+   },
+   "StartingPositionTimestamp": {
+    "required": [
+     "StartingPosition"
+    ],
+    "properties": {
+     "StartingPosition": {
+      "enum": [
+       "AT_TIMESTAMP"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "not": {
+     "required": [
+      "ScalingConfig",
+      "ProvisionedPollerConfig"
+     ],
+     "properties": {
+      "ScalingConfig": {
+       "type": "object",
+       "required": [
+        "MaximumConcurrency"
+       ]
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DocumentDBEventSourceConfig/dependentRequired",
+  "value": {
+   "CollectionName": [
+    "DatabaseName"
+   ]
+  }
  }
 ]

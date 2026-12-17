@@ -1,0 +1,62 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/Name/pattern",
+  "value": "^[a-zA-Z0-9_-]{1,128}$"
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "not": {
+     "required": [
+      "FairsharePolicy",
+      "QuotaSharePolicy"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/QuotaSharePolicy/required",
+  "value": [
+   "IdleResourceAssignmentStrategy"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/FairsharePolicy/properties/ShareDistribution/maxItems",
+  "value": 500
+ },
+ {
+  "op": "add",
+  "path": "/definitions/FairsharePolicy/properties/ShareDistribution/uniqueKeys",
+  "value": [
+   "ShareIdentifier"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ShareAttributes/required",
+  "value": [
+   "ShareIdentifier"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ShareAttributes/properties/ShareIdentifier/pattern",
+  "value": "^[a-zA-Z0-9_-]{1,254}[a-zA-Z0-9_*-]?$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ShareAttributes/properties/WeightFactor/minimum",
+  "value": 0.0001
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ShareAttributes/properties/WeightFactor/maximum",
+  "value": 999.9999
+ }
+]

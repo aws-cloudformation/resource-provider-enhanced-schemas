@@ -352,6 +352,50 @@ class TestFormatGenerator:
         assert patches[sg] == "AWS::EC2::SecurityGroup.Name"
         assert patches[ids] == "AWS::EC2::SecurityGroup.Id"
 
+    def test_datasync_object_storage_bucket_name_gets_no_s3_format(self, tmp_path):
+        """BucketName on a self-managed object storage server is not an S3 bucket (#163)."""
+        (tmp_path / "datasync").mkdir()
+        (tmp_path / "s3").mkdir()
+        patches = self._run_one(
+            tmp_path / "datasync",
+            {
+                "typeName": "AWS::DataSync::LocationObjectStorage",
+                "properties": {"BucketName": {"type": "string"}},
+            },
+        )
+        assert "/properties/BucketName/format" not in patches
+        patches = self._run_one(
+            tmp_path / "s3",
+            {
+                "typeName": "AWS::Backup::ReportPlan",
+                "properties": {"S3BucketName": {"type": "string"}},
+            },
+        )
+        assert patches["/properties/S3BucketName/format"] == "AWS::S3::Bucket.Name"
+
+    def test_transit_gateway_route_destination_accepts_ipv4_and_ipv6(self, tmp_path):
+        """A transit gateway route table holds IPv6 routes too (#165)."""
+        from jsonschema import Draft7Validator, FormatChecker
+
+        patches = self._run_one(
+            tmp_path,
+            {
+                "typeName": "AWS::EC2::TransitGatewayRoute",
+                "properties": {"DestinationCidrBlock": {"type": "string"}},
+            },
+        )
+        assert "/properties/DestinationCidrBlock/format" not in patches
+        checker = FormatChecker()
+        checker.checks("ipv4-network")(lambda v: bool(re.fullmatch(r"\d+\.\d+\.\d+\.\d+/\d+", v)))
+        checker.checks("ipv6-network")(lambda v: ":" in v and "/" in v)
+        validator = Draft7Validator(
+            {"type": "string", "anyOf": patches["/properties/DestinationCidrBlock/anyOf"]},
+            format_checker=checker,
+        )
+        for ok in ("10.1.0.0/16", "::/0", "2001:db8::/32"):
+            assert list(validator.iter_errors(ok)) == []
+        assert list(validator.iter_errors("not-a-cidr")) != []
+
     def test_pipes_subnets_get_no_id_format(self, tmp_path):
         """Pipes target-parameter Subnets accept dynamic $. paths (issue #51)."""
         patches = self._run_one(
@@ -951,6 +995,14 @@ class TestSmithyGenerator:
 
         out = tmp_path / "patches" / "extensions" / "aws_transfer_profile" / "smithy.json"
         return {p["path"]: p.get("value") for p in json.loads(out.read_text())}
+
+    def test_elasticsearch_instance_type_enums_are_skipped(self):
+        """The model's 58 instance types miss t3 and Graviton, which deploy (#164)."""
+        from cfn_schemas.generators.smithy import _SKIP_RESOURCE_PATHS
+
+        skipped = _SKIP_RESOURCE_PATHS["AWS::Elasticsearch::Domain"]
+        for prop in ("InstanceType", "DedicatedMasterType"):
+            assert f"/definitions/ElasticsearchClusterConfig/properties/{prop}" in skipped
 
     def test_tags_minimum_is_not_emitted(self, tmp_path):
         """A model minimum on the resource-tag list is dropped, the maximum kept (#86)."""

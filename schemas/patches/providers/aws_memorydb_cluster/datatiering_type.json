@@ -1,0 +1,11 @@
+[
+ {
+  "op": "test",
+  "path": "/properties/DataTiering/type",
+  "value": "object"
+ },
+ {
+  "op": "remove",
+  "path": "/properties/DataTiering/type"
+ }
+]

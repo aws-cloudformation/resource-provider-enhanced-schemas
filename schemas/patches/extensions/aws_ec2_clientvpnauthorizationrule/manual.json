@@ -1,0 +1,26 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "not": {
+     "properties": {
+      "AccessGroupId": {
+       "minLength": 1
+      },
+      "AuthorizeAllGroups": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "AuthorizeAllGroups",
+      "AccessGroupId"
+     ]
+    }
+   }
+  ]
+ }
+]

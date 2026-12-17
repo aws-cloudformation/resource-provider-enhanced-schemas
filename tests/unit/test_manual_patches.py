@@ -32,6 +32,139 @@ def _load_manual(resource_dir: str) -> list[dict]:
     return json.loads((EXTENSIONS_DIR / resource_dir / "manual.json").read_text())
 
 
+class TestLambdaFunctionConfigBlocks:
+    """Log group names, environment variable names, runtime management mode, and VPC subnet
+    and security group pairing on AWS::Lambda::Function."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "Environment": {"$ref": "#/definitions/Environment"},
+            "LoggingConfig": {"$ref": "#/definitions/LoggingConfig"},
+            "RuntimeManagementConfig": {"$ref": "#/definitions/RuntimeManagementConfig"},
+            "VpcConfig": {"$ref": "#/definitions/VpcConfig"},
+        },
+        "definitions": {
+            "Environment": {
+                "type": "object",
+                "properties": {
+                    "Variables": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "patternProperties": {"[a-zA-Z][a-zA-Z0-9_]+": {"type": "string"}},
+                    }
+                },
+            },
+            "LoggingConfig": {
+                "type": "object",
+                "properties": {
+                    "LogGroup": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "[\\.\\-_/#A-Za-z0-9]+",
+                    }
+                },
+            },
+            "RuntimeManagementConfig": {
+                "type": "object",
+                "properties": {
+                    "RuntimeVersionArn": {"type": "string"},
+                    "UpdateRuntimeOn": {
+                        "type": "string",
+                        "enum": ["Auto", "FunctionUpdate", "Manual"],
+                    },
+                },
+                "required": ["UpdateRuntimeOn"],
+            },
+            "VpcConfig": {
+                "type": "object",
+                "properties": {
+                    "Ipv6AllowedForDualStack": {"type": "boolean"},
+                    "SecurityGroupIds": {"type": "array", "items": {"type": "string"}},
+                    "SubnetIds": {"type": "array", "items": {"type": "string"}},
+                },
+            },
+        },
+    }
+    RUNTIME_VERSION = (
+        "arn:aws:lambda:us-east-1::runtime:"
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    )
+    # Every case is a complete inline-code function, so it stays valid under the patches
+    # that check Code, Handler and PackageType.
+    FUNCTION = {
+        "Role": "arn:aws:iam::123456789012:role/r",
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Code": {"ZipFile": "def handler(e, c):\n    return 0\n"},
+    }
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_function")
+        )
+        return RegexValidator(translate_custom_keywords(patched))
+
+    @pytest.mark.parametrize(
+        "function",
+        [
+            {"Environment": {"Variables": {"MY_VAR": "v", "a1": "b", "LOG_LEVEL_2": "3"}}},
+            {"LoggingConfig": {"LogGroup": "/aws/lambda/my-function"}},
+            {"LoggingConfig": {"LogGroup": "my.group-1_/#x"}},
+            {"LoggingConfig": {"LogGroup": "awsome/group"}},
+            {"RuntimeManagementConfig": {"UpdateRuntimeOn": "Auto"}},
+            {"RuntimeManagementConfig": {"UpdateRuntimeOn": "FunctionUpdate"}},
+            {
+                "RuntimeManagementConfig": {
+                    "UpdateRuntimeOn": "Manual",
+                    "RuntimeVersionArn": RUNTIME_VERSION,
+                }
+            },
+            {"VpcConfig": {"SubnetIds": ["subnet-1"], "SecurityGroupIds": ["sg-1"]}},
+            {"VpcConfig": {"SubnetIds": [], "SecurityGroupIds": []}},
+            {"VpcConfig": {}},
+            {"VpcConfig": {"Ipv6AllowedForDualStack": False}},
+        ],
+    )
+    def test_accepts(self, validator, function):
+        assert list(validator.iter_errors({**self.FUNCTION, **function})) == []
+
+    @pytest.mark.parametrize(
+        "function",
+        [
+            # Map keys must satisfy constraint: [Member must satisfy regular expression
+            # pattern: [a-zA-Z]([a-zA-Z0-9_])+]
+            {"Environment": {"Variables": {"1ABC": "v"}}},
+            {"Environment": {"Variables": {"_ABC": "v"}}},
+            {"Environment": {"Variables": {"MY-VAR": "v"}}},
+            # Member must satisfy regular expression pattern: [\.\-_/#A-Za-z0-9]+
+            {"LoggingConfig": {"LogGroup": "my group!"}},
+            {"LoggingConfig": {"LogGroup": "group:1"}},
+            # Log groups starting with AWS/ are reserved for AWS.
+            {"LoggingConfig": {"LogGroup": "aws/my-group"}},
+            # Missing runtime version ARN. A runtime version ARN is required when
+            # UpdateRuntimeVersionOn=Manual.
+            {"RuntimeManagementConfig": {"UpdateRuntimeOn": "Manual"}},
+            # Unexpected runtime version ARN when UpdateRuntimeVersionOn=Auto.
+            {
+                "RuntimeManagementConfig": {
+                    "UpdateRuntimeOn": "Auto",
+                    "RuntimeVersionArn": RUNTIME_VERSION,
+                }
+            },
+            # SubnetIds and SecurityIds must coexist or be both empty list.
+            {"VpcConfig": {"SubnetIds": [], "SecurityGroupIds": ["sg-1"]}},
+            {"VpcConfig": {"SubnetIds": ["subnet-1"], "SecurityGroupIds": []}},
+            {"VpcConfig": {"SubnetIds": ["subnet-1"]}},
+            {"VpcConfig": {"SecurityGroupIds": ["sg-1"]}},
+        ],
+    )
+    def test_rejects(self, validator, function):
+        assert list(validator.iter_errors({**self.FUNCTION, **function})) != []
+
+
 class TestSqsQueueTags:
     # Tag definition as published in the AWS::SQS::Queue provider schema.
     BASE = {
@@ -83,6 +216,93 @@ class TestSqsQueueTags:
     def test_rejects_invalid_tags(self, tag_validator, tag):
         assert list(tag_validator.iter_errors(tag)) != []
 
+
+
+class TestLambdaPermissionTokenUrlAuthAndPrincipal:
+    """Event source token exclusions, the function URL auth type action, $LATEST and principal
+    whitespace on AWS::Lambda::Permission."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "Action": {"type": "string"},
+            "EventSourceToken": {"type": "string"},
+            "FunctionName": {"type": "string"},
+            "FunctionUrlAuthType": {"type": "string", "enum": ["AWS_IAM", "NONE"]},
+            "Principal": {"type": "string", "pattern": "^.*$"},
+            "SourceAccount": {"type": "string"},
+            "SourceArn": {"type": "string"},
+        },
+        "required": ["FunctionName", "Action", "Principal"],
+    }
+    ALEXA = "alexa-connectedhome.amazon.com"
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_permission")
+        )
+        return RegexValidator(translate_custom_keywords(patched))
+
+    @staticmethod
+    def _perm(**props):
+        return {
+            "FunctionName": "fn",
+            "Action": "lambda:InvokeFunction",
+            "Principal": "s3.amazonaws.com",
+            **props,
+        }
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            {},
+            {"SourceArn": "arn:aws:s3:::bucket", "SourceAccount": "123456789012"},
+            {"Principal": ALEXA, "EventSourceToken": "amzn1.ask.skill.token"},
+            {"Action": "lambda:InvokeFunctionUrl", "Principal": "*", "FunctionUrlAuthType": "NONE"},
+            {
+                "Action": "lambda:InvokeFunctionUrl",
+                "Principal": "123456789012",
+                "FunctionUrlAuthType": "AWS_IAM",
+            },
+            {"Action": "lambda:InvokeFunctionUrl", "Principal": "*"},
+            # The service matches the action name case-insensitively.
+            {"Action": "lambda:invokeFunctionUrl", "Principal": "*", "FunctionUrlAuthType": "NONE"},
+            {"Action": "lambda:InvokeFunctionURL", "Principal": "*", "FunctionUrlAuthType": "NONE"},
+            {"Action": "lambda:invokefunctionurl", "Principal": "*", "FunctionUrlAuthType": "NONE"},
+            {"FunctionName": "fn:live"},
+            {"FunctionName": "fn:1"},
+            {"FunctionName": "arn:aws:lambda:us-east-1:123456789012:function:fn:live"},
+            {"FunctionName": "fn:$LATEST.PUBLISHED"},
+            {"Principal": "*"},
+            {"Principal": "123456789012"},
+            {"Principal": "arn:aws:iam::123456789012:root"},
+        ],
+    )
+    def test_accepts(self, validator, props):
+        assert list(validator.iter_errors(self._perm(**props))) == []
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            # Source account and source ARN should not be used together with event source token.
+            {"Principal": ALEXA, "EventSourceToken": "tok", "SourceAccount": "123456789012"},
+            {"Principal": ALEXA, "EventSourceToken": "tok", "SourceArn": "arn:aws:s3:::bucket"},
+            # FunctionUrlAuthType is only supported for lambda:InvokeFunctionUrl action
+            {"Principal": "*", "FunctionUrlAuthType": "NONE"},
+            {"Principal": "*", "FunctionUrlAuthType": "AWS_IAM"},
+            {"Action": "lambda:*", "Principal": "*", "FunctionUrlAuthType": "NONE"},
+            {"Action": "*", "Principal": "*", "FunctionUrlAuthType": "NONE"},
+            # We currently do not support adding policies for $LATEST.
+            {"FunctionName": "fn:$LATEST"},
+            {"FunctionName": "arn:aws:lambda:us-east-1:123456789012:function:fn:$LATEST"},
+            # Member must satisfy regular expression pattern: [^\s]+
+            {"Principal": "s3 .amazonaws.com"},
+            {"Principal": " s3.amazonaws.com"},
+        ],
+    )
+    def test_rejects(self, validator, props):
+        assert list(validator.iter_errors(self._perm(**props))) != []
 
 
 class TestServerlessFunctionAlarms:
@@ -154,6 +374,106 @@ class TestServerlessApiUserPoolArn:
     @pytest.mark.parametrize("value", [5, [5], True])
     def test_rejects_bad_value(self, arn_validator, value):
         assert list(arn_validator.iter_errors(value)) != []
+
+
+class TestLambdaEventInvokeConfigDestinations:
+    """Destination services, S3 on success and FIFO targets on AWS::Lambda::EventInvokeConfig."""
+
+    _DEST = {
+        "type": "object",
+        "properties": {
+            "Destination": {
+                "type": "string",
+                "maxLength": 350,
+                "minLength": 0,
+                "pattern": "^$|arn:(aws[a-zA-Z0-9-]*):([a-zA-Z0-9\\-])+:([a-z]+(-[a-z]+)+-\\d{1})?"
+                ":(\\d{12})?:(.*)",
+            }
+        },
+        "required": ["Destination"],
+    }
+    BASE = {
+        "type": "object",
+        "properties": {
+            "FunctionName": {"type": "string"},
+            "Qualifier": {"type": "string"},
+            "DestinationConfig": {"$ref": "#/definitions/DestinationConfig"},
+        },
+        "required": ["FunctionName", "Qualifier"],
+        "definitions": {
+            "DestinationConfig": {
+                "type": "object",
+                "properties": {
+                    "OnFailure": {"$ref": "#/definitions/OnFailure"},
+                    "OnSuccess": {"$ref": "#/definitions/OnSuccess"},
+                },
+            },
+            "OnFailure": _DEST,
+            "OnSuccess": _DEST,
+        },
+    }
+    QUEUE = "arn:aws:sqs:us-east-1:123456789012:q"
+    TOPIC = "arn:aws:sns:us-east-1:123456789012:t"
+    FUNCTION = "arn:aws:lambda:us-east-1:123456789012:function:fn"
+    BUS = "arn:aws:events:us-east-1:123456789012:event-bus/default"
+    BUCKET = "arn:aws:s3:::my-bucket"
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_eventinvokeconfig")
+        )
+        return RegexValidator(translate_custom_keywords(patched))
+
+    @staticmethod
+    def _config(side, destination):
+        return {
+            "FunctionName": "fn",
+            "Qualifier": "$LATEST",
+            "DestinationConfig": {side: {"Destination": destination}},
+        }
+
+    @pytest.mark.parametrize(
+        "side,destination",
+        [
+            ("OnFailure", QUEUE),
+            ("OnFailure", TOPIC),
+            ("OnFailure", FUNCTION),
+            ("OnFailure", BUS),
+            ("OnFailure", BUCKET),
+            ("OnFailure", "arn:aws-cn:sqs:cn-north-1:123456789012:q"),
+            ("OnFailure", "arn:aws:events:us-east-1:123456789012:event-bus/my.fifo"),
+            ("OnFailure", "arn:aws:s3:::logs.fifo"),
+            ("OnFailure", ""),
+            ("OnSuccess", QUEUE),
+            ("OnSuccess", TOPIC),
+            ("OnSuccess", FUNCTION),
+            ("OnSuccess", BUS),
+            ("OnSuccess", ""),
+        ],
+    )
+    def test_accepts(self, validator, side, destination):
+        assert list(validator.iter_errors(self._config(side, destination))) == []
+
+    @pytest.mark.parametrize(
+        "side,destination",
+        [
+            # The provided destination config ... is invalid. (Kinesis stream)
+            ("OnFailure", "arn:aws:kinesis:us-east-1:123456789012:stream/s"),
+            ("OnSuccess", "arn:aws:kinesis:us-east-1:123456789012:stream/s"),
+            ("OnFailure", "arn:aws:logs:us-east-1:123456789012:log-group:g"),
+            # The provided destination config ... is invalid. (S3 bucket on success)
+            ("OnSuccess", BUCKET),
+            # The provided destination config ... is invalid. (FIFO queue)
+            ("OnFailure", QUEUE + ".fifo"),
+            ("OnSuccess", QUEUE + ".fifo"),
+            # FIFO-type Amazon SNS topics aren't supported as a destination.
+            ("OnFailure", TOPIC + ".fifo"),
+            ("OnSuccess", TOPIC + ".fifo"),
+        ],
+    )
+    def test_rejects(self, validator, side, destination):
+        assert list(validator.iter_errors(self._config(side, destination))) != []
 
 
 class TestIamManagedPolicyArns:
@@ -1233,6 +1553,116 @@ class TestS3BucketLifecycleExpiredObjectDeleteMarker:
         assert list(rule_validator.iter_errors(rule)) != []
 
 
+def _alias_weights(*weights):
+    return {"AdditionalVersionWeights": list(weights)}
+
+
+class TestLambdaAliasRoutingAndProvisionedConcurrency:
+    """Routing weights, the routed version, and the $LATEST combinations on AWS::Lambda::Alias."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "FunctionName": {"type": "string"},
+            "FunctionVersion": {"type": "string"},
+            "Name": {"type": "string"},
+            "ProvisionedConcurrencyConfig": {
+                "$ref": "#/definitions/ProvisionedConcurrencyConfiguration"
+            },
+            "RoutingConfig": {"$ref": "#/definitions/AliasRoutingConfiguration"},
+        },
+        "required": ["FunctionName", "FunctionVersion", "Name"],
+        "definitions": {
+            "AliasRoutingConfiguration": {
+                "type": "object",
+                "properties": {
+                    "AdditionalVersionWeights": {
+                        "type": "array",
+                        "uniqueItems": True,
+                        "items": {"$ref": "#/definitions/VersionWeight"},
+                    }
+                },
+            },
+            "ProvisionedConcurrencyConfiguration": {
+                "type": "object",
+                "properties": {"ProvisionedConcurrentExecutions": {"type": "integer"}},
+                "required": ["ProvisionedConcurrentExecutions"],
+            },
+            "VersionWeight": {
+                "type": "object",
+                "properties": {
+                    "FunctionVersion": {"type": "string"},
+                    "FunctionWeight": {"type": "number"},
+                },
+                "required": ["FunctionVersion", "FunctionWeight"],
+            },
+        },
+    }
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_alias"))
+        return RegexValidator(translate_custom_keywords(patched))
+
+    @staticmethod
+    def _alias(**props):
+        return {"FunctionName": "fn", "FunctionVersion": "1", "Name": "live", **props}
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            {},
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "2", "FunctionWeight": 0})},
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "2", "FunctionWeight": 1})},
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "12", "FunctionWeight": 0.05})},
+            {"ProvisionedConcurrencyConfig": {"ProvisionedConcurrentExecutions": 1}},
+            {"FunctionVersion": "$LATEST"},
+            {"FunctionVersion": "$LATEST", "RoutingConfig": {}},
+            {"FunctionVersion": "$LATEST", "RoutingConfig": {"AdditionalVersionWeights": []}},
+        ],
+    )
+    def test_accepts(self, validator, props):
+        assert list(validator.iter_errors(self._alias(**props))) == []
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            {
+                "RoutingConfig": _alias_weights(
+                    {"FunctionVersion": "2", "FunctionWeight": 0.1},
+                    {"FunctionVersion": "3", "FunctionWeight": 0.1},
+                )
+            },
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "2", "FunctionWeight": 1.5})},
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "2", "FunctionWeight": -0.1})},
+            {
+                "RoutingConfig": _alias_weights(
+                    {"FunctionVersion": "$LATEST", "FunctionWeight": 0.2}
+                )
+            },
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "live", "FunctionWeight": 0.2})},
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "+2", "FunctionWeight": 0.1})},
+            {
+                "RoutingConfig": _alias_weights(
+                    {"FunctionVersion": "$LATEST.PUBLISHED", "FunctionWeight": 0.1}
+                )
+            },
+            {"RoutingConfig": _alias_weights({"FunctionVersion": "", "FunctionWeight": 0.2})},
+            {"ProvisionedConcurrencyConfig": {"ProvisionedConcurrentExecutions": 0}},
+            {
+                "FunctionVersion": "$LATEST",
+                "RoutingConfig": _alias_weights({"FunctionVersion": "2", "FunctionWeight": 0.2}),
+            },
+            {
+                "FunctionVersion": "$LATEST",
+                "ProvisionedConcurrencyConfig": {"ProvisionedConcurrentExecutions": 1},
+            },
+        ],
+    )
+    def test_rejects(self, validator, props):
+        assert list(validator.iter_errors(self._alias(**props))) != []
+
+
 class TestS3BucketLifecycleDateDaysMix:
     """A lifecycle rule schedules its expiration and transitions by date or by days, not both."""
 
@@ -1317,6 +1747,63 @@ class TestS3BucketLifecycleDateDaysMix:
     )
     def test_rejects_mix(self, rule_validator, rule):
         assert list(rule_validator.iter_errors(rule)) != []
+
+
+class TestLambdaLayerVersionPermission:
+    """A layer version ARN with a version, and OrganizationId only next to a wildcard
+    principal, on AWS::Lambda::LayerVersionPermission."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "Action": {"type": "string"},
+            "LayerVersionArn": {"type": "string"},
+            "OrganizationId": {"type": "string"},
+            "Principal": {"type": "string"},
+        },
+        "required": ["LayerVersionArn", "Action", "Principal"],
+    }
+    LAYER = "arn:aws:lambda:us-east-1:123456789012:layer:my-layer_1"
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_layerversionpermission")
+        )
+        return RegexValidator(translate_custom_keywords(patched))
+
+    @staticmethod
+    def _permission(**props):
+        return {"Action": "lambda:GetLayerVersion", "Principal": "123456789012", **props}
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            {"LayerVersionArn": LAYER + ":1"},
+            {"LayerVersionArn": LAYER + ":12"},
+            {"LayerVersionArn": "arn:aws-us-gov:lambda:us-gov-west-1:123456789012:layer:l:3"},
+            {"LayerVersionArn": LAYER + ":1", "Principal": "*"},
+            {"LayerVersionArn": LAYER + ":1", "Principal": "*", "OrganizationId": "o-abcdefghij"},
+        ],
+    )
+    def test_accepts(self, validator, props):
+        assert list(validator.iter_errors(self._permission(**props))) == []
+
+    @pytest.mark.parametrize(
+        "props",
+        [
+            {"LayerVersionArn": LAYER},
+            {"LayerVersionArn": "arn:aws-cn:lambda:cn-north-1:123456789012:layer:l"},
+            {"LayerVersionArn": LAYER + ":1", "OrganizationId": "o-abcdefghij"},
+            {
+                "LayerVersionArn": LAYER + ":1",
+                "Principal": "arn:aws:iam::123456789012:root",
+                "OrganizationId": "o-abcdefghij",
+            },
+        ],
+    )
+    def test_rejects(self, validator, props):
+        assert list(validator.iter_errors(self._permission(**props))) != []
 
 
 class TestS3StorageLensConfiguration:
@@ -1422,6 +1909,37 @@ class TestS3StorageLensConfiguration:
     )
     def test_rejects(self, config_validator, config):
         assert list(config_validator.iter_errors(config)) != []
+
+
+class TestLambdaAliasProvisionedConcurrencyOnWeightedAlias:
+    """Provisioned concurrency is rejected on an alias with a non-empty AdditionalVersionWeights.
+    The subschema leaves out type: array, because cfn-lint cannot decide a not over an array
+    typed subschema whose entries hold Fn::GetAtt, the usual way to name the routed version."""
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        return Draft7Validator(apply_patches({}, _load_manual("aws_lambda_alias")))
+
+    PC = {"ProvisionedConcurrentExecutions": 1}
+
+    @pytest.mark.parametrize(
+        "alias",
+        [
+            {"ProvisionedConcurrencyConfig": PC},
+            {"RoutingConfig": {"AdditionalVersionWeights": [{"FunctionVersion": "2"}]}},
+            {"ProvisionedConcurrencyConfig": PC, "RoutingConfig": {}},
+            {"ProvisionedConcurrencyConfig": PC, "RoutingConfig": {"AdditionalVersionWeights": []}},
+        ],
+    )
+    def test_accepts(self, validator, alias):
+        assert list(validator.iter_errors(alias)) == []
+
+    def test_rejects_weighted_alias(self, validator):
+        alias = {
+            "ProvisionedConcurrencyConfig": self.PC,
+            "RoutingConfig": {"AdditionalVersionWeights": [{"FunctionVersion": "2"}]},
+        }
+        assert list(validator.iter_errors(alias)) != []
 
 
 class TestS3StorageLensGroupMatchAny:
@@ -2129,6 +2647,19 @@ class TestRdsDbClusterMasterUsernameDependency:
 
 class TestLambdaWebFunctionEndpointRevisionWeights:
     """RevisionWeights on AWS::Lambda::WebFunctionEndpoint cannot list the same entry twice."""
+PatternAndDependentRequiredValidator = validators.extend(
+    Draft7Validator,
+    {
+        "pattern": _regex_pattern,
+        "dependentRequired": Draft202012Validator.VALIDATORS["dependentRequired"],
+    },
+)
+
+
+class TestLambdaEventSourceMappingSourceAndPosition:
+    """Event source presence, AT_TIMESTAMP pairing, record age, function name, provisioned
+    pollers with maximum concurrency, and the DocumentDB database name on
+    AWS::Lambda::EventSourceMapping."""
 
     BASE = {
         "type": "object",
@@ -2153,11 +2684,178 @@ class TestLambdaWebFunctionEndpointRevisionWeights:
             },
         },
     }
+            "FunctionName": {
+                "type": "string",
+                "maxLength": 140,
+                "minLength": 1,
+                "pattern": "(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?"
+                "-[a-z]+-\\d{1}:)?(\\d{12}:)?(function:)?([a-zA-Z0-9-_]+)"
+                "(:(\\$LATEST(\\.PUBLISHED)?|[a-zA-Z0-9-_]+))?",
+            },
+            "EventSourceArn": {"type": "string"},
+            "SelfManagedEventSource": {"type": "object"},
+            "StartingPosition": {"type": "string"},
+            "StartingPositionTimestamp": {"type": "number"},
+            "MaximumRecordAgeInSeconds": {"type": "integer"},
+            "ScalingConfig": {"$ref": "#/definitions/ScalingConfig"},
+            "ProvisionedPollerConfig": {"type": "object"},
+            "DocumentDBEventSourceConfig": {"$ref": "#/definitions/DocumentDBEventSourceConfig"},
+        },
+        "required": ["FunctionName"],
+        "definitions": {
+            "ScalingConfig": {
+                "type": "object",
+                "properties": {"MaximumConcurrency": {"type": "integer"}},
+            },
+            "DocumentDBEventSourceConfig": {
+                "type": "object",
+                "properties": {
+                    "CollectionName": {"type": "string"},
+                    "DatabaseName": {"type": "string"},
+                    "FullDocument": {"type": "string"},
+                },
+            },
+        },
+    }
+    QUEUE = "arn:aws:sqs:us-east-1:123456789012:q"
+    STREAM = "arn:aws:kinesis:us-east-1:123456789012:stream/s"
 
     @pytest.fixture(scope="class")
     def validator(self):
         patched = apply_patches(
             json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_webfunctionendpoint")
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_eventsourcemapping")
+        )
+        return PatternAndDependentRequiredValidator(translate_custom_keywords(patched))
+
+    @pytest.mark.parametrize(
+        "mapping",
+        [
+            {"FunctionName": "fn", "EventSourceArn": QUEUE},
+            {"FunctionName": "fn", "SelfManagedEventSource": {}},
+            {"FunctionName": "fn", "EventSourceArn": STREAM, "StartingPosition": "LATEST"},
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": STREAM,
+                "StartingPosition": "AT_TIMESTAMP",
+                "StartingPositionTimestamp": 1700000000,
+            },
+            {"FunctionName": "fn", "EventSourceArn": STREAM, "MaximumRecordAgeInSeconds": -1},
+            {"FunctionName": "fn", "EventSourceArn": STREAM, "MaximumRecordAgeInSeconds": 60},
+            {
+                "FunctionName": "arn:aws:lambda:us-east-1:123456789012:function:my.fn:live",
+                "EventSourceArn": QUEUE,
+            },
+            {"FunctionName": "123456789012:function:fn:$LATEST", "EventSourceArn": QUEUE},
+            {"FunctionName": "function:fn", "EventSourceArn": QUEUE},
+            {"FunctionName": "fn:live", "EventSourceArn": QUEUE},
+            {"FunctionName": "a" * 64, "EventSourceArn": QUEUE},
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": QUEUE,
+                "ScalingConfig": {"MaximumConcurrency": 2},
+            },
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": QUEUE,
+                "ScalingConfig": {},
+                "ProvisionedPollerConfig": {"MinimumPollers": 2},
+            },
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": "arn:aws:rds:us-east-1:123456789012:cluster:docdb",
+                "DocumentDBEventSourceConfig": {"DatabaseName": "db", "CollectionName": "c"},
+            },
+        ],
+    )
+    def test_accepts(self, validator, mapping):
+        assert list(validator.iter_errors(mapping)) == []
+
+    @pytest.mark.parametrize(
+        "mapping",
+        [
+            # Invalid request provided: Unrecognized event source.
+            {"FunctionName": "fn"},
+            # Need to specify a timestamp
+            {"FunctionName": "fn", "EventSourceArn": STREAM, "StartingPosition": "AT_TIMESTAMP"},
+            # Timestamp only valid with StartingPosition AT_TIMESTAMP
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": STREAM,
+                "StartingPosition": "LATEST",
+                "StartingPositionTimestamp": 1700000000,
+            },
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": STREAM,
+                "StartingPositionTimestamp": 1700000000,
+            },
+            # must be either -1 (forever) or between 60 and 604800 (inclusive)
+            {"FunctionName": "fn", "EventSourceArn": STREAM, "MaximumRecordAgeInSeconds": 59},
+            {"FunctionName": "fn", "EventSourceArn": STREAM, "MaximumRecordAgeInSeconds": 0},
+            # Member must satisfy regular expression pattern
+            {"FunctionName": "cdkpf fn", "EventSourceArn": QUEUE},
+            {"FunctionName": "fn:a:b:c", "EventSourceArn": QUEUE},
+            # Provisioned mode for SQS ESM does not support maximum concurrency feature.
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": QUEUE,
+                "ScalingConfig": {"MaximumConcurrency": 2},
+                "ProvisionedPollerConfig": {"MinimumPollers": 2},
+            },
+            # Invalid parameters: databaseName
+            {
+                "FunctionName": "fn",
+                "EventSourceArn": "arn:aws:rds:us-east-1:123456789012:cluster:docdb",
+                "DocumentDBEventSourceConfig": {"CollectionName": "c"},
+            },
+        ],
+    )
+    def test_rejects(self, validator, mapping):
+        assert list(validator.iter_errors(mapping)) != []
+
+
+class TestLambdaVersionProvisionedConcurrencyAndRuntimePolicy:
+    """Provisioned concurrency minimum and the Manual runtime version ARN on
+    AWS::Lambda::Version."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "FunctionName": {"type": "string"},
+            "ProvisionedConcurrencyConfig": {
+                "$ref": "#/definitions/ProvisionedConcurrencyConfiguration"
+            },
+            "RuntimePolicy": {"$ref": "#/definitions/RuntimePolicy"},
+        },
+        "required": ["FunctionName"],
+        "definitions": {
+            "ProvisionedConcurrencyConfiguration": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"ProvisionedConcurrentExecutions": {"type": "integer"}},
+                "required": ["ProvisionedConcurrentExecutions"],
+            },
+            "RuntimePolicy": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "RuntimeVersionArn": {"type": "string"},
+                    "UpdateRuntimeOn": {"type": "string"},
+                },
+                "required": ["UpdateRuntimeOn"],
+            },
+        },
+    }
+    RUNTIME = (
+        "arn:aws:lambda:us-east-1::runtime:"
+        "8b993aab9f05546fb8bbd006aab4afa21b3df8ffc81cb18683800e55613267c7"
+    )
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_version")
         )
         return Draft7Validator(translate_custom_keywords(patched))
 
@@ -2175,3 +2873,80 @@ class TestLambdaWebFunctionEndpointRevisionWeights:
         # The revisionWeights must contain unique revisionIds
         weights = [{"RevisionId": "r1", "Weight": 50}, {"RevisionId": "r1", "Weight": 50}]
         assert list(validator.iter_errors({"RevisionWeights": weights})) != []
+        "version",
+        [
+            {"FunctionName": "fn"},
+            {
+                "FunctionName": "fn",
+                "ProvisionedConcurrencyConfig": {"ProvisionedConcurrentExecutions": 1},
+            },
+            {"FunctionName": "fn", "RuntimePolicy": {"UpdateRuntimeOn": "Auto"}},
+            {"FunctionName": "fn", "RuntimePolicy": {"UpdateRuntimeOn": "FunctionUpdate"}},
+            {
+                "FunctionName": "fn",
+                "RuntimePolicy": {"UpdateRuntimeOn": "Manual", "RuntimeVersionArn": RUNTIME},
+            },
+        ],
+    )
+    def test_accepts(self, validator, version):
+        assert list(validator.iter_errors(version)) == []
+
+    @pytest.mark.parametrize(
+        "version",
+        [
+            # Member must have value greater than or equal to 1
+            {
+                "FunctionName": "fn",
+                "ProvisionedConcurrencyConfig": {"ProvisionedConcurrentExecutions": 0},
+            },
+            # Missing runtime version ARN. A runtime version ARN is required when
+            # UpdateRuntimeVersionOn=Manual.
+            {"FunctionName": "fn", "RuntimePolicy": {"UpdateRuntimeOn": "Manual"}},
+        ],
+    )
+    def test_rejects(self, validator, version):
+        assert list(validator.iter_errors(version)) != []
+
+
+class TestMemoryDbClusterStringEnums:
+    # The registry schema puts "type": "object" next to a $ref to a string enum, so no
+    # value satisfies both. The provider patches drop the stray keyword (#166).
+    PROVIDERS_DIR = EXTENSIONS_DIR.parent / "providers" / "aws_memorydb_cluster"
+    ENUMS = {
+        "DataTiering": ("DataTieringStatus", ["true", "false"]),
+        "NetworkType": ("SupportedNetworkTypes", ["ipv4", "ipv6", "dual_stack"]),
+        "IpDiscovery": ("SupportedIpDiscoveryTypes", ["ipv4", "ipv6"]),
+    }
+
+    @pytest.fixture(scope="class")
+    def patched(self):
+        schema = {
+            "properties": {
+                name: {"$ref": f"#/definitions/{definition}", "type": "object"}
+                for name, (definition, _) in self.ENUMS.items()
+            },
+            "definitions": {
+                definition: {"type": "string", "enum": values}
+                for definition, values in self.ENUMS.values()
+            },
+        }
+        for patch_file in sorted(self.PROVIDERS_DIR.glob("*.json")):
+            schema = apply_patches(schema, json.loads(patch_file.read_text()))
+        return schema
+
+    @pytest.mark.parametrize("name", list(ENUMS))
+    def test_no_type_beside_ref(self, patched, name):
+        assert set(patched["properties"][name]) == {"$ref"}
+
+
+class TestEc2EipDomain:
+    # The registry schema declares Domain as a plain string and CloudFormation accepts any
+    # value, storing "vpc" (propertyTransform). A provider patch that adds an enum would
+    # reject values the service takes (#167).
+    PROVIDERS_DIR = EXTENSIONS_DIR.parent / "providers" / "aws_ec2_eip"
+
+    def test_domain_has_no_enum(self):
+        schema = {"properties": {"Domain": {"type": "string"}}}
+        for patch_file in sorted(self.PROVIDERS_DIR.glob("*.json")):
+            schema = apply_patches(schema, json.loads(patch_file.read_text()))
+        assert schema["properties"]["Domain"] == {"type": "string"}

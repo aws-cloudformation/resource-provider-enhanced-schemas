@@ -1,0 +1,39 @@
+[
+ {
+  "op": "add",
+  "path": "/dependentExcluded",
+  "value": {
+   "EventSourceToken": [
+    "SourceArn",
+    "SourceAccount"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/dependencies",
+  "value": {
+   "FunctionUrlAuthType": {
+    "properties": {
+     "Action": {
+      "enumCaseInsensitive": [
+       "lambda:InvokeFunctionUrl"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/FunctionName/not",
+  "value": {
+   "pattern": ":\\$LATEST$"
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/Principal/pattern",
+  "value": "^[^\\s]+$"
+ }
+]

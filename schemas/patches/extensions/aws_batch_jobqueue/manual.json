@@ -1,0 +1,155 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/JobQueueName/pattern",
+  "value": "^[a-zA-Z0-9_-]{1,128}$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/ComputeEnvironmentOrder/maxItems",
+  "value": 3
+ },
+ {
+  "op": "add",
+  "path": "/properties/ComputeEnvironmentOrder/uniqueKeys",
+  "value": [
+   "ComputeEnvironment"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/ComputeEnvironmentOrder/allOf",
+  "value": [
+   {
+    "uniqueKeys": [
+     "Order"
+    ]
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/JobStateTimeLimitActions/uniqueKeys",
+  "value": [
+   "State",
+   "Reason"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/ServiceEnvironmentOrder/maxItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "properties": {
+     "SchedulingPolicyArn": {
+      "pattern": "^arn:[^:]+:[^:]+:[^:]*:[^:]*:scheduling-policy/"
+     }
+    }
+   },
+   {
+    "if": {
+     "anyOf": [
+      {
+       "not": {
+        "required": [
+         "JobQueueType"
+        ]
+       }
+      },
+      {
+       "properties": {
+        "JobQueueType": {
+         "enum": [
+          "ECS"
+         ]
+        }
+       },
+       "required": [
+        "JobQueueType"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "ComputeEnvironmentOrder": {
+       "minItems": 1
+      },
+      "JobStateTimeLimitActions": {
+       "items": {
+        "properties": {
+         "Action": {
+          "enum": [
+           "CANCEL"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "JobQueueType": {
+       "enum": [
+        "ECS"
+       ]
+      }
+     },
+     "required": [
+      "JobQueueType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ServiceEnvironmentOrder": {
+       "maxItems": 0
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "JobQueueType": {
+       "enum": [
+        "SAGEMAKER_TRAINING"
+       ]
+      }
+     },
+     "required": [
+      "JobQueueType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "JobStateTimeLimitActions": {
+       "items": {
+        "properties": {
+         "Action": {
+          "enum": [
+           "TERMINATE"
+          ]
+         }
+        }
+       }
+      },
+      "ServiceEnvironmentOrder": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "ServiceEnvironmentOrder"
+     ]
+    }
+   }
+  ]
+ }
+]

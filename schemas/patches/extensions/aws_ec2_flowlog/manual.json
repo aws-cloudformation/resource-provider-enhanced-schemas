@@ -1,0 +1,90 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/MaxAggregationInterval/enum",
+  "value": [
+   60,
+   600
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "LogDestinationType": {
+       "enum": [
+        "s3"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "LogDestinationType"
+     ]
+    },
+    "then": {
+     "required": [
+      "LogDestination"
+     ]
+    }
+   },
+   {
+    "if": {
+     "anyOf": [
+      {
+       "not": {
+        "required": [
+         "LogDestinationType"
+        ]
+       }
+      },
+      {
+       "properties": {
+        "LogDestinationType": {
+         "enum": [
+          "cloud-watch-logs"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "LogDestinationType"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "required": [
+      "DeliverLogsPermissionArn"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ResourceType": {
+       "enum": [
+        "TransitGateway",
+        "TransitGatewayAttachment"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "ResourceType"
+     ]
+    },
+    "then": {
+     "not": {
+      "required": [
+       "TrafficType"
+      ]
+     }
+    }
+   }
+  ]
+ }
+]
