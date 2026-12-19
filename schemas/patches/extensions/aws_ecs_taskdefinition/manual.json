@@ -5,5 +5,1057 @@
   "value": [
    "Name"
   ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/Family/pattern",
+  "value": "^[a-zA-Z0-9_-]{1,255}$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/ContainerDefinitions/uniqueKeys",
+  "value": [
+   "Name"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ContainerDefinition/properties/Name/pattern",
+  "value": "^[a-zA-Z0-9_-]{1,255}$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ContainerDefinition/properties/Image/minLength",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ContainerDefinition/properties/Memory/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ContainerDefinition/properties/MemoryReservation/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ContainerDefinition/properties/Cpu/minimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ContainerDefinition/properties/EnvironmentFiles/maxItems",
+  "value": 10
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ContainerDefinition/allOf",
+  "value": [
+   {
+    "properties": {
+     "LogConfiguration": {
+      "if": {
+       "properties": {
+        "LogDriver": {
+         "enum": [
+          "awslogs"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "LogDriver"
+       ]
+      },
+      "then": {
+       "properties": {
+        "Options": {
+         "patternProperties": {
+          "^awslogs-stream-prefix$": {
+           "pattern": "^.*\\S.*$"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "properties": {
+     "ResourceRequirements": {
+      "items": {
+       "not": {
+        "properties": {
+         "Type": {
+          "enum": [
+           "GPU"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "Type",
+         "Value",
+         "SharingStrategy"
+        ]
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EnvironmentFile/properties/Value/pattern",
+  "value": "^arn:"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/HealthCheck/properties/Interval/maximum",
+  "value": 300
+ },
+ {
+  "op": "add",
+  "path": "/definitions/HealthCheck/properties/Retries/maximum",
+  "value": 10
+ },
+ {
+  "op": "add",
+  "path": "/definitions/HealthCheck/properties/StartPeriod/maximum",
+  "value": 300
+ },
+ {
+  "op": "add",
+  "path": "/definitions/HealthCheck/properties/Timeout/maximum",
+  "value": 60
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RestartPolicy/properties/RestartAttemptPeriod/minimum",
+  "value": 60
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RestartPolicy/properties/RestartAttemptPeriod/maximum",
+  "value": 1800
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EphemeralStorage/properties/SizeInGiB/minimum",
+  "value": 21
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EphemeralStorage/properties/SizeInGiB/maximum",
+  "value": 200
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PortMapping/allOf",
+  "value": [
+   {
+    "not": {
+     "allOf": [
+      {
+       "required": [
+        "ContainerPortRange"
+       ]
+      },
+      {
+       "anyOf": [
+        {
+         "required": [
+          "HostPort"
+         ]
+        },
+        {
+         "required": [
+          "ContainerPort"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EFSVolumeConfiguration/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "AuthorizationConfig": {
+       "properties": {
+        "AccessPointId": {
+         "minLength": 1
+        }
+       },
+       "required": [
+        "AccessPointId"
+       ]
+      }
+     },
+     "required": [
+      "AuthorizationConfig"
+     ]
+    },
+    "then": {
+     "properties": {
+      "RootDirectory": {
+       "enum": [
+        "/"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "anyOf": [
+      {
+       "properties": {
+        "AuthorizationConfig": {
+         "properties": {
+          "IAM": {
+           "enum": [
+            "ENABLED"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "IAM"
+         ]
+        }
+       },
+       "required": [
+        "AuthorizationConfig"
+       ]
+      },
+      {
+       "required": [
+        "TransitEncryptionPort"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "TransitEncryption": {
+       "enum": [
+        "ENABLED"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "TransitEncryption"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ProxyConfiguration/allOf",
+  "value": [
+   {
+    "if": {
+     "anyOf": [
+      {
+       "properties": {
+        "Type": {
+         "enum": [
+          "APPMESH"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Type"
+       ]
+      },
+      {
+       "not": {
+        "anyOf": [
+         {
+          "required": [
+           "Type"
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "ProxyConfigurationProperties": {
+       "allOf": [
+        {
+         "contains": {
+          "properties": {
+           "Name": {
+            "enum": [
+             "IgnoredUID",
+             "IgnoredGID"
+            ],
+            "type": "string"
+           }
+          },
+          "required": [
+           "Name"
+          ]
+         }
+        },
+        {
+         "contains": {
+          "properties": {
+           "Name": {
+            "enum": [
+             "ProxyIngressPort"
+            ],
+            "type": "string"
+           }
+          },
+          "required": [
+           "Name"
+          ]
+         }
+        }
+       ]
+      }
+     },
+     "required": [
+      "ProxyConfigurationProperties"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TrustedExecutionConfiguration/allOf",
+  "value": [
+   {
+    "not": {
+     "properties": {
+      "IsolationMode": {
+       "enum": [
+        "ISOLATED_SANDBOX"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "IsolationMode",
+      "AttestationPolicy"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "RequiresCompatibilities": {
+       "contains": {
+        "enum": [
+         "FARGATE"
+        ],
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "RequiresCompatibilities"
+     ]
+    },
+    "then": {
+     "allOf": [
+      {
+       "properties": {
+        "ContainerDefinitions": {
+         "items": {
+          "allOf": [
+           {
+            "not": {
+             "anyOf": [
+              {
+               "required": [
+                "DockerSecurityOptions"
+               ]
+              }
+             ]
+            }
+           },
+           {
+            "not": {
+             "properties": {
+              "Privileged": {
+               "enum": [
+                true
+               ]
+              }
+             },
+             "required": [
+              "Privileged"
+             ]
+            }
+           },
+           {
+            "properties": {
+             "LinuxParameters": {
+              "not": {
+               "anyOf": [
+                {
+                 "required": [
+                  "Devices"
+                 ]
+                },
+                {
+                 "required": [
+                  "MaxSwap"
+                 ]
+                },
+                {
+                 "required": [
+                  "SharedMemorySize"
+                 ]
+                },
+                {
+                 "required": [
+                  "Swappiness"
+                 ]
+                }
+               ]
+              }
+             }
+            }
+           },
+           {
+            "properties": {
+             "LinuxParameters": {
+              "properties": {
+               "Capabilities": {
+                "properties": {
+                 "Add": {
+                  "items": {
+                   "enum": [
+                    "SYS_PTRACE"
+                   ],
+                   "type": "string"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           },
+           {
+            "not": {
+             "properties": {
+              "ResourceRequirements": {
+               "contains": {
+                "properties": {
+                 "Type": {
+                  "enum": [
+                   "GPU"
+                  ],
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "Type",
+                 "Value"
+                ]
+               }
+              }
+             },
+             "required": [
+              "ResourceRequirements"
+             ]
+            }
+           },
+           {
+            "not": {
+             "properties": {
+              "ResourceRequirements": {
+               "contains": {
+                "properties": {
+                 "Type": {
+                  "enum": [
+                   "GPU"
+                  ],
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "Type",
+                 "SharingStrategy"
+                ]
+               }
+              }
+             },
+             "required": [
+              "ResourceRequirements"
+             ]
+            }
+           },
+           {
+            "if": {
+             "properties": {
+              "LogConfiguration": {
+               "properties": {
+                "LogDriver": {
+                 "enum": [
+                  "awslogs"
+                 ],
+                 "type": "string"
+                }
+               },
+               "required": [
+                "LogDriver"
+               ]
+              }
+             },
+             "required": [
+              "LogConfiguration"
+             ]
+            },
+            "then": {
+             "properties": {
+              "LogConfiguration": {
+               "properties": {
+                "Options": {
+                 "required": [
+                  "awslogs-stream-prefix"
+                 ]
+                }
+               },
+               "required": [
+                "Options"
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      },
+      {
+       "properties": {
+        "Volumes": {
+         "items": {
+          "allOf": [
+           {
+            "not": {
+             "anyOf": [
+              {
+               "required": [
+                "DockerVolumeConfiguration"
+               ]
+              }
+             ]
+            }
+           },
+           {
+            "properties": {
+             "Host": {
+              "not": {
+               "anyOf": [
+                {
+                 "required": [
+                  "SourcePath"
+                 ]
+                }
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      },
+      {
+       "not": {
+        "anyOf": [
+         {
+          "required": [
+           "IpcMode"
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "not": {
+        "properties": {
+         "PidMode": {
+          "enum": [
+           "host"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "PidMode"
+        ]
+       }
+      },
+      {
+       "not": {
+        "properties": {
+         "InferenceAccelerators": {
+          "minItems": 1
+         }
+        },
+        "required": [
+         "InferenceAccelerators"
+        ]
+       }
+      },
+      {
+       "if": {
+        "properties": {
+         "ContainerDefinitions": {
+          "contains": {
+           "properties": {
+            "LogConfiguration": {
+             "properties": {
+              "LogDriver": {
+               "enum": [
+                "awslogs"
+               ],
+               "type": "string"
+              }
+             },
+             "required": [
+              "LogDriver"
+             ]
+            }
+           },
+           "required": [
+            "LogConfiguration"
+           ]
+          }
+         }
+        },
+        "required": [
+         "ContainerDefinitions"
+        ]
+       },
+       "then": {
+        "required": [
+         "ExecutionRoleArn"
+        ]
+       }
+      },
+      {
+       "not": {
+        "allOf": [
+         {
+          "properties": {
+           "RuntimePlatform": {
+            "properties": {
+             "OperatingSystemFamily": {
+              "pattern": "^WINDOWS_",
+              "type": "string"
+             }
+            },
+            "required": [
+             "OperatingSystemFamily"
+            ]
+           }
+          },
+          "required": [
+           "RuntimePlatform"
+          ]
+         },
+         {
+          "properties": {
+           "Cpu": {
+            "anyOf": [
+             {
+              "enum": [
+               "256",
+               "512",
+               256,
+               512
+              ]
+             },
+             {
+              "pattern": "^\\s*0?\\.(25|5)\\s*[vV][cC][pP][uU]\\s*$"
+             }
+            ]
+           }
+          },
+          "required": [
+           "Cpu"
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "RequiresCompatibilities": {
+         "contains": {
+          "enum": [
+           "EC2"
+          ],
+          "type": "string"
+         },
+         "not": {
+          "contains": {
+           "enum": [
+            "FARGATE"
+           ],
+           "type": "string"
+          }
+         }
+        }
+       },
+       "required": [
+        "RequiresCompatibilities"
+       ]
+      },
+      {
+       "required": [
+        "EphemeralStorage"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "NetworkMode": {
+       "enum": [
+        "awsvpc"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "NetworkMode"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ContainerDefinitions": {
+       "items": {
+        "allOf": [
+         {
+          "not": {
+           "anyOf": [
+            {
+             "required": [
+              "ExtraHosts"
+             ]
+            },
+            {
+             "required": [
+              "Hostname"
+             ]
+            },
+            {
+             "required": [
+              "Links"
+             ]
+            }
+           ]
+          }
+         },
+         {
+          "not": {
+           "properties": {
+            "DnsServers": {
+             "minItems": 1
+            }
+           },
+           "required": [
+            "DnsServers"
+           ]
+          }
+         },
+         {
+          "not": {
+           "properties": {
+            "DisableNetworking": {
+             "enum": [
+              true
+             ]
+            }
+           },
+           "required": [
+            "DisableNetworking"
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "NetworkMode": {
+       "enum": [
+        "none"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "NetworkMode"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ContainerDefinitions": {
+       "items": {
+        "not": {
+         "properties": {
+          "PortMappings": {
+           "minItems": 1
+          }
+         },
+         "required": [
+          "PortMappings"
+         ]
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "required": [
+      "ProxyConfiguration"
+     ]
+    },
+    "then": {
+     "properties": {
+      "NetworkMode": {
+       "enum": [
+        "awsvpc"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "NetworkMode"
+     ]
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "Memory"
+        ]
+       }
+      ]
+     }
+    },
+    "then": {
+     "properties": {
+      "ContainerDefinitions": {
+       "items": {
+        "anyOf": [
+         {
+          "required": [
+           "Memory"
+          ]
+         },
+         {
+          "required": [
+           "MemoryReservation"
+          ]
+         }
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ContainerDefinitions": {
+       "contains": {
+        "properties": {
+         "LogConfiguration": {
+          "properties": {
+           "LogDriver": {
+            "enum": [
+             "awsfirelens"
+            ],
+            "type": "string"
+           }
+          },
+          "required": [
+           "LogDriver"
+          ]
+         }
+        },
+        "required": [
+         "LogConfiguration"
+        ]
+       }
+      }
+     },
+     "required": [
+      "ContainerDefinitions"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ContainerDefinitions": {
+       "contains": {
+        "required": [
+         "FirelensConfiguration"
+        ]
+       }
+      }
+     },
+     "required": [
+      "ContainerDefinitions"
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "ContainerDefinitions": {
+         "contains": {
+          "properties": {
+           "ResourceRequirements": {
+            "contains": {
+             "properties": {
+              "Type": {
+               "enum": [
+                "GPU"
+               ],
+               "type": "string"
+              }
+             },
+             "required": [
+              "Type",
+              "Value"
+             ]
+            }
+           }
+          },
+          "required": [
+           "ResourceRequirements"
+          ]
+         }
+        }
+       },
+       "required": [
+        "ContainerDefinitions"
+       ]
+      },
+      {
+       "properties": {
+        "ContainerDefinitions": {
+         "contains": {
+          "properties": {
+           "ResourceRequirements": {
+            "contains": {
+             "properties": {
+              "Type": {
+               "enum": [
+                "GPU"
+               ],
+               "type": "string"
+              }
+             },
+             "required": [
+              "Type",
+              "SharingStrategy"
+             ]
+            }
+           }
+          },
+          "required": [
+           "ResourceRequirements"
+          ]
+         }
+        }
+       },
+       "required": [
+        "ContainerDefinitions"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TrustedExecutionConfiguration": {
+       "properties": {
+        "IsolationMode": {
+         "enum": [
+          "ISOLATED_SANDBOX"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "IsolationMode"
+       ]
+      }
+     },
+     "required": [
+      "TrustedExecutionConfiguration"
+     ]
+    },
+    "then": {
+     "properties": {
+      "RequiresCompatibilities": {
+       "items": {
+        "enum": [
+         "MANAGED_INSTANCES"
+        ],
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  ]
  }
 ]
