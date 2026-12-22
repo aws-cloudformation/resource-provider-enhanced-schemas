@@ -1,0 +1,646 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/ServiceName/pattern",
+  "value": "^[a-zA-Z0-9\\-_]{1,255}$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/PlacementStrategies/maxItems",
+  "value": 5
+ },
+ {
+  "op": "add",
+  "path": "/properties/ServiceRegistries/maxItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/properties/CapacityProviderStrategy/not",
+  "value": {
+   "items": {
+    "properties": {
+     "Weight": {
+      "maximum": 0
+     }
+    },
+    "required": [
+     "Weight"
+    ]
+   },
+   "minItems": 1
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DeploymentConfiguration/properties/MinimumHealthyPercent/maximum",
+  "value": 100
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DeploymentConfiguration/properties/MaximumPercent/minimum",
+  "value": 100
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DeploymentConfiguration/allOf",
+  "value": [
+   {
+    "not": {
+     "properties": {
+      "MaximumPercent": {
+       "enum": [
+        100
+       ]
+      },
+      "MinimumHealthyPercent": {
+       "enum": [
+        100
+       ]
+      }
+     },
+     "required": [
+      "MinimumHealthyPercent",
+      "MaximumPercent"
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "Strategy": {
+         "enum": [
+          "BLUE_GREEN"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Strategy"
+       ]
+      },
+      {
+       "properties": {
+        "EarlySuccessCriteria": {
+         "properties": {
+          "Enable": {
+           "enum": [
+            true
+           ]
+          }
+         },
+         "required": [
+          "Enable"
+         ]
+        }
+       },
+       "required": [
+        "EarlySuccessCriteria"
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LoadBalancer/allOf",
+  "value": [
+   {
+    "not": {
+     "required": [
+      "LoadBalancerName",
+      "TargetGroupArn"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PlacementStrategy/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "binpack"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Field": {
+       "enumCaseInsensitive": [
+        "cpu",
+        "memory"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "not": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "random"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Type",
+      "Field"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PlacementConstraint/allOf",
+  "value": [
+   {
+    "not": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "distinctInstance"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Type",
+      "Expression"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServiceConnectService/properties/ClientAliases/maxItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServiceConnectClientAlias/properties/DnsName/pattern",
+  "value": "^(?!-)[A-Za-z0-9_.-]{1,127}$"
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "SchedulingStrategy": {
+         "enum": [
+          "DAEMON"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "SchedulingStrategy"
+       ]
+      },
+      {
+       "required": [
+        "DesiredCount"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "SchedulingStrategy": {
+         "enum": [
+          "DAEMON"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "SchedulingStrategy"
+       ]
+      },
+      {
+       "properties": {
+        "PlacementStrategies": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "PlacementStrategies"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "SchedulingStrategy": {
+         "enum": [
+          "DAEMON"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "SchedulingStrategy"
+       ]
+      },
+      {
+       "properties": {
+        "AvailabilityZoneRebalancing": {
+         "enum": [
+          "ENABLED"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "AvailabilityZoneRebalancing"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "SchedulingStrategy": {
+       "enum": [
+        "DAEMON"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "SchedulingStrategy"
+     ]
+    },
+    "then": {
+     "properties": {
+      "DeploymentConfiguration": {
+       "properties": {
+        "MaximumPercent": {
+         "maximum": 100
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "LaunchType": {
+         "enum": [
+          "FARGATE"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "LaunchType"
+       ]
+      },
+      {
+       "properties": {
+        "PlacementConstraints": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "PlacementConstraints"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "LaunchType": {
+         "enum": [
+          "FARGATE"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "LaunchType"
+       ]
+      },
+      {
+       "properties": {
+        "PlacementStrategies": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "PlacementStrategies"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "LaunchType": {
+         "enum": [
+          "FARGATE"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "LaunchType"
+       ]
+      },
+      {
+       "properties": {
+        "LoadBalancers": {
+         "contains": {
+          "required": [
+           "LoadBalancerName"
+          ]
+         }
+        }
+       },
+       "required": [
+        "LoadBalancers"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "required": [
+        "LaunchType"
+       ]
+      },
+      {
+       "properties": {
+        "CapacityProviderStrategy": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "CapacityProviderStrategy"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "LaunchType": {
+         "enum": [
+          "EC2"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "LaunchType"
+       ]
+      },
+      {
+       "required": [
+        "PlatformVersion"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "DeploymentController": {
+       "properties": {
+        "Type": {
+         "enum": [
+          "CODE_DEPLOY"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "Type"
+       ]
+      }
+     },
+     "required": [
+      "DeploymentController"
+     ]
+    },
+    "then": {
+     "properties": {
+      "LoadBalancers": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "LoadBalancers"
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "DeploymentController": {
+         "properties": {
+          "Type": {
+           "enum": [
+            "EXTERNAL"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Type"
+         ]
+        }
+       },
+       "required": [
+        "DeploymentController"
+       ]
+      },
+      {
+       "properties": {
+        "LoadBalancers": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "LoadBalancers"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "DeploymentController": {
+         "properties": {
+          "Type": {
+           "enum": [
+            "EXTERNAL"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Type"
+         ]
+        }
+       },
+       "required": [
+        "DeploymentController"
+       ]
+      },
+      {
+       "required": [
+        "TaskDefinition"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "DeploymentController": {
+         "properties": {
+          "Type": {
+           "enum": [
+            "CODE_DEPLOY",
+            "EXTERNAL"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Type"
+         ]
+        }
+       },
+       "required": [
+        "DeploymentController"
+       ]
+      },
+      {
+       "properties": {
+        "DeploymentConfiguration": {
+         "properties": {
+          "DeploymentCircuitBreaker": {
+           "properties": {
+            "Enable": {
+             "enum": [
+              true
+             ]
+            }
+           },
+           "required": [
+            "Enable"
+           ]
+          }
+         },
+         "required": [
+          "DeploymentCircuitBreaker"
+         ]
+        }
+       },
+       "required": [
+        "DeploymentConfiguration"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "if": {
+     "required": [
+      "Role"
+     ]
+    },
+    "then": {
+     "properties": {
+      "LoadBalancers": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "LoadBalancers"
+     ]
+    }
+   },
+   {
+    "not": {
+     "allOf": [
+      {
+       "properties": {
+        "NetworkConfiguration": {
+         "required": [
+          "AwsvpcConfiguration"
+         ]
+        }
+       },
+       "required": [
+        "NetworkConfiguration"
+       ]
+      },
+      {
+       "required": [
+        "Role"
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+]
