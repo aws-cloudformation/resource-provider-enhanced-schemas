@@ -35,5 +35,125 @@
     "AssociatePublicIpAddress"
    ]
   }
+ },
+ {
+  "op": "add",
+  "path": "/properties/CpuOptions/properties/ThreadsPerCore/enum",
+  "value": [
+   1,
+   2
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/CpuOptions/properties/CoreCount/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/NetworkInterface/if",
+  "value": {
+   "properties": {
+    "AssociatePublicIpAddress": {
+     "enum": [
+      true
+     ]
+    }
+   },
+   "required": [
+    "AssociatePublicIpAddress"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/NetworkInterface/then",
+  "value": {
+   "properties": {
+    "DeviceIndex": {
+     "enum": [
+      "0",
+      0
+     ]
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "not": {
+     "properties": {
+      "EnclaveOptions": {
+       "properties": {
+        "Enabled": {
+         "enum": [
+          true
+         ]
+        }
+       },
+       "required": [
+        "Enabled"
+       ]
+      },
+      "HibernationOptions": {
+       "properties": {
+        "Configured": {
+         "enum": [
+          true
+         ]
+        }
+       },
+       "required": [
+        "Configured"
+       ]
+      }
+     },
+     "required": [
+      "EnclaveOptions",
+      "HibernationOptions"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "HostResourceGroupArn": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "HostResourceGroupArn"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Tenancy": {
+       "enum": [
+        "host"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "not": {
+     "properties": {
+      "Ipv6AddressCount": {
+       "minimum": 1
+      },
+      "Ipv6Addresses": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "Ipv6AddressCount",
+      "Ipv6Addresses"
+     ]
+    }
+   }
+  ]
  }
 ]
