@@ -2620,6 +2620,154 @@ class TestS3BucketMetadataRecordExpiration:
         assert list(expiration_validator.iter_errors(expiration)) != []
 
 
+_LAMBDA_ROLE = "arn:aws:iam::123456789012:role/r"
+_LAMBDA_IMAGE = "123456789012.dkr.ecr.us-east-1.amazonaws.com/repo:latest"
+_LAMBDA_S3 = {"S3Bucket": "my-bucket", "S3Key": "code.zip"}
+_LAMBDA_EFS = [
+    {
+        "Arn": "arn:aws:elasticfilesystem:us-east-1:123456789012:access-point/fsap-0123456789abcdef0",
+        "LocalMountPath": "/mnt/efs",
+    }
+]
+_LAMBDA_CSC = "arn:aws:lambda:us-east-1:123456789012:code-signing-config:csc-0123456789abcdef0"
+
+
+def _lambda_zip(**props):
+    function = {
+        "Role": _LAMBDA_ROLE,
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Code": {"ZipFile": "def handler(e, c):\n    return 0\n"},
+    }
+    function.update(props)
+    return {k: v for k, v in function.items() if v is not None}
+
+
+def _lambda_image(**props):
+    return {
+        "Role": _LAMBDA_ROLE,
+        "PackageType": "Image",
+        "Code": {"ImageUri": _LAMBDA_IMAGE},
+        **props,
+    }
+
+
+class TestLambdaFunctionPackageTypeAndCode:
+    """Code source pairing, PackageType-dependent properties, tenant isolation with SnapStart,
+    file systems without a VPC, and accelerators without a capacity provider on
+    AWS::Lambda::Function."""
+
+    BASE = {
+        "type": "object",
+        "properties": {
+            "Role": {"type": "string"},
+            "Runtime": {"type": "string"},
+            "Handler": {"type": "string"},
+            "PackageType": {"type": "string", "enum": ["Image", "Zip"]},
+            "Code": {"$ref": "#/definitions/Code"},
+            "CodeSigningConfigArn": {"type": "string"},
+            "ImageConfig": {"type": "object"},
+            "TenancyConfig": {"type": "object"},
+            "SnapStart": {"type": "object"},
+            "FileSystemConfigs": {"type": "array"},
+            "VpcConfig": {"type": "object"},
+            "AcceleratorConfig": {"type": "object"},
+            "CapacityProviderConfig": {"type": "object"},
+        },
+        "required": ["Code", "Role"],
+        "definitions": {
+            "Code": {
+                "type": "object",
+                "properties": {
+                    "ImageUri": {"type": "string"},
+                    "S3Bucket": {"type": "string"},
+                    "S3Key": {"type": "string"},
+                    "S3ObjectStorageMode": {"type": "string"},
+                    "S3ObjectVersion": {"type": "string"},
+                    "ZipFile": {"type": "string"},
+                },
+            },
+        },
+    }
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        patched = apply_patches(
+            json.loads(json.dumps(self.BASE)), _load_manual("aws_lambda_function")
+        )
+        return DependentRequiredValidator(translate_custom_keywords(patched))
+
+    @pytest.mark.parametrize(
+        "function",
+        [
+            _lambda_zip(),
+            _lambda_zip(Code=_LAMBDA_S3),
+            _lambda_zip(Code={**_LAMBDA_S3, "S3ObjectVersion": "v1"}),
+            _lambda_zip(PackageType="Zip", Code=_LAMBDA_S3),
+            _lambda_zip(Code=_LAMBDA_S3, CodeSigningConfigArn=_LAMBDA_CSC),
+            _lambda_zip(Code={**_LAMBDA_S3, "S3ObjectStorageMode": "REFERENCE"}),
+            _lambda_image(),
+            _lambda_image(ImageConfig={"Command": ["app.handler"]}),
+            _lambda_zip(
+                FileSystemConfigs=_LAMBDA_EFS,
+                VpcConfig={"SubnetIds": ["subnet-1"], "SecurityGroupIds": ["sg-1"]},
+            ),
+            _lambda_zip(FileSystemConfigs=[]),
+            _lambda_zip(
+                Code=_LAMBDA_S3,
+                TenancyConfig={"TenantIsolationMode": "PER_TENANT"},
+                SnapStart={"ApplyOn": "None"},
+            ),
+            _lambda_zip(Code=_LAMBDA_S3, SnapStart={"ApplyOn": "PublishedVersions"}),
+            _lambda_zip(
+                AcceleratorConfig={"AcceleratorMemorySize": 24},
+                CapacityProviderConfig={"LambdaManagedInstancesCapacityProviderConfig": {}},
+            ),
+        ],
+    )
+    def test_accepts(self, validator, function):
+        assert list(validator.iter_errors(function)) == []
+
+    @pytest.mark.parametrize(
+        "function",
+        [
+            # S3 Bucket and Key are required for uploading with S3 parameters.
+            _lambda_zip(Code={"S3Bucket": "my-bucket"}),
+            _lambda_zip(Code={"S3Key": "code.zip"}),
+            # Please do not provide other FunctionCode parameters when providing a ZipFile.
+            _lambda_zip(Code={"ZipFile": "x", **_LAMBDA_S3}),
+            # ImageUri is required.
+            _lambda_image(Code=_LAMBDA_S3),
+            # Code signing is not supported for functions created with container images.
+            _lambda_image(CodeSigningConfigArn=_LAMBDA_CSC),
+            # Do not include S3ObjectStorageMode when the function PackageType is Image.
+            _lambda_image(Code={"ImageUri": _LAMBDA_IMAGE, "S3ObjectStorageMode": "REFERENCE"}),
+            # Runtime and Handler are mandatory parameters for functions created with
+            # deployment packages.
+            _lambda_zip(Handler=None),
+            _lambda_zip(PackageType="Zip", Handler=None),
+            # The ImageConfig parameter is not supported for functions created with
+            # deployment packages.
+            _lambda_zip(ImageConfig={"Command": ["app.handler"]}),
+            # Please provide a source for function code.
+            _lambda_zip(Code={"ImageUri": _LAMBDA_IMAGE}),
+            # SnapStart is not supported for functions enabled with tenancy configuration.
+            _lambda_zip(
+                Code=_LAMBDA_S3,
+                TenancyConfig={"TenantIsolationMode": "PER_TENANT"},
+                SnapStart={"ApplyOn": "PublishedVersions"},
+            ),
+            # Function must be configured to execute in a VPC to reference access point ...
+            _lambda_zip(FileSystemConfigs=_LAMBDA_EFS),
+            # AcceleratorConfig can't be specified unless creating a Lambda Managed Instance
+            # function.
+            _lambda_zip(AcceleratorConfig={"AcceleratorMemorySize": 24}),
+        ],
+    )
+    def test_rejects(self, validator, function):
+        assert list(validator.iter_errors(function)) != []
+
+
 class TestRdsDbClusterMasterUsernameDependency:
     # MasterUserPassword needs MasterUsername on a new cluster. A cluster restored from a
     # snapshot or a source cluster inherits the user name, so the pair is not required there.

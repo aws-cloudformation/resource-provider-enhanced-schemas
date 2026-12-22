@@ -155,5 +155,152 @@
   "op": "add",
   "path": "/properties/Timeout/minimum",
   "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Code/dependentRequired",
+  "value": {
+   "S3Bucket": [
+    "S3Key"
+   ],
+   "S3Key": [
+    "S3Bucket"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Code/dependentExcluded",
+  "value": {
+   "ZipFile": [
+    "S3Bucket",
+    "S3Key"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/dependentRequired",
+  "value": {
+   "AcceleratorConfig": [
+    "CapacityProviderConfig"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "PackageType": {
+       "type": "string",
+       "const": "Image"
+      }
+     },
+     "required": [
+      "PackageType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Code": {
+       "type": "object",
+       "required": [
+        "ImageUri"
+       ],
+       "not": {
+        "required": [
+         "S3ObjectStorageMode"
+        ]
+       }
+      }
+     },
+     "not": {
+      "required": [
+       "CodeSigningConfigArn"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PackageType": {
+       "type": "string",
+       "const": "Zip"
+      }
+     }
+    },
+    "then": {
+     "properties": {
+      "Code": {
+       "type": "object",
+       "anyOf": [
+        {
+         "required": [
+          "ZipFile"
+         ]
+        },
+        {
+         "required": [
+          "S3Bucket"
+         ]
+        }
+       ]
+      }
+     },
+     "required": [
+      "Handler"
+     ],
+     "not": {
+      "required": [
+       "ImageConfig"
+      ]
+     }
+    }
+   },
+   {
+    "not": {
+     "required": [
+      "TenancyConfig",
+      "SnapStart"
+     ],
+     "properties": {
+      "SnapStart": {
+       "type": "object",
+       "properties": {
+        "ApplyOn": {
+         "type": "string",
+         "const": "PublishedVersions"
+        }
+       },
+       "required": [
+        "ApplyOn"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "not": {
+     "required": [
+      "FileSystemConfigs"
+     ],
+     "properties": {
+      "FileSystemConfigs": {
+       "type": "array",
+       "minItems": 1
+      }
+     },
+     "not": {
+      "required": [
+       "VpcConfig"
+      ]
+     }
+    }
+   }
+  ]
  }
 ]
