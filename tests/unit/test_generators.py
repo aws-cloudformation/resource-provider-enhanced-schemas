@@ -434,6 +434,61 @@ class TestFormatGenerator:
             },
         )
         assert sm["/properties/SecurityGroupIdForDomainBoundary/format"] == "AWS::EC2::SecurityGroup.Id"
+        workspaces = self._run_one(
+            tmp_path,
+            {
+                "typeName": "AWS::WorkSpaces::Directory",
+                "properties": {"WorkspaceSecurityGroupId": {"type": "string"}},
+            },
+        )
+        assert workspaces["/properties/WorkspaceSecurityGroupId/format"] == "AWS::EC2::SecurityGroup.Id"
+        resolver = self._run_one(
+            tmp_path,
+            {
+                "typeName": "AWS::Route53Resolver::ResolverEndpoint",
+                "properties": {"HostVPCId": {"type": "string"}},
+            },
+        )
+        assert resolver["/properties/HostVPCId/format"] == "AWS::EC2::VPC.Id"
+
+    def test_nested_attribute_formats_added(self, tmp_path):
+        """Read-only attributes inside a definition get a format too."""
+        elb = self._run_one(
+            tmp_path,
+            {
+                "typeName": "AWS::ElasticLoadBalancing::LoadBalancer",
+                "properties": {"SourceSecurityGroup": {"$ref": "#/definitions/SourceSecurityGroup"}},
+                "definitions": {
+                    "SourceSecurityGroup": {
+                        "type": "object",
+                        "properties": {
+                            "GroupName": {"type": "string"},
+                            "OwnerAlias": {"type": "string"},
+                        },
+                    }
+                },
+            },
+        )
+        group = "/definitions/SourceSecurityGroup/properties"
+        assert elb[f"{group}/GroupName/format"] == "AWS::EC2::SecurityGroup.Name"
+        assert f"{group}/OwnerAlias/format" not in elb
+        portal = self._run_one(
+            tmp_path,
+            {
+                "typeName": "AWS::APIPortal::Portal",
+                "properties": {"EndpointConfiguration": {"$ref": "#/definitions/EndpointConfiguration"}},
+                "definitions": {
+                    "EndpointConfiguration": {
+                        "type": "object",
+                        "properties": {"PortalDomainHostedZoneId": {"type": "string"}},
+                    }
+                },
+            },
+        )
+        assert (
+            portal["/definitions/EndpointConfiguration/properties/PortalDomainHostedZoneId/format"]
+            == "AWS::Route53::AliasTarget.HostedZoneId"
+        )
 
     def test_sns_topic_kms_master_key_id_allows_empty(self, tmp_path):
         """SNS Topic KmsMasterKeyId accepts "" alongside the KMS formats (#102)."""
