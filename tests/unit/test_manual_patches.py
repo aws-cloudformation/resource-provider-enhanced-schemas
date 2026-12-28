@@ -2964,3 +2964,37 @@ class TestLambdaWebFunctionEndpointRevisionWeights:
         # The revisionWeights must contain unique revisionIds
         weights = [{"RevisionId": "r1", "Weight": 50}, {"RevisionId": "r1", "Weight": 50}]
         assert list(validator.iter_errors({"RevisionWeights": weights})) != []
+
+
+class TestCodeArtifactPermissionsPolicyDocumentMaxLength:
+    # The registry schemas cap PermissionsPolicyDocument at 5120 characters. CodeArtifact
+    # accepts a 7168-character policy on a domain and on a repository and rejects 7169.
+    # The provider patches set 7168 while the registry value is 5120 (#176).
+    PROVIDERS_DIR = EXTENSIONS_DIR.parent / "providers"
+    RESOURCE_DIRS = ["aws_codeartifact_domain", "aws_codeartifact_repository"]
+
+    def _patched(self, resource_dir, max_length):
+        schema = {
+            "properties": {
+                "PermissionsPolicyDocument": {
+                    "type": "object",
+                    "minLength": 2,
+                    "maxLength": max_length,
+                }
+            }
+        }
+        for patch_file in sorted((self.PROVIDERS_DIR / resource_dir).glob("*.json")):
+            schema = apply_patches(schema, json.loads(patch_file.read_text()))
+        return schema["properties"]["PermissionsPolicyDocument"]
+
+    @pytest.mark.parametrize("resource_dir", RESOURCE_DIRS)
+    def test_max_length_is_the_service_limit(self, resource_dir):
+        assert self._patched(resource_dir, 5120) == {
+            "type": "object",
+            "minLength": 2,
+            "maxLength": 7168,
+        }
+
+    @pytest.mark.parametrize("resource_dir", RESOURCE_DIRS)
+    def test_another_registry_limit_is_kept(self, resource_dir):
+        assert self._patched(resource_dir, 8192)["maxLength"] == 8192
