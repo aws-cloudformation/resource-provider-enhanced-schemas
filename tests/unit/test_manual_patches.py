@@ -217,6 +217,66 @@ class TestSqsQueueTags:
         assert list(tag_validator.iter_errors(tag)) != []
 
 
+class TestCodeBuildFleetTags:
+    # CloudFormation enforces the registry patterns (unanchored Value, last character in
+    # letters, digits and + , - . / : ; < = _). CodeBuild then allows only letters, digits,
+    # spaces and _ . : / = + - @. The patches keep both: no ',' ';' '<' and nothing outside
+    # the CodeBuild set anywhere, and the last Value character still in the registry set (#182).
+    BASE = {
+        "definitions": {
+            "Tag": {
+                "type": "object",
+                "properties": {
+                    "Key": {"type": "string", "pattern": "^(?!aws:)[a-zA-Z+-=._:/]+$"},
+                    "Value": {"type": "string", "pattern": "[a-zA-Z+-=._:/]+$"},
+                },
+                "required": ["Value", "Key"],
+            }
+        }
+    }
+
+    @pytest.fixture(scope="class")
+    def tag_validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_codebuild_fleet"))
+        return RegexValidator(schema["definitions"]["Tag"])
+
+    @pytest.mark.parametrize(
+        "tag",
+        [
+            {"Key": "owner", "Value": "has space"},
+            {"Key": "team:owner", "Value": "_.:/=+-@ x"},
+            {"Key": "a-b_c.d/e=f+g:1", "Value": "a@b"},
+            {"Key": "lead", "Value": " lead"},
+            {"Key": "unicode", "Value": "日本a"},
+            {"Key": "accent", "Value": "éa"},
+            {"Key": "digits", "Value": "123"},
+        ],
+    )
+    def test_accepts_valid_tags(self, tag_validator, tag):
+        assert list(tag_validator.iter_errors(tag)) == []
+
+    @pytest.mark.parametrize(
+        "tag",
+        [
+            {"Key": "owner", "Value": "a,b"},
+            {"Key": "owner", "Value": "a;b"},
+            {"Key": "owner", "Value": "a<b"},
+            {"Key": "owner", "Value": "a~b"},
+            {"Key": "owner", "Value": "trailing-bang!"},
+            {"Key": "owner", "Value": "has space "},
+            {"Key": "owner", "Value": "a@"},
+            {"Key": "owner", "Value": "café"},
+            {"Key": "owner", "Value": ""},
+            {"Key": "a,b", "Value": "v"},
+            {"Key": "a;b", "Value": "v"},
+            {"Key": "a<b", "Value": "v"},
+            {"Key": "team name", "Value": "v"},
+            {"Key": "aws:owner", "Value": "v"},
+        ],
+    )
+    def test_rejects_invalid_tags(self, tag_validator, tag):
+        assert list(tag_validator.iter_errors(tag)) != []
+
 
 class TestLambdaPermissionTokenUrlAuthAndPrincipal:
     """Event source token exclusions, the function URL auth type action, $LATEST and principal
