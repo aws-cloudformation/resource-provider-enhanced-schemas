@@ -382,6 +382,21 @@ _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
     "AWS::SageMaker::Domain": [
         _fmt("/properties/SecurityGroupIdForDomainBoundary/format", _SG_ID),
     ],
+    "AWS::ElasticLoadBalancing::LoadBalancer": [
+        _fmt("/definitions/SourceSecurityGroup/properties/GroupName/format", _SG_NAME),
+    ],
+    "AWS::WorkSpaces::Directory": [
+        _fmt("/properties/WorkspaceSecurityGroupId/format", _SG_ID),
+    ],
+    "AWS::Route53Resolver::ResolverEndpoint": [
+        _fmt("/properties/HostVPCId/format", "AWS::EC2::VPC.Id"),
+    ],
+    "AWS::APIPortal::Portal": [
+        _fmt(
+            "/definitions/EndpointConfiguration/properties/PortalDomainHostedZoneId/format",
+            "AWS::Route53::AliasTarget.HostedZoneId",
+        ),
+    ],
     # KmsMasterKeyId handled per property; type skipped in the generic KMS block (#102)
     "AWS::SNS::Topic": [
         # CloudFormation treats "" as unset: allow empty alongside the KMS formats
