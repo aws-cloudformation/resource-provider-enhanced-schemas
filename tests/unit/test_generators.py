@@ -766,6 +766,23 @@ class TestFormatGenerator:
         other = run("AWS::CloudTrail::EventDataStore")
         assert other["/properties/CloudWatchLogsRoleArn/format"] == "AWS::IAM::Role.Arn"
 
+    def test_vpc_peering_connection_peer_role_arn_has_no_format(self, tmp_path):
+        """A same-account peering deploys with any PeerRoleArn, "" included (#179)."""
+
+        def run(type_name, prop):
+            sub = tmp_path / type_name.replace("::", "_")
+            sub.mkdir()
+            return self._run_one(
+                sub,
+                {"typeName": type_name, "properties": {prop: {"type": "string"}}},
+            )
+
+        peering = run("AWS::EC2::VPCPeeringConnection", "PeerRoleArn")
+        assert not any("PeerRoleArn" in path for path in peering)
+        # the same property name on any other type keeps the suffix-match format
+        other = run("AWS::EC2::TransitGatewayPeeringAttachment", "PeerRoleArn")
+        assert other["/properties/PeerRoleArn/format"] == "AWS::IAM::Role.Arn"
+
     def test_iam_role_name_has_name_format(self, tmp_path):
         """Ref to an AWS::IAM::Role returns RoleName, so it carries Role.Name (#101)."""
         role = self._run_one(
