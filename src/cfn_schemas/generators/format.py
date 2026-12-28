@@ -130,8 +130,9 @@ _ARN_MAPPINGS: list[tuple[list[str], str, set[str]]] = [
 ]
 
 _ROLE_ARN_SUFFIXES = ("RoleArn", "RoleARN")
-# Accept a role name too; set per property in _MANUAL_PATCHES (#101)
-_ROLE_ARN_SUFFIX_EXCLUSIONS = {"AWS::ECS::TaskDefinition"}
+# Set per property in _MANUAL_PATCHES: ECS accepts a role name too (#101);
+# CloudTrail documents "" to turn off CloudWatch Logs delivery (#178)
+_ROLE_ARN_SUFFIX_EXCLUSIONS = {"AWS::ECS::TaskDefinition", "AWS::CloudTrail::Trail"}
 
 # Prefix exclusions for ARN mappings
 _ARN_PREFIX_EXCLUSIONS: dict[str, list[str]] = {
@@ -455,6 +456,14 @@ _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
                 {"format": "AWS::IAM::Role.Arn"},
                 {"format": "AWS::IAM::Role.Name"},
             ],
+        ),
+    ],
+    # CloudWatchLogsRoleArn handled per property; type excluded from the suffix match (#178)
+    "AWS::CloudTrail::Trail": [
+        # documented "" turns off CloudWatch Logs delivery: allow empty alongside the format
+        _fmt(
+            "/properties/CloudWatchLogsRoleArn/anyOf",
+            [{"format": "AWS::IAM::Role.Arn"}, {"enum": [""]}],
         ),
     ],
     # ARN or role name; ECS stores the ARN of a named role (#101)
