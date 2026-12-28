@@ -676,6 +676,41 @@ class TestFormatGenerator:
             # the *RoleArn suffix match must not add an ARN-only format
             assert f"/properties/{prop}/format" not in ecs
 
+    def test_cloudtrail_trail_cloudwatch_logs_role_arn_allows_empty(self, tmp_path):
+        """CloudTrail Trail CloudWatchLogsRoleArn accepts the documented "" (#178)."""
+        from jsonschema import Draft7Validator, FormatChecker
+
+        checker = FormatChecker()
+        checker.checks("AWS::IAM::Role.Arn")(
+            lambda v: not isinstance(v, str)
+            or bool(re.match(r"^arn:aws[a-zA-Z-]*:iam::\d{12}:role/.+$", v))
+        )
+
+        def run(type_name):
+            sub = tmp_path / type_name.replace("::", "_")
+            sub.mkdir()
+            return self._run_one(
+                sub,
+                {
+                    "typeName": type_name,
+                    "properties": {"CloudWatchLogsRoleArn": {"type": "string"}},
+                },
+            )
+
+        patches = run("AWS::CloudTrail::Trail")
+        # the *RoleArn suffix match must not add an ARN-only format
+        assert "/properties/CloudWatchLogsRoleArn/format" not in patches
+        validator = Draft7Validator(
+            {"type": "string", "anyOf": patches["/properties/CloudWatchLogsRoleArn/anyOf"]},
+            format_checker=checker,
+        )
+        assert validator.is_valid("")
+        assert validator.is_valid("arn:aws:iam::123456789012:role/TrailLogRole")
+        assert not validator.is_valid("TrailLogRole")
+        # other types keep the plain format from the suffix match
+        other = run("AWS::CloudTrail::EventDataStore")
+        assert other["/properties/CloudWatchLogsRoleArn/format"] == "AWS::IAM::Role.Arn"
+
     def test_iam_role_name_has_name_format(self, tmp_path):
         """Ref to an AWS::IAM::Role returns RoleName, so it carries Role.Name (#101)."""
         role = self._run_one(
