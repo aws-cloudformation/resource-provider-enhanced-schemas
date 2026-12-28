@@ -131,8 +131,14 @@ _ARN_MAPPINGS: list[tuple[list[str], str, set[str]]] = [
 
 _ROLE_ARN_SUFFIXES = ("RoleArn", "RoleARN")
 # Set per property in _MANUAL_PATCHES: ECS accepts a role name too (#101);
-# CloudTrail documents "" to turn off CloudWatch Logs delivery (#178)
-_ROLE_ARN_SUFFIX_EXCLUSIONS = {"AWS::ECS::TaskDefinition", "AWS::CloudTrail::Trail"}
+# CloudTrail documents "" to turn off CloudWatch Logs delivery (#178).
+# A same-account VPC peering deploys with any PeerRoleArn value, "" included,
+# so the property gets no format (#179).
+_ROLE_ARN_SUFFIX_EXCLUSIONS = {
+    "AWS::ECS::TaskDefinition",
+    "AWS::CloudTrail::Trail",
+    "AWS::EC2::VPCPeeringConnection",
+}
 
 # Prefix exclusions for ARN mappings
 _ARN_PREFIX_EXCLUSIONS: dict[str, list[str]] = {
