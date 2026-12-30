@@ -1188,3 +1188,9 @@ class TestRegistryGapTypes:
         mappings = {"eu-west-2": {}}
         gen._include_registry_gap_types(mappings)
         assert mappings["eu-west-2"] == {"AWS::MediaLive::Input": "us"}
+
+    def test_listed_regions_are_known_regions(self):
+        from cfn_schemas.generators.schemas import _REGISTRY_GAP_TYPES, _SKIP_REGIONS, REGIONS
+
+        listed = {r for regions in _REGISTRY_GAP_TYPES.values() for r in regions}
+        assert listed <= set(REGIONS) - _SKIP_REGIONS - {"us-east-1"}
