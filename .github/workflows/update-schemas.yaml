@@ -46,6 +46,7 @@ jobs:
       - name: Package and publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KEEP_DATED_RELEASES: "10"
         run: |
           cd build/cfnlint
           zip -r ../../schemas-cfn-lint.zip resources/ providers/
@@ -136,3 +137,14 @@ jobs:
               verify_latest "$f" || exit 1
             done
           fi
+
+          # 5. Prune old dated releases. Runs only after step 3/4 passed. Best effort: never fails the job.
+          # Only tags shaped schemas-YYYYMMDD-HHMM are considered, so latest and other tags are never touched.
+          # shortcut: lists the newest 1000 releases, raise --limit if more dated releases ever accumulate.
+          prune_dated() {
+            gh release list --limit 1000 --json tagName --jq '.[].tagName' \
+              | grep -E '^schemas-[0-9]{8}-[0-9]{4}$' | sort -r | tail -n +$((KEEP_DATED_RELEASES + 1))
+          }
+          for tag in $(prune_dated || true); do
+            gh release delete "$tag" --yes --cleanup-tag || echo "::warning::could not delete release $tag"
+          done
