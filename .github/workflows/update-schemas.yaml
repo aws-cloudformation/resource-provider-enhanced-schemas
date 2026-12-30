@@ -70,6 +70,19 @@ jobs:
           Path("version.json").write_text(f"{content}\n", encoding="utf-8")
           PY
 
+          REPO="${GITHUB_REPOSITORY}"
+          ASSETS="schemas-cfn-lint.zip schemas-standard.zip patches.zip patches-standard.zip build/patch-audit-report.txt version.json"
+          STAMP_TAG="schemas-$(date -u +'%Y%m%d-%H%M')"
+
+          # 1. Upload every asset to a dated release first, so a good copy always exists.
+          git tag -f "$STAMP_TAG"
+          git push -f origin "$STAMP_TAG"
+          gh release create "$STAMP_TAG" \
+            --title "Schemas $STAMP_TAG" \
+            --notes "Archived copy of the schemas published to latest." \
+            --latest=false
+          gh release upload "$STAMP_TAG" $ASSETS
+
           if ! gh release view latest &>/dev/null; then
             git tag -f latest
             git push -f origin latest
@@ -82,9 +95,44 @@ jobs:
           gh release edit latest \
             --notes "Last updated: $(date -u +'%Y-%m-%d %H:%M UTC')"
 
-          gh release upload latest schemas-cfn-lint.zip --clobber
-          gh release upload latest schemas-standard.zip --clobber
-          gh release upload latest patches.zip --clobber
-          gh release upload latest patches-standard.zip --clobber
-          gh release upload latest build/patch-audit-report.txt --clobber
-          gh release upload latest version.json --clobber
+          # 2. --clobber deletes the old asset before uploading, so retry each upload with backoff.
+          upload_latest() {
+            for attempt in 1 2 3 4 5; do
+              gh release upload latest "$1" --clobber && return 0
+              echo "Upload of $1 to latest failed (attempt $attempt), retrying"
+              sleep $((attempt * 10))
+            done
+            return 1
+          }
+          for f in $ASSETS; do
+            upload_latest "$f" || true
+          done
+
+          # 3. Verify every public download URL returns 200.
+          verify_latest() {
+            for attempt in 1 2 3 4 5 6; do
+              code="$(curl -sSL -o /dev/null -w '%{http_code}' "https://github.com/${REPO}/releases/download/latest/$(basename "$1")")"
+              [ "$code" = "200" ] && return 0
+              sleep 10
+            done
+            echo "::error::latest/$(basename "$1") returned HTTP $code"
+            return 1
+          }
+          missing=""
+          for f in $ASSETS; do
+            verify_latest "$f" || missing="$missing $f"
+          done
+
+          # 4. On failure, re-upload the missing files from the dated release copy, then fail loudly if still broken.
+          if [ -n "$missing" ]; then
+            echo "Restoring from $STAMP_TAG:$missing"
+            mkdir -p restore
+            for f in $missing; do
+              n="$(basename "$f")"
+              gh release download "$STAMP_TAG" --pattern "$n" --dir restore --clobber
+              upload_latest "restore/$n" || true
+            done
+            for f in $missing; do
+              verify_latest "$f" || exit 1
+            done
+          fi
