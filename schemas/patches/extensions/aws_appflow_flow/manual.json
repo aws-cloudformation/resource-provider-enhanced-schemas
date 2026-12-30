@@ -2,6 +2,6 @@
  {
   "op": "add",
   "path": "/definitions/ScheduledTriggerProperties/properties/ScheduleExpression/pattern",
-  "value": "(?i)^[ \\t\\n\\r]*(rate\\([0-9]+[ \\t]?(minutes?|hours?|days?)\\)|cron\\(.+\\)|at\\(.+\\))"
+  "value": "(?i)^[ \\t\\n\\r]*(rate\\([0-9]+[ \\t]?(minutes?|hours?|days?)\\)|cron\\(.+\\)|at\\(.+\\))[ \\t\\n\\r]*$"
  }
 ]
