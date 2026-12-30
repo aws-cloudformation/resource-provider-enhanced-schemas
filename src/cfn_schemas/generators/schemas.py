@@ -44,6 +44,39 @@ _ISO_REGIONS = [
 
 _SKIP_REGIONS = {"me-south-1"}
 
+_DMS_GAP_REGIONS = (
+    "ap-east-2", "ap-south-2", "ap-southeast-3", "ap-southeast-4",
+    "ap-southeast-5", "ap-southeast-6", "ap-southeast-7", "ca-west-1",
+    "eu-central-2", "eu-south-2", "il-central-1", "mx-central-1",
+)
+
+# Types CloudFormation creates in these Regions but whose Region registry and
+# CloudformationSchema.zip omit them (aws-cloudformation/cloudformation-coverage-roadmap
+# #2597, #2608, #2609). Each is mapped to its us-east-1 schema. A type the Region
+# zip does provide is never overridden, so an entry can be dropped once the
+# registry is fixed. shortcut: hand-kept list, re-check against the Region zips
+# when the registry gap closes.
+_REGISTRY_GAP_TYPES: dict[str, tuple[str, ...]] = {
+    **{
+        t: _DMS_GAP_REGIONS
+        for t in (
+            "AWS::DMS::Certificate", "AWS::DMS::Endpoint",
+            "AWS::DMS::EventSubscription", "AWS::DMS::ReplicationInstance",
+            "AWS::DMS::ReplicationSubnetGroup", "AWS::DMS::ReplicationTask",
+        )
+    },
+    "AWS::KinesisAnalyticsV2::ApplicationCloudWatchLoggingOption": (
+        "af-south-1", "ap-east-2", "ap-northeast-3", "ap-south-2",
+        "ap-southeast-3", "ap-southeast-4", "ap-southeast-5", "ap-southeast-6",
+        "ap-southeast-7", "ca-west-1", "eu-central-2", "eu-south-2",
+        "il-central-1", "mx-central-1",
+    ),
+    "AWS::MediaLive::Input": (
+        "us-east-2", "ca-central-1", "eu-west-2", "eu-west-3", "eu-north-1",
+        "ap-northeast-3", "ap-south-2", "ap-southeast-4", "ap-southeast-5",
+    ),
+}
+
 
 def _schema_url(region: str) -> str:
     suffix = ".cn" if region in ("cn-north-1", "cn-northwest-1") else ""
@@ -153,6 +186,7 @@ class SchemasGenerator(BaseGenerator):
         )
         self._build_raw_store(downloaded_raw, raw_dir)
         self._include_manual_schemas(hash_to_schema, region_mappings)
+        self._include_registry_gap_types(region_mappings)
         self._write_region_mappings(region_mappings)
         self._cleanup_orphans()
 
@@ -232,6 +266,23 @@ class SchemasGenerator(BaseGenerator):
             self.write_json(self.resources_dir / f"{h}.json", schema)
             for type_map in region_mappings.values():
                 type_map[type_name] = h
+
+    def _include_registry_gap_types(
+        self, region_mappings: dict[str, dict[str, str]]
+    ) -> None:
+        us_east_1 = region_mappings.get("us-east-1")
+        if us_east_1 is None:
+            us_east_1_file = self.providers_dir / "us-east-1.json"
+            if not us_east_1_file.exists():
+                return
+            us_east_1 = json.loads(us_east_1_file.read_text())
+        for type_name, regions in _REGISTRY_GAP_TYPES.items():
+            schema_hash = us_east_1.get(type_name)
+            if schema_hash is None:
+                continue
+            for region in regions:
+                if region in region_mappings:
+                    region_mappings[region].setdefault(type_name, schema_hash)
 
     def _write_region_mappings(
         self, region_mappings: dict[str, dict[str, str]]

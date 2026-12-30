@@ -1148,3 +1148,49 @@ def _make_generator(tmp_path: Path) -> BaseGenerator:
             pass
 
     return _TestGen(schemas_dir=schemas_dir)
+
+
+class TestRegistryGapTypes:
+    def _gen(self, tmp_path):
+        from cfn_schemas.generators.schemas import SchemasGenerator
+
+        return SchemasGenerator(schemas_dir=tmp_path / "schemas")
+
+    def test_types_are_added_to_listed_regions_from_us_east_1(self, tmp_path):
+        from cfn_schemas.generators.schemas import _REGISTRY_GAP_TYPES
+
+        mappings = {
+            "us-east-1": {t: f"h-{t}" for t in _REGISTRY_GAP_TYPES},
+            "ca-west-1": {},
+            "us-west-2": {},
+        }
+        self._gen(tmp_path)._include_registry_gap_types(mappings)
+        assert mappings["ca-west-1"]["AWS::DMS::Certificate"] == "h-AWS::DMS::Certificate"
+        assert "AWS::MediaLive::Input" not in mappings["ca-west-1"]
+        assert mappings["us-west-2"] == {}
+
+    def test_region_zip_entry_is_not_overridden(self, tmp_path):
+        mappings = {
+            "us-east-1": {"AWS::MediaLive::Input": "us"},
+            "us-east-2": {"AWS::MediaLive::Input": "own"},
+            "eu-west-2": {},
+        }
+        self._gen(tmp_path)._include_registry_gap_types(mappings)
+        assert mappings["us-east-2"]["AWS::MediaLive::Input"] == "own"
+        assert mappings["eu-west-2"]["AWS::MediaLive::Input"] == "us"
+
+    def test_uses_existing_us_east_1_file_when_not_downloaded(self, tmp_path):
+        gen = self._gen(tmp_path)
+        gen.providers_dir.mkdir(parents=True)
+        (gen.providers_dir / "us-east-1.json").write_text(
+            json.dumps({"AWS::MediaLive::Input": "us"})
+        )
+        mappings = {"eu-west-2": {}}
+        gen._include_registry_gap_types(mappings)
+        assert mappings["eu-west-2"] == {"AWS::MediaLive::Input": "us"}
+
+    def test_listed_regions_are_known_regions(self):
+        from cfn_schemas.generators.schemas import _REGISTRY_GAP_TYPES, _SKIP_REGIONS, REGIONS
+
+        listed = {r for regions in _REGISTRY_GAP_TYPES.values() for r in regions}
+        assert listed <= set(REGIONS) - _SKIP_REGIONS - {"us-east-1"}
