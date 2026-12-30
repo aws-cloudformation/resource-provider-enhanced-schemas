@@ -2998,3 +2998,81 @@ class TestCodeArtifactPermissionsPolicyDocumentMaxLength:
     @pytest.mark.parametrize("resource_dir", RESOURCE_DIRS)
     def test_another_registry_limit_is_kept(self, resource_dir):
         assert self._patched(resource_dir, 8192)["maxLength"] == 8192
+
+
+class TestAppFlowFlowScheduleExpression:
+    """ScheduleExpression follows the grammar AppFlow enforces on create (#174)."""
+
+    BASE = {
+        "definitions": {
+            "ScheduledTriggerProperties": {
+                "type": "object",
+                "properties": {
+                    "ScheduleExpression": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256,
+                    }
+                },
+            }
+        }
+    }
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_appflow_flow"))
+        return RegexValidator(
+            schema["definitions"]["ScheduledTriggerProperties"]["properties"]["ScheduleExpression"]
+        )
+
+    # Every value below was accepted by a real AWS::AppFlow::Flow create.
+    @pytest.mark.parametrize(
+        "expression",
+        [
+            "rate(1hour)",
+            "rate(1 hours)",
+            "rate(1\thour)",
+            "rate(30days)",
+            "rate(999days)",
+            "rate(0minutes)",
+            "RATE(1hour)",
+            "rate(1hour) ",
+            "rate(1hour)\n",
+            " rate(1hour)",
+            "\trate(1hour)",
+            "\nrate(1hour)",
+            "\rrate(1hour)",
+            "  rate(1hour)  ",
+            "rate(1hour)\r",
+            "rate(1hour)\t\n ",
+            "cron(0 12 * * ? *)",
+            "at(2027-06-01T00:00:00)",
+            "at(2027-06-01T00:00)",
+        ],
+    )
+    def test_accepts_expressions_the_service_accepts(self, validator, expression):
+        assert list(validator.iter_errors(expression)) == []
+
+    # Every value below was rejected by a real AWS::AppFlow::Flow create.
+    @pytest.mark.parametrize(
+        "expression",
+        [
+            "rate(30seconds)",
+            "rate(1 weeks)",
+            "rate(1.5hours)",
+            "rate(1  hours)",
+            "rate(1\u00a0hour)",
+            "rate( 1hour)",
+            "rate(1\nhour)",
+            "rate(1\rhour)",
+            "\u00a0rate(1hour)",
+            "rate(1hour)\u00a0",
+            "rate(1hour)foo",
+            "rate(1hour)rate(2hours)",
+            "cron(0 12 * * ? *)foo",
+            "rate(1 hourx)",
+            "foo",
+        ],
+    )
+    def test_rejects_expressions_the_service_rejects(self, validator, expression):
+        assert list(validator.iter_errors(expression)) != []
