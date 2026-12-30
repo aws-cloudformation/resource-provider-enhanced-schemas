@@ -47,6 +47,7 @@ Draft-7. The keywords:
 |---------|---------|----------------------|
 | `requiredXor` | exactly one of the listed properties is present | `oneOf` of presence schemas |
 | `requiredOr` | at least one is present | `anyOf` of presence schemas |
+| `dependentRequired` | if a property is present, all listed properties must be present | schema `dependencies` with presence checks on both sides |
 | `dependentExcluded` | if prop present, listed others must be absent | `allOf[ anyOf[ not(prop), not(any excl) ] ]` |
 | `enumCaseInsensitive` | enum, case-insensitive | anchored `(?i)` pattern |
 
@@ -56,15 +57,16 @@ leaving one in would imply a constraint that enforces nothing.
 
 ### Empty arrays count as absent
 
-"Presence" for the keywords above means **present and non-empty**. `_present(name)` is
+For `requiredXor`, `requiredOr`, `dependentRequired`, and `dependentExcluded`, presence means
+**present and non-empty**. `_present(name)` is
 `{"required":[name], "properties":{name:{"minItems":1}}}` — the `minItems` guard is a no-op for
 scalars and makes an empty list `[]` read as absent. This matters because CloudFormation drops
 empty lists before calling the service, so a schema that errored on `NetworkInterfaces: []`
 beside `SubnetId` was a false positive. `dependentExcluded` is expressed as
-`allOf[anyOf[not,not]]` rather than `dependencies`/`if`-`then`, because `dependencies` triggers
-on key presence regardless of value (so it cannot express the empty-array guard) and `if`/`then`
-is not permitted at the schema root (the provider definition schema allows no `if`/`then`
-there). Under `definitions/<Name>`, `if`/`then` is allowed and is used by manual patches, for
+`allOf[anyOf[not,not]]`. Only the schema form of `dependencies`, used for `dependentRequired`,
+can express the empty-array guard. The property-list form checks only key presence.
+The provider definition schema forbids `if`/`then` at the root.
+Under `definitions/<Name>`, `if`/`then` is allowed and is used by manual patches, for
 example `aws_s3_bucket` `/definitions/Rule/if`.
 
 ## Validation and tests

@@ -1118,6 +1118,7 @@ class TestS3BucketReplicationRulePrefixFilter:
                     "DeleteMarkerReplication": {"type": "object"},
                     "Filter": {"type": "object"},
                     "Prefix": {"type": "string"},
+                    "Priority": {"type": "integer"},
                     "Status": {"type": "string"},
                 },
             }
@@ -1136,6 +1137,7 @@ class TestS3BucketReplicationRulePrefixFilter:
             {
                 "Status": "Enabled",
                 "Filter": {"Prefix": "logs/"},
+                "Priority": 1,
                 "DeleteMarkerReplication": {"Status": "Disabled"},
             },
         ],
@@ -1148,6 +1150,7 @@ class TestS3BucketReplicationRulePrefixFilter:
             "Status": "Enabled",
             "Prefix": "logs/",
             "Filter": {"Prefix": "logs/"},
+            "Priority": 1,
             "DeleteMarkerReplication": {"Status": "Disabled"},
         }
         assert list(rule_validator.iter_errors(rule)) != []

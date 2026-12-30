@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 import pytest
+from jsonschema import Draft7Validator
 
 from cfn_schemas.assembly import (
     apply_patches,
@@ -123,6 +124,22 @@ class TestAssembleSchema:
 
 
 class TestTranslateCustomKeywords:
+    def test_dependent_required_with_other_constraints(self):
+        schema = {
+            "dependencies": {"A": ["C"]},
+            "dependentRequired": {"A": ["B"]},
+            "dependentExcluded": {"A": ["D"]},
+        }
+        result = translate_custom_keywords(schema)
+        assert "dependentRequired" not in result
+        validator = Draft7Validator(result)
+        assert validator.is_valid({})
+        assert validator.is_valid({"A": [], "B": 1, "C": 1})
+        assert validator.is_valid({"A": [], "C": 1})
+        assert not validator.is_valid({"A": 1, "B": [], "C": 1})
+        assert not validator.is_valid({"A": 1, "B": 1})
+        assert not validator.is_valid({"A": 1, "B": 1, "C": 1, "D": 1})
+
     def test_required_xor(self):
         schema = {"properties": {"A": {}, "B": {}}, "requiredXor": ["A", "B"]}
         result = translate_custom_keywords(schema)
@@ -198,6 +215,38 @@ class TestTranslateCustomKeywords:
 
 
 class TestTranslatePatchOp:
+    @pytest.mark.parametrize("opname", ["add", "replace"])
+    def test_dependent_required_path(self, opname):
+        op = {"op": opname, "path": "/definitions/X/dependentRequired", "value": {"A": ["B"]}}
+        result = translate_patch_op(op)
+        assert result["op"] == opname
+        assert result["path"] == "/definitions/X/dependencies"
+
+    def test_dependent_required_and_excluded_together(self):
+        patches = [
+            translate_patch_op(
+                {"op": "add", "path": "/dependentRequired", "value": {"A": ["B", "C"]}}
+            ),
+            translate_patch_op({"op": "add", "path": "/dependentExcluded", "value": {"A": ["D"]}}),
+        ]
+        assert patches[0]["path"] != patches[1]["path"]
+        schema = apply_patches({}, patches)
+        Draft7Validator.check_schema(schema)
+        validator = Draft7Validator(schema)
+        assert validator.is_valid({"A": []})
+        assert validator.is_valid({"A": [1], "B": [1], "C": False})
+        assert not validator.is_valid({"A": [1], "B": [1]})
+        assert not validator.is_valid({"A": [1], "B": [], "C": False})
+        assert not validator.is_valid({"A": [1], "B": [1], "C": False, "D": 1})
+
+    def test_dependent_required_in_patch_value(self):
+        value = {"requiredOr": ["A", "C"], "dependentRequired": {"A": ["B"]}}
+        result = translate_patch_op({"op": "add", "path": "/definitions/X", "value": value})
+        validator = Draft7Validator(result["value"])
+        assert validator.is_valid({"C": 1})
+        assert not validator.is_valid({})
+        assert not validator.is_valid({"A": 1})
+
     def test_required_xor_path(self):
         op = {"op": "add", "path": "/requiredXor", "value": ["A", "B"]}
         assert translate_patch_op(op) == {

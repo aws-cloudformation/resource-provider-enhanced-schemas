@@ -109,6 +109,7 @@ class TestStandardOutput:
             "requiredXor",
             "requiredOr",
             "dependentExcluded",
+            "dependentRequired",
             "enumCaseInsensitive",
             "maxUniqueItems",
             "uniqueKeys",
@@ -122,13 +123,14 @@ class TestStandardOutput:
         assert not failures, "Custom keywords found:\n" + "\n".join(failures[:20])
 
     def test_standard_patches_have_no_translated_keywords(self, standard_patches_dir):
-        # No custom keyword may survive: the four translated ones, uniqueKeys
+        # No custom keyword may survive: the five translated ones, uniqueKeys
         # (rewritten to uniqueItems:true), and maxUniqueItems (dropped, no
         # faithful Draft-7 form) must all be absent from the standard patches.
         forbidden = {
             "requiredXor",
             "requiredOr",
             "dependentExcluded",
+            "dependentRequired",
             "enumCaseInsensitive",
             "maxUniqueItems",
             "uniqueKeys",
