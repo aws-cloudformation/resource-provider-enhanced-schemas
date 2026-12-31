@@ -1,0 +1,80 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/Cors/if",
+  "value": {
+   "properties": {
+    "AllowCredentials": {
+     "enum": [
+      true,
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "AllowCredentials"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Cors/then",
+  "value": {
+   "properties": {
+    "AllowOrigins": {
+     "not": {
+      "contains": {
+       "enum": [
+        "*"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "requiredOr": [
+     "Name",
+     "Body",
+     "BodyS3Location"
+    ]
+   },
+   {
+    "requiredOr": [
+     "ProtocolType",
+     "Body",
+     "BodyS3Location"
+    ]
+   },
+   {
+    "if": {
+     "properties": {
+      "ProtocolType": {
+       "enum": [
+        "WEBSOCKET"
+       ]
+      }
+     },
+     "required": [
+      "ProtocolType"
+     ]
+    },
+    "then": {
+     "required": [
+      "RouteSelectionExpression"
+     ],
+     "dependentExcluded": {
+      "ProtocolType": [
+       "CorsConfiguration"
+      ]
+     }
+    }
+   }
+  ]
+ }
+]

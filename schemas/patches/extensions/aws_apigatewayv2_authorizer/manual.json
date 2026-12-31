@@ -1,0 +1,96 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/AuthorizerResultTtlInSeconds/minimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/properties/AuthorizerResultTtlInSeconds/maximum",
+  "value": 3600
+ },
+ {
+  "op": "add",
+  "path": "/properties/IdentitySource/items/pattern",
+  "value": "^(?!((method\\.)?request\\.)?header\\.)"
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "AuthorizerType": {
+       "enum": [
+        "REQUEST"
+       ]
+      }
+     },
+     "required": [
+      "AuthorizerType"
+     ]
+    },
+    "then": {
+     "required": [
+      "AuthorizerUri"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "AuthorizerType": {
+       "enum": [
+        "REQUEST"
+       ]
+      },
+      "AuthorizerResultTtlInSeconds": {
+       "minimum": 1
+      }
+     },
+     "required": [
+      "AuthorizerType",
+      "AuthorizerResultTtlInSeconds"
+     ]
+    },
+    "then": {
+     "properties": {
+      "IdentitySource": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "IdentitySource"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "EnableSimpleResponses": {
+       "enum": [
+        true,
+        "true"
+       ]
+      }
+     },
+     "required": [
+      "EnableSimpleResponses"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AuthorizerPayloadFormatVersion": {
+       "not": {
+        "enum": [
+         "1.0"
+        ]
+       }
+      }
+     }
+    }
+   }
+  ]
+ }
+]
