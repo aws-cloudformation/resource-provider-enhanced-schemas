@@ -71,6 +71,188 @@
  },
  {
   "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "QueueName": {
+       "type": "string",
+       "pattern": "\\.fifo$"
+      }
+     },
+     "required": [
+      "QueueName"
+     ]
+    },
+    "then": {
+     "properties": {
+      "FifoQueue": {
+       "enum": [
+        true,
+        "true"
+       ]
+      }
+     },
+     "required": [
+      "FifoQueue"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "FifoThroughputLimit": {
+       "enum": [
+        "perMessageGroupId"
+       ]
+      }
+     },
+     "required": [
+      "FifoThroughputLimit"
+     ]
+    },
+    "then": {
+     "properties": {
+      "DeduplicationScope": {
+       "enum": [
+        "messageGroup"
+       ]
+      }
+     },
+     "required": [
+      "DeduplicationScope"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "KmsMasterKeyId": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "KmsMasterKeyId"
+     ]
+    },
+    "then": {
+     "properties": {
+      "SqsManagedSseEnabled": {
+       "enum": [
+        false,
+        "false"
+       ]
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/QueueName/pattern",
+  "value": "^([a-zA-Z0-9_-]{0,80}|[a-zA-Z0-9_-]{1,75}\\.fifo)$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/RedriveAllowPolicy/properties",
+  "value": {
+   "redrivePermission": {
+    "enum": [
+     "allowAll",
+     "byQueue",
+     "denyAll"
+    ]
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/RedriveAllowPolicy/allOf",
+  "value": [
+   {
+    "required": [
+     "redrivePermission"
+    ]
+   },
+   {
+    "if": {
+     "properties": {
+      "redrivePermission": {
+       "enum": [
+        "byQueue"
+       ]
+      }
+     },
+     "required": [
+      "redrivePermission"
+     ]
+    },
+    "then": {
+     "properties": {
+      "sourceQueueArns": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "sourceQueueArns"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "redrivePermission": {
+       "enum": [
+        "allowAll",
+        "denyAll"
+       ]
+      }
+     },
+     "required": [
+      "redrivePermission"
+     ]
+    },
+    "then": {
+     "properties": {
+      "sourceQueueArns": {
+       "maxItems": 0
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/RedrivePolicy/allOf",
+  "value": [
+   {
+    "required": [
+     "deadLetterTargetArn",
+     "maxReceiveCount"
+    ]
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/RedrivePolicy/properties/deadLetterTargetArn/pattern",
+  "value": "^arn:aws[a-z\\-]*:sqs:"
+ },
+ {
+  "op": "add",
+  "path": "/properties/RedrivePolicy/properties/maxReceiveCount/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/properties/RedrivePolicy/properties/maxReceiveCount/maximum",
+  "value": 1000
+ },
+ {
+  "op": "add",
   "path": "/properties/ReceiveMessageWaitTimeSeconds/maximum",
   "value": 20
  },
