@@ -82,9 +82,22 @@ jobs:
           gh release edit latest \
             --notes "Last updated: $(date -u +'%Y-%m-%d %H:%M UTC')"
 
-          gh release upload latest schemas-cfn-lint.zip --clobber
-          gh release upload latest schemas-standard.zip --clobber
-          gh release upload latest patches.zip --clobber
-          gh release upload latest patches-standard.zip --clobber
-          gh release upload latest build/patch-audit-report.txt --clobber
-          gh release upload latest version.json --clobber
+          # Retry each upload up to 3 times (5s, 10s, 20s) on transient errors.
+          upload() {
+            for attempt in 1 2 3 4; do
+              gh release upload latest "$1" --clobber && return 0
+              if [ "$attempt" -lt 4 ]; then
+                delay=$((5 * 2 ** (attempt - 1)))
+                echo "Upload of $1 failed (attempt $attempt), retrying in ${delay}s"
+                sleep "$delay"
+              fi
+            done
+            return 1
+          }
+
+          upload schemas-cfn-lint.zip
+          upload schemas-standard.zip
+          upload patches.zip
+          upload patches-standard.zip
+          upload build/patch-audit-report.txt
+          upload version.json
