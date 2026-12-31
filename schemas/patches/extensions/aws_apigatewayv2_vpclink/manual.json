@@ -1,0 +1,7 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/SubnetIds/minItems",
+  "value": 1
+ }
+]
