@@ -1,0 +1,173 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/CachePolicyConfig/properties/Name/pattern",
+  "value": "^[A-Za-z0-9_-]*$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CookiesConfig/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "CookieBehavior": {
+       "enum": [
+        "allExcept",
+        "whitelist"
+       ]
+      }
+     },
+     "required": [
+      "CookieBehavior"
+     ]
+    },
+    "then": {
+     "required": [
+      "Cookies"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/HeadersConfig/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "HeaderBehavior": {
+       "enum": [
+        "whitelist"
+       ]
+      }
+     },
+     "required": [
+      "HeaderBehavior"
+     ]
+    },
+    "then": {
+     "required": [
+      "Headers"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "HeaderBehavior": {
+       "enum": [
+        "none"
+       ]
+      }
+     },
+     "required": [
+      "HeaderBehavior"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Headers": {
+       "maxItems": 0
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/QueryStringsConfig/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "QueryStringBehavior": {
+       "enum": [
+        "allExcept",
+        "whitelist"
+       ]
+      }
+     },
+     "required": [
+      "QueryStringBehavior"
+     ]
+    },
+    "then": {
+     "required": [
+      "QueryStrings"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ParametersInCacheKeyAndForwardedToOrigin/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "EnableAcceptEncodingBrotli": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "EnableAcceptEncodingBrotli"
+     ]
+    },
+    "then": {
+     "properties": {
+      "HeadersConfig": {
+       "properties": {
+        "Headers": {
+         "not": {
+          "contains": {
+           "enumCaseInsensitive": [
+            "Accept-Encoding"
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "EnableAcceptEncodingGzip": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "EnableAcceptEncodingGzip"
+     ]
+    },
+    "then": {
+     "properties": {
+      "HeadersConfig": {
+       "properties": {
+        "Headers": {
+         "not": {
+          "contains": {
+           "enumCaseInsensitive": [
+            "Accept-Encoding"
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ }
+]
