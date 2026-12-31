@@ -1,7 +1,106 @@
 [
  {
   "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "FifoTopic": {
+       "enum": [
+        true,
+        "true"
+       ]
+      }
+     },
+     "required": [
+      "FifoTopic"
+     ]
+    },
+    "then": {
+     "properties": {
+      "TopicName": {
+       "pattern": "^$|\\.fifo$"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "anyOf": [
+      {
+       "properties": {
+        "TopicName": {
+         "type": "string",
+         "pattern": "\\.fifo$"
+        }
+       },
+       "required": [
+        "TopicName"
+       ]
+      },
+      {
+       "required": [
+        "ContentBasedDeduplication"
+       ]
+      },
+      {
+       "required": [
+        "FifoThroughputScope"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "FifoTopic": {
+       "enum": [
+        true,
+        "true"
+       ]
+      }
+     },
+     "required": [
+      "FifoTopic"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LoggingConfig/properties/SuccessFeedbackSampleRate/pattern",
+  "value": "^(\\+?0*(100|[1-9]?[0-9])|-0+)$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/DisplayName/maxLength",
+  "value": 100
+ },
+ {
+  "op": "add",
+  "path": "/properties/FifoThroughputScope/enum",
+  "value": [
+   "MessageGroup",
+   "Topic"
+  ]
+ },
+ {
+  "op": "add",
   "path": "/properties/TopicName/maxLength",
   "value": 256
+ },
+ {
+  "op": "add",
+  "path": "/properties/TopicName/pattern",
+  "value": "^[a-zA-Z0-9_-]*(\\.fifo)?$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/TracingConfig/enum",
+  "value": [
+   "Active",
+   "PassThrough"
+  ]
  }
 ]
