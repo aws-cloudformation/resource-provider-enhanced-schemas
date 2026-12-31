@@ -1,0 +1,7 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/TargetArns/maxItems",
+  "value": 1
+ }
+]

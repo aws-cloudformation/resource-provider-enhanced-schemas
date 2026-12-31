@@ -1,0 +1,38 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/Location/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "API"
+       ]
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Method": {
+       "maxLength": 0
+      },
+      "Name": {
+       "maxLength": 0
+      },
+      "Path": {
+       "maxLength": 0
+      },
+      "StatusCode": {
+       "maxLength": 0
+      }
+     }
+    }
+   }
+  ]
+ }
+]
