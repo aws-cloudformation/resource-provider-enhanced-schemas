@@ -1,0 +1,381 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/Name/pattern",
+  "value": "^(?!([Aa][Ww][Ss]-|[Aa][Mm][Aa][Zz][Oo][Nn]|[Aa][Mm][Zz][Nn]))[a-zA-Z0-9_\\-.]{3,128}$"
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Content": {
+       "type": "object",
+       "properties": {
+        "schemaVersion": {
+         "enum": [
+          "2.0",
+          "2.2"
+         ]
+        }
+       },
+       "required": [
+        "schemaVersion"
+       ]
+      }
+     },
+     "required": [
+      "Content"
+     ]
+    },
+    "then": {
+     "required": [
+      "DocumentType"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "DocumentType": {
+       "enum": [
+        "Automation"
+       ]
+      }
+     },
+     "required": [
+      "DocumentType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Content": {
+       "properties": {
+        "schemaVersion": {
+         "not": {
+          "enum": [
+           "1.2",
+           "2.2"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "DocumentType": {
+       "enum": [
+        "Session"
+       ]
+      }
+     },
+     "required": [
+      "DocumentType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Content": {
+       "properties": {
+        "schemaVersion": {
+         "not": {
+          "enum": [
+           "2.2"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "anyOf": [
+      {
+       "not": {
+        "required": [
+         "DocumentType"
+        ]
+       }
+      },
+      {
+       "properties": {
+        "DocumentType": {
+         "enum": [
+          "Command"
+         ]
+        }
+       },
+       "required": [
+        "DocumentType"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "Content": {
+       "properties": {
+        "schemaVersion": {
+         "not": {
+          "enum": [
+           "0.3"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "DocumentType": {
+       "enum": [
+        "ChangeCalendar"
+       ]
+      }
+     },
+     "required": [
+      "DocumentType"
+     ]
+    },
+    "then": {
+     "required": [
+      "DocumentFormat"
+     ],
+     "properties": {
+      "DocumentFormat": {
+       "enum": [
+        "TEXT"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "DocumentType": {
+       "enum": [
+        "Automation",
+        "Command"
+       ]
+      }
+     },
+     "required": [
+      "DocumentType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "DocumentFormat": {
+       "not": {
+        "enum": [
+         "TEXT"
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "DocumentType": {
+       "enum": [
+        "ApplicationConfiguration"
+       ]
+      }
+     },
+     "required": [
+      "DocumentType"
+     ]
+    },
+    "then": {
+     "required": [
+      "Requires"
+     ]
+    }
+   },
+   {
+    "if": {
+     "allOf": [
+      {
+       "properties": {
+        "DocumentType": {
+         "enum": [
+          "Command"
+         ]
+        }
+       },
+       "required": [
+        "DocumentType"
+       ]
+      },
+      {
+       "properties": {
+        "Content": {
+         "type": "object",
+         "properties": {
+          "schemaVersion": {
+           "enum": [
+            "2.2"
+           ]
+          }
+         },
+         "required": [
+          "schemaVersion"
+         ]
+        }
+       },
+       "required": [
+        "Content"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "Content": {
+       "required": [
+        "mainSteps"
+       ],
+       "properties": {
+        "mainSteps": {
+         "uniqueKeys": [
+          "name"
+         ],
+         "items": {
+          "required": [
+           "name",
+           "action"
+          ],
+          "properties": {
+           "name": {
+            "pattern": "^[^-]*$"
+           }
+          }
+         }
+        },
+        "runtimeConfig": false
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "allOf": [
+      {
+       "properties": {
+        "DocumentType": {
+         "enum": [
+          "Command"
+         ]
+        }
+       },
+       "required": [
+        "DocumentType"
+       ]
+      },
+      {
+       "properties": {
+        "Content": {
+         "type": "object",
+         "properties": {
+          "schemaVersion": {
+           "enum": [
+            "1.2"
+           ]
+          }
+         },
+         "required": [
+          "schemaVersion"
+         ]
+        }
+       },
+       "required": [
+        "Content"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "Content": {
+       "required": [
+        "runtimeConfig"
+       ],
+       "properties": {
+        "mainSteps": false
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "allOf": [
+      {
+       "properties": {
+        "DocumentType": {
+         "enum": [
+          "Automation"
+         ]
+        }
+       },
+       "required": [
+        "DocumentType"
+       ]
+      },
+      {
+       "properties": {
+        "Content": {
+         "type": "object",
+         "required": [
+          "schemaVersion"
+         ]
+        }
+       },
+       "required": [
+        "Content"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "Content": {
+       "required": [
+        "mainSteps"
+       ],
+       "properties": {
+        "mainSteps": {
+         "uniqueKeys": [
+          "name"
+         ],
+         "items": {
+          "properties": {
+           "name": {
+            "pattern": "^[^-]*$"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ }
+]
