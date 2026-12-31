@@ -3,5 +3,223 @@
   "op": "add",
   "path": "/properties/Name/minLength",
   "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicaRegion/properties/Region/pattern",
+  "value": "^([a-z]+-)+\\d+$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/GenerateSecretString/properties/ExcludeCharacters/maxLength",
+  "value": 4096
+ },
+ {
+  "op": "add",
+  "path": "/definitions/GenerateSecretString/properties/PasswordLength/maximum",
+  "value": 4096
+ },
+ {
+  "op": "add",
+  "path": "/definitions/GenerateSecretString/properties/PasswordLength/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/GenerateSecretString/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "SecretStringTemplate": {
+       "not": {
+        "maxLength": 0
+       }
+      }
+     },
+     "required": [
+      "SecretStringTemplate"
+     ]
+    },
+    "then": {
+     "properties": {
+      "GenerateStringKey": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "GenerateStringKey"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "GenerateStringKey": {
+       "not": {
+        "maxLength": 0
+       }
+      }
+     },
+     "required": [
+      "GenerateStringKey"
+     ]
+    },
+    "then": {
+     "properties": {
+      "SecretStringTemplate": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "SecretStringTemplate"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ExcludeLowercase": {
+       "not": {
+        "enum": [
+         true,
+         "true",
+         "True",
+         "TRUE"
+        ]
+       }
+      },
+      "ExcludeNumbers": {
+       "not": {
+        "enum": [
+         true,
+         "true",
+         "True",
+         "TRUE"
+        ]
+       }
+      },
+      "ExcludePunctuation": {
+       "not": {
+        "enum": [
+         true,
+         "true",
+         "True",
+         "TRUE"
+        ]
+       }
+      },
+      "ExcludeUppercase": {
+       "not": {
+        "enum": [
+         true,
+         "true",
+         "True",
+         "TRUE"
+        ]
+       }
+      },
+      "RequireEachIncludedType": {
+       "not": {
+        "enum": [
+         false,
+         "false",
+         "False",
+         "FALSE"
+        ]
+       }
+      }
+     }
+    },
+    "then": {
+     "properties": {
+      "PasswordLength": {
+       "minimum": 4
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ExcludeLowercase": {
+       "not": {
+        "enum": [
+         false,
+         "false",
+         "False",
+         "FALSE"
+        ]
+       }
+      },
+      "ExcludeNumbers": {
+       "not": {
+        "enum": [
+         false,
+         "false",
+         "False",
+         "FALSE"
+        ]
+       }
+      },
+      "ExcludePunctuation": {
+       "not": {
+        "enum": [
+         false,
+         "false",
+         "False",
+         "FALSE"
+        ]
+       }
+      },
+      "ExcludeUppercase": {
+       "not": {
+        "enum": [
+         false,
+         "false",
+         "False",
+         "FALSE"
+        ]
+       }
+      }
+     },
+     "required": [
+      "ExcludeLowercase",
+      "ExcludeNumbers",
+      "ExcludePunctuation",
+      "ExcludeUppercase"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ExcludePunctuation": {
+       "enum": [
+        false,
+        "false",
+        "False",
+        "FALSE"
+       ]
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/dependentExcluded",
+  "value": {
+   "GenerateSecretString": [
+    "SecretString"
+   ],
+   "SecretString": [
+    "GenerateSecretString"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/Name/pattern",
+  "value": "^[A-Za-z0-9/_+=.@-]*$"
  }
 ]
