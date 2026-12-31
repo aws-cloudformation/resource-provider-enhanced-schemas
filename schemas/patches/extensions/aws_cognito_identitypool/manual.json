@@ -1,0 +1,11 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/CognitoIdentityProvider/properties/ProviderName/allOf",
+  "value": [
+   {
+    "pattern": "/"
+   }
+  ]
+ }
+]
