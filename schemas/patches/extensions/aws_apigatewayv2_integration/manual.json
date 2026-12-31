@@ -1,0 +1,116 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/ResponseParameters/propertyNames",
+  "value": {
+   "pattern": "^[2-5][0-9][0-9]$"
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ResponseParameter/properties/Destination/pattern",
+  "value": "(?i)^(append|overwrite|remove)\\s*:\\s*(header\\.|statuscode$)"
+ },
+ {
+  "op": "add",
+  "path": "/properties/TimeoutInMillis/minimum",
+  "value": 50
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "ConnectionType": {
+       "enum": [
+        "VPC_LINK"
+       ]
+      }
+     },
+     "required": [
+      "ConnectionType"
+     ]
+    },
+    "then": {
+     "required": [
+      "ConnectionId"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ConnectionId": {
+       "pattern": "\\S"
+      }
+     },
+     "required": [
+      "ConnectionId"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ConnectionType": {
+       "not": {
+        "enum": [
+         "INTERNET"
+        ]
+       }
+      }
+     },
+     "required": [
+      "ConnectionType"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "IntegrationType": {
+       "enum": [
+        "HTTP_PROXY"
+       ]
+      }
+     },
+     "required": [
+      "IntegrationType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "PayloadFormatVersion": {
+       "not": {
+        "enum": [
+         "2.0"
+        ]
+       }
+      }
+     },
+     "required": [
+      "IntegrationMethod"
+     ]
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "required": [
+       "IntegrationSubtype"
+      ]
+     }
+    },
+    "then": {
+     "properties": {
+      "RequestParameters": {
+       "propertyNames": {
+        "pattern": "(?i)^((append|overwrite|remove)\\s*:\\s*(header|querystring|path)|integration\\.request\\.)"
+       }
+      }
+     }
+    }
+   }
+  ]
+ }
+]
