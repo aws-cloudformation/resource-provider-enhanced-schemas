@@ -1,0 +1,21 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/Value/allOf",
+  "value": [
+   {
+    "if": {
+     "minLength": 1
+    },
+    "then": {
+     "minLength": 20
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/Value/maxLength",
+  "value": 128
+ }
+]

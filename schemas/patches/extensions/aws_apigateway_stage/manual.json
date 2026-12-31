@@ -1,0 +1,76 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/AccessLogSetting/properties/DestinationArn/allOf",
+  "value": [
+   {
+    "if": {
+     "pattern": "^arn:aws[a-z\\-]*:firehose:"
+    },
+    "then": {
+     "pattern": ":deliverystream/amazon-apigateway-"
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AccessLogSetting/properties/Format/pattern",
+  "value": "^$|\\$context\\.(requestId|extendedRequestId)"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MethodSetting/properties/CacheTtlInSeconds/maximum",
+  "value": 3600
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MethodSetting/if",
+  "value": {
+   "properties": {
+    "MetricsEnabled": {
+     "enum": [
+      true,
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "HttpMethod",
+    "MetricsEnabled"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MethodSetting/then",
+  "value": {
+   "properties": {
+    "HttpMethod": {
+     "enum": [
+      "*",
+      "DELETE",
+      "GET",
+      "HEAD",
+      "OPTIONS",
+      "PATCH",
+      "POST",
+      "PUT"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/StageName/pattern",
+  "value": "^[a-zA-Z0-9_-]*$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/Variables/propertyNames",
+  "value": {
+   "pattern": "^[a-zA-Z0-9_]+$"
+  }
+ }
+]
