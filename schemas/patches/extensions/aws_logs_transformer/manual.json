@@ -1,0 +1,47 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/Processor/properties/ListToMap/if",
+  "value": {
+   "properties": {
+    "Flatten": {
+     "enum": [
+      true,
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "Flatten"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Processor/properties/ListToMap/then",
+  "value": {
+   "required": [
+    "FlattenedElement"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Processor/properties/ListToMap/dependencies",
+  "value": {
+   "FlattenedElement": {
+    "required": [
+     "Flatten"
+    ],
+    "properties": {
+     "Flatten": {
+      "enum": [
+       true,
+       "true"
+      ]
+     }
+    }
+   }
+  }
+ }
+]
