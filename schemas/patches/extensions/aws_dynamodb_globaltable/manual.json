@@ -32,6 +32,439 @@
  },
  {
   "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "properties": {
+     "BillingMode": {
+      "enum": [
+       "PAY_PER_REQUEST"
+      ]
+     }
+    },
+    "required": [
+     "BillingMode"
+    ]
+   },
+   "then": {
+    "properties": {
+     "GlobalSecondaryIndexes": {
+      "items": {
+       "not": {
+        "required": [
+         "WriteProvisionedThroughputSettings"
+        ]
+       }
+      }
+     },
+     "Replicas": {
+      "items": {
+       "not": {
+        "required": [
+         "ReadProvisionedThroughputSettings"
+        ]
+       }
+      }
+     },
+     "WriteProvisionedThroughputSettings": false
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "allOf": [
+     {
+      "anyOf": [
+       {
+        "not": {
+         "required": [
+          "BillingMode"
+         ]
+        }
+       },
+       {
+        "properties": {
+         "BillingMode": {
+          "enum": [
+           "PROVISIONED"
+          ]
+         }
+        },
+        "required": [
+         "BillingMode"
+        ]
+       }
+      ]
+     },
+     {
+      "not": {
+       "required": [
+        "GlobalTableSourceArn"
+       ]
+      }
+     }
+    ],
+    "required": [
+     "Replicas"
+    ]
+   },
+   "then": {
+    "properties": {
+     "GlobalSecondaryIndexes": {
+      "items": {
+       "required": [
+        "WriteProvisionedThroughputSettings"
+       ]
+      }
+     },
+     "Replicas": {
+      "items": {
+       "not": {
+        "properties": {
+         "ReadOnDemandThroughputSettings": {
+          "minProperties": 1
+         }
+        },
+        "required": [
+         "ReadOnDemandThroughputSettings"
+        ]
+       }
+      }
+     },
+     "WriteOnDemandThroughputSettings": {
+      "not": {
+       "minProperties": 1
+      }
+     }
+    },
+    "required": [
+     "WriteProvisionedThroughputSettings"
+    ]
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "allOf": [
+     {
+      "anyOf": [
+       {
+        "not": {
+         "required": [
+          "BillingMode"
+         ]
+        }
+       },
+       {
+        "properties": {
+         "BillingMode": {
+          "enum": [
+           "PROVISIONED"
+          ]
+         }
+        },
+        "required": [
+         "BillingMode"
+        ]
+       }
+      ]
+     },
+     {
+      "not": {
+       "required": [
+        "GlobalTableSourceArn"
+       ]
+      }
+     },
+     {
+      "not": {
+       "required": [
+        "ReadProvisionedThroughputSettings"
+       ]
+      }
+     }
+    ],
+    "required": [
+     "Replicas"
+    ]
+   },
+   "then": {
+    "properties": {
+     "Replicas": {
+      "items": {
+       "properties": {
+        "ReadProvisionedThroughputSettings": {
+         "requiredOr": [
+          "ReadCapacityUnits",
+          "ReadCapacityAutoScalingSettings"
+         ]
+        }
+       },
+       "required": [
+        "ReadProvisionedThroughputSettings"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "required": [
+     "MultiRegionConsistency"
+    ],
+    "not": {
+     "required": [
+      "GlobalTableSourceArn"
+     ]
+    }
+   },
+   "then": {
+    "properties": {
+     "Replicas": {
+      "minItems": 2
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "anyOf": [
+     {
+      "not": {
+       "required": [
+        "MultiRegionConsistency"
+       ]
+      }
+     },
+     {
+      "properties": {
+       "MultiRegionConsistency": {
+        "enum": [
+         "EVENTUAL"
+        ]
+       }
+      },
+      "required": [
+       "MultiRegionConsistency"
+      ]
+     }
+    ]
+   },
+   "then": {
+    "properties": {
+     "GlobalTableWitnesses": {
+      "maxItems": 0
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "allOf": [
+     {
+      "anyOf": [
+       {
+        "not": {
+         "required": [
+          "MultiRegionConsistency"
+         ]
+        }
+       },
+       {
+        "properties": {
+         "MultiRegionConsistency": {
+          "enum": [
+           "EVENTUAL"
+          ]
+         }
+        },
+        "required": [
+         "MultiRegionConsistency"
+        ]
+       }
+      ]
+     },
+     {
+      "not": {
+       "required": [
+        "GlobalTableSourceArn"
+       ]
+      }
+     },
+     {
+      "properties": {
+       "Replicas": {
+        "type": "array",
+        "minItems": 2
+       }
+      },
+      "required": [
+       "Replicas"
+      ]
+     }
+    ]
+   },
+   "then": {
+    "required": [
+     "StreamSpecification"
+    ]
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ReplicaSpecification/allOf",
+  "value": [
+   {
+    "properties": {
+     "ReadProvisionedThroughputSettings": {
+      "dependentExcluded": {
+       "ReadCapacityUnits": [
+        "ReadCapacityAutoScalingSettings"
+       ]
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/GlobalSecondaryIndex/allOf",
+  "value": [
+   {
+    "properties": {
+     "Projection": {
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "ProjectionType": {
+           "enum": [
+            "INCLUDE"
+           ]
+          }
+         },
+         "required": [
+          "ProjectionType"
+         ]
+        },
+        "then": {
+         "required": [
+          "NonKeyAttributes"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "ProjectionType": {
+           "enum": [
+            "ALL",
+            "KEYS_ONLY"
+           ]
+          }
+         },
+         "required": [
+          "ProjectionType"
+         ]
+        },
+        "then": {
+         "properties": {
+          "NonKeyAttributes": {
+           "maxItems": 0
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LocalSecondaryIndex/allOf",
+  "value": [
+   {
+    "properties": {
+     "Projection": {
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "ProjectionType": {
+           "enum": [
+            "INCLUDE"
+           ]
+          }
+         },
+         "required": [
+          "ProjectionType"
+         ]
+        },
+        "then": {
+         "required": [
+          "NonKeyAttributes"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "ProjectionType": {
+           "enum": [
+            "ALL",
+            "KEYS_ONLY"
+           ]
+          }
+         },
+         "required": [
+          "ProjectionType"
+         ]
+        },
+        "then": {
+         "properties": {
+          "NonKeyAttributes": {
+           "maxItems": 0
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/TableName/pattern",
+  "value": "^[a-zA-Z0-9_.-]{3,255}$"
+ },
+ {
+  "op": "add",
   "path": "/definitions/SSESpecification/properties/SSEType/enum",
   "value": [
    "KMS"
