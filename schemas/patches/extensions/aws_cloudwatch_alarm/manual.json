@@ -37,6 +37,150 @@
  },
  {
   "op": "add",
+  "path": "/dependencies",
+  "value": {
+   "MetricName": [
+    "ComparisonOperator",
+    "EvaluationPeriods",
+    "Namespace",
+    "Period"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "dependentExcluded": {
+     "EvaluateLowSampleCountPercentile": [
+      "Statistic"
+     ]
+    }
+   },
+   {
+    "if": {
+     "required": [
+      "MetricName"
+     ]
+    },
+    "then": {
+     "requiredOr": [
+      "Statistic",
+      "ExtendedStatistic"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ComparisonOperator": {
+       "enum": [
+        "GreaterThanOrEqualToThreshold",
+        "GreaterThanThreshold",
+        "LessThanOrEqualToThreshold",
+        "LessThanThreshold"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "ComparisonOperator"
+     ]
+    },
+    "then": {
+     "required": [
+      "Threshold"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ComparisonOperator": {
+       "enum": [
+        "GreaterThanUpperThreshold",
+        "LessThanLowerOrGreaterThanUpperThreshold",
+        "LessThanLowerThreshold"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "ComparisonOperator"
+     ]
+    },
+    "then": {
+     "required": [
+      "ThresholdMetricId"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "AlarmActions": {
+       "contains": {
+        "pattern": "^arn:aws[a-z\\-]*:automate:[^:]*:ec2:(recover|reboot|stop|terminate)$",
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "AlarmActions",
+      "MetricName"
+     ]
+    },
+    "then": {
+     "required": [
+      "Dimensions"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MetricDataQuery/dependentExcluded",
+  "value": {
+   "Expression": [
+    "MetricStat"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Metric/properties/Namespace/pattern",
+  "value": "^[\\x00-\\x39\\x3B-\\x7F][\\x00-\\x7F]*$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/EvaluateLowSampleCountPercentile/enum",
+  "value": [
+   "evaluate",
+   "ignore"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/ExtendedStatistic/not",
+  "value": {
+   "pattern": "^p(10[1-9]|1[1-9][0-9]|[2-9][0-9]{2}|[1-9][0-9]{3,})(\\.[0-9]+)?$",
+   "type": "string"
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/MetricName/pattern",
+  "value": "^[\\x00-\\x7F]*$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/Namespace/pattern",
+  "value": "^[\\x00-\\x39\\x3B-\\x7F][\\x00-\\x7F]*$"
+ },
+ {
+  "op": "add",
   "path": "/definitions/MetricDataQuery/properties/Id/pattern",
   "value": "^([a-z])([A-Za-z0-9\\_]*)$"
  },
