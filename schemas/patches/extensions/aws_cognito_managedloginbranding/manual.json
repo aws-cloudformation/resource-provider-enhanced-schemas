@@ -1,0 +1,56 @@
+[
+ {
+  "op": "add",
+  "path": "/requiredOr",
+  "value": [
+   "Settings",
+   "UseCognitoProvidedValues"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "UseCognitoProvidedValues": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "UseCognitoProvidedValues"
+     ]
+    },
+    "then": {
+     "dependentExcluded": {
+      "UseCognitoProvidedValues": [
+       "Settings"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "UseCognitoProvidedValues": {
+       "enum": [
+        false
+       ]
+      }
+     },
+     "required": [
+      "UseCognitoProvidedValues"
+     ]
+    },
+    "then": {
+     "required": [
+      "Settings"
+     ]
+    }
+   }
+  ]
+ }
+]
