@@ -19,6 +19,80 @@
  },
  {
   "op": "add",
+  "path": "/properties/ScheduleExpression/allOf",
+  "value": [
+   {
+    "pattern": "^(?!cron\\(\\S+ \\S+ \\? \\S+ \\? \\S+\\)$)"
+   },
+   {
+    "pattern": "^(?!cron\\(\\S+ \\S+ [^\\s#]*#)"
+   },
+   {
+    "pattern": "^(?!cron\\(\\S+ \\S+ \\S+ \\S+ [^\\s#]*#[6-9] )"
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/dependencies",
+  "value": {
+   "ScheduleExpression": {
+    "properties": {
+     "EventBusName": {
+      "pattern": "^(arn:.*:event-bus/)?default$"
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Target/properties/InputPath/pattern",
+  "value": "^($|\\$(?!.*(\\.\\.|\\.\\*|\\[\\s*')))"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Target/properties/Input/pattern",
+  "value": "^(?!\\s*[A-Za-eg-mo-su-z])"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InputTransformer/properties/InputTemplate/pattern",
+  "value": "^(?!\\s*[A-Za-eg-mo-su-z])"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InputTransformer/properties/InputTemplate/allOf",
+  "value": [
+   {
+    "pattern": "^(\\s*\\{|(?![\\s\\S]*<aws\\.events\\.event\\.json>))"
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InputTransformer/properties/InputPathsMap/maxProperties",
+  "value": 100
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InputTransformer/properties/InputPathsMap/propertyNames",
+  "value": {
+   "pattern": "^[A-Za-z0-9_\\-]+$"
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InputTransformer/properties/InputPathsMap/patternProperties/[a-zA-Z0-9]+/maxLength",
+  "value": 256
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InputTransformer/properties/InputPathsMap/patternProperties/[a-zA-Z0-9]+/pattern",
+  "value": "^($|\\$(?!.*(\\.\\.|\\.\\*|\\[\\s*')))"
+ },
+ {
+  "op": "add",
   "path": "/properties/ScheduleExpression/pattern",
   "value": "^(rate\\(.+\\)|cron\\(.+\\))?$"
  }
