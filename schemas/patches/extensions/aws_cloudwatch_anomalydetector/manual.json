@@ -1,0 +1,41 @@
+[
+ {
+  "op": "add",
+  "path": "/dependentExcluded",
+  "value": {
+   "MetricMathAnomalyDetector": [
+    "SingleMetricAnomalyDetector",
+    "Dimensions",
+    "MetricName",
+    "Namespace",
+    "Stat"
+   ],
+   "SingleMetricAnomalyDetector": [
+    "Dimensions",
+    "MetricName",
+    "Namespace",
+    "Stat"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Metric/properties/Namespace/pattern",
+  "value": "^[^:]"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MetricMathAnomalyDetector/properties/MetricDataQueries/minItems",
+  "value": 2
+ },
+ {
+  "op": "add",
+  "path": "/definitions/SingleMetricAnomalyDetector/properties/Namespace/pattern",
+  "value": "^[^:]"
+ },
+ {
+  "op": "add",
+  "path": "/properties/Namespace/pattern",
+  "value": "^[^:]"
+ }
+]
