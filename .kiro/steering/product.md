@@ -47,3 +47,13 @@ the opposite failure matters too: **removing a constraint that is real** means t
 stops catching a genuine deploy error (a false negative / linter regression). Relax a
 constraint only where the service genuinely imposes no such limit — not because enforcing it
 is inconvenient, and not because one engine or one input shape happened not to hit it.
+
+## Schema false positives are fixed here, not in cfn-lint rules
+
+When cfn-lint reports an error on a valid template and the error comes from schema data
+(`requiredXor`, `oneOf`, `enum`, `pattern`, `dependentRequired`, `required`, and similar),
+the fix is a patch in this repo. cfn-lint must not add a resource-type exception to
+`src/cfnlint/rules/resources/properties/Properties.py` or another generic validator to hide
+it (example: cfn-lint PR #4818, ScalingPolicy `requiredXor`). If a cfn-lint PR or issue does
+that, say so and point to the schema patch. A cfn-lint extension or patch under
+`src/cfnlint/data/schemas/` is the only exception, when the data lives there.
