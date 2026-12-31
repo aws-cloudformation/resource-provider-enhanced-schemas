@@ -1,0 +1,31 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/MetricStreamStatisticsConfiguration/properties/AdditionalStatistics/minItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MetricStreamStatisticsConfiguration/properties/AdditionalStatistics/items/not",
+  "value": {
+   "enum": [
+    "Average",
+    "Maximum",
+    "Minimum",
+    "SampleCount",
+    "Sum"
+   ],
+   "type": "string"
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MetricStreamStatisticsConfiguration/properties/IncludeMetrics/minItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/properties/Name/pattern",
+  "value": "^[A-Za-z0-9_-]+$"
+ }
+]

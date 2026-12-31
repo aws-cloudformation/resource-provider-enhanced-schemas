@@ -1,0 +1,12 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/RuleBody/pattern",
+  "value": "^\\s*\\{"
+ },
+ {
+  "op": "add",
+  "path": "/properties/RuleName/pattern",
+  "value": "^[A-Za-z0-9][A-Za-z0-9\\-_.]{0,126}[A-Za-z0-9]$"
+ }
+]
