@@ -1,0 +1,41 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/PrefixListName/pattern",
+  "value": "^(?!com\\.amazonaws\\.|com\\.amazon\\.|com\\.aws\\.)"
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "AddressFamily": {
+       "enum": [
+        "IPv4"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "AddressFamily"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Entries": {
+       "items": {
+        "properties": {
+         "Cidr": {
+          "pattern": "^[^:]*$"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ }
+]
