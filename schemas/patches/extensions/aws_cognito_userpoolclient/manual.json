@@ -16,5 +16,476 @@
    "CUSTOM_AUTH_FLOW_ONLY",
    "USER_PASSWORD_AUTH"
   ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/ClientName/pattern",
+  "value": "^[a-zA-Z0-9_\\s+=,.@()-]+$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/CallbackURLs/items/allOf",
+  "value": [
+   {
+    "pattern": "(?i)^(?!http://(?!.*(localhost|127\\.0\\.0\\.1|\\[::1\\])))"
+   },
+   {
+    "pattern": "^[^#]*$"
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/LogoutURLs/items/allOf",
+  "value": [
+   {
+    "pattern": "(?i)^(?!http://(?!.*(localhost|127\\.0\\.0\\.1|\\[::1\\])))"
+   },
+   {
+    "pattern": "^[^#]*$"
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/WriteAttributes/items/not",
+  "value": {
+   "enum": [
+    "email_verified",
+    "phone_number_verified"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/ExplicitAuthFlows/allOf",
+  "value": [
+   {
+    "if": {
+     "contains": {
+      "enum": [
+       "ADMIN_NO_SRP_AUTH",
+       "CUSTOM_AUTH_FLOW_ONLY",
+       "USER_PASSWORD_AUTH"
+      ]
+     }
+    },
+    "then": {
+     "items": {
+      "enum": [
+       "ADMIN_NO_SRP_AUTH",
+       "CUSTOM_AUTH_FLOW_ONLY",
+       "USER_PASSWORD_AUTH"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/AllowedOAuthFlows/allOf",
+  "value": [
+   {
+    "if": {
+     "contains": {
+      "enum": [
+       "client_credentials"
+      ]
+     }
+    },
+    "then": {
+     "items": {
+      "not": {
+       "enum": [
+        "code",
+        "implicit"
+       ]
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "AllowedOAuthFlowsUserPoolClient": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "AllowedOAuthFlowsUserPoolClient"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AllowedOAuthFlows": {
+       "minItems": 1
+      },
+      "AllowedOAuthScopes": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "AllowedOAuthFlows",
+      "AllowedOAuthScopes"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "AllowedOAuthFlows": {
+       "contains": {
+        "enum": [
+         "code",
+         "implicit"
+        ]
+       }
+      }
+     },
+     "required": [
+      "AllowedOAuthFlows"
+     ]
+    },
+    "then": {
+     "properties": {
+      "CallbackURLs": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "CallbackURLs"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "AllowedOAuthFlows": {
+       "contains": {
+        "enum": [
+         "client_credentials"
+        ]
+       }
+      }
+     },
+     "required": [
+      "AllowedOAuthFlows"
+     ]
+    },
+    "then": {
+     "properties": {
+      "GenerateSecret": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "GenerateSecret"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "DefaultRedirectURI": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "DefaultRedirectURI"
+     ]
+    },
+    "then": {
+     "properties": {
+      "CallbackURLs": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "CallbackURLs"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "EnablePropagateAdditionalUserContextData": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "EnablePropagateAdditionalUserContextData"
+     ]
+    },
+    "then": {
+     "properties": {
+      "GenerateSecret": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "GenerateSecret"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TokenValidityUnits": {
+       "properties": {
+        "AccessToken": {
+         "enum": [
+          "seconds"
+         ]
+        }
+       },
+       "required": [
+        "AccessToken"
+       ]
+      }
+     },
+     "required": [
+      "TokenValidityUnits"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AccessTokenValidity": {
+       "minimum": 300
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TokenValidityUnits": {
+       "properties": {
+        "AccessToken": {
+         "enum": [
+          "minutes"
+         ]
+        }
+       },
+       "required": [
+        "AccessToken"
+       ]
+      }
+     },
+     "required": [
+      "TokenValidityUnits"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AccessTokenValidity": {
+       "minimum": 5,
+       "maximum": 1440
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "anyOf": [
+      {
+       "not": {
+        "required": [
+         "TokenValidityUnits"
+        ]
+       }
+      },
+      {
+       "properties": {
+        "TokenValidityUnits": {
+         "not": {
+          "required": [
+           "AccessToken"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TokenValidityUnits"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "AccessTokenValidity": {
+       "maximum": 24
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TokenValidityUnits": {
+       "properties": {
+        "IdToken": {
+         "enum": [
+          "seconds"
+         ]
+        }
+       },
+       "required": [
+        "IdToken"
+       ]
+      }
+     },
+     "required": [
+      "TokenValidityUnits"
+     ]
+    },
+    "then": {
+     "properties": {
+      "IdTokenValidity": {
+       "minimum": 300
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TokenValidityUnits": {
+       "properties": {
+        "IdToken": {
+         "enum": [
+          "minutes"
+         ]
+        }
+       },
+       "required": [
+        "IdToken"
+       ]
+      }
+     },
+     "required": [
+      "TokenValidityUnits"
+     ]
+    },
+    "then": {
+     "properties": {
+      "IdTokenValidity": {
+       "minimum": 5,
+       "maximum": 1440
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "anyOf": [
+      {
+       "not": {
+        "required": [
+         "TokenValidityUnits"
+        ]
+       }
+      },
+      {
+       "properties": {
+        "TokenValidityUnits": {
+         "not": {
+          "required": [
+           "IdToken"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TokenValidityUnits"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "IdTokenValidity": {
+       "maximum": 24
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TokenValidityUnits": {
+       "properties": {
+        "RefreshToken": {
+         "enum": [
+          "minutes"
+         ]
+        }
+       },
+       "required": [
+        "RefreshToken"
+       ]
+      }
+     },
+     "required": [
+      "TokenValidityUnits"
+     ]
+    },
+    "then": {
+     "properties": {
+      "RefreshTokenValidity": {
+       "minimum": 60
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "anyOf": [
+      {
+       "not": {
+        "required": [
+         "TokenValidityUnits"
+        ]
+       }
+      },
+      {
+       "properties": {
+        "TokenValidityUnits": {
+         "not": {
+          "required": [
+           "RefreshToken"
+          ]
+         }
+        }
+       },
+       "required": [
+        "TokenValidityUnits"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "RefreshTokenValidity": {
+       "maximum": 3650
+      }
+     }
+    }
+   }
+  ]
  }
 ]
