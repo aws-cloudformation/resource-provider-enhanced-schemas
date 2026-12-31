@@ -23,5 +23,37 @@
   "op": "add",
   "path": "/properties/ManagedPolicyArns/items/pattern",
   "value": "arn:(aws[a-zA-Z-]*)?:iam::(\\d{12}|[Aa][Ww][Ss]):policy/[a-zA-Z_0-9+=,.@\\-_/]+"
+ },
+ {
+  "op": "add",
+  "path": "/properties/UserName/pattern",
+  "value": "^[A-Za-z0-9+=,.@_-]+$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/Path/pattern",
+  "value": "^/([!-~]+/)?$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/PermissionsBoundary/pattern",
+  "value": "^arn:aws[a-zA-Z-]*:iam::[^:]+:policy/"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Policy/properties/PolicyName/maxLength",
+  "value": 128
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Policy/properties/PolicyName/pattern",
+  "value": "^[A-Za-z0-9+=,.@_-]+$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/ManagedPolicyArns/items/not",
+  "value": {
+   "pattern": "^arn:[^:]+:iam::aws:policy/aws-service-role/"
+  }
  }
 ]
