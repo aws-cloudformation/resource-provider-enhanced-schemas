@@ -167,11 +167,6 @@
  },
  {
   "op": "add",
-  "path": "/definitions/ServerlessV2ScalingConfiguration/properties/MaxCapacity/maximum",
-  "value": 384
- },
- {
-  "op": "add",
   "path": "/definitions/ServerlessV2ScalingConfiguration/properties/MaxCapacity/minimum",
   "value": 1
  },

@@ -74,6 +74,8 @@ def _sv2(**config):
         {"Engine": "mysql", "MasterUserPassword": "a" * 99},
         _sv2(MinCapacity=0.5, MaxCapacity=256),
         _sv2(MinCapacity=0, MaxCapacity=384, SecondsUntilAutoPause=300),
+        # The ceiling depends on the engine version, so it is a cfn-lint warning (#5284)
+        _sv2(MinCapacity=0.5, MaxCapacity=385),
         _sv2(MinCapacity=1, MaxCapacity=1),
         _sv2(MinCapacity=1.5, MaxCapacity=40.5),
         _sv2(MaxCapacity=4, SecondsUntilAutoPause=300),
@@ -114,8 +116,6 @@ def test_accepts(validator, props):
         # Serverless v2 capacity value 0.3 is not valid. It must be a multiple of 0.5.
         _sv2(MinCapacity=0.3, MaxCapacity=4),
         _sv2(MinCapacity=0.5, MaxCapacity=4.3),
-        # Serverless v2 capacity value 385.0 is not valid. ... 0.0 to 384.0.
-        _sv2(MinCapacity=0.5, MaxCapacity=385),
         # Serverless v2 maximum capacity 0.5 isn't valid. The maximum capacity must be at least 1.0.
         _sv2(MinCapacity=0.5, MaxCapacity=0.5),
         # SecondsUntilAutoPause can only be specified when minimum capacity is 0.
