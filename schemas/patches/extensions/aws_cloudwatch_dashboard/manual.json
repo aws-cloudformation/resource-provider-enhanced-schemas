@@ -1,0 +1,17 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/DashboardBody/pattern",
+  "value": "^\\s*\\{"
+ },
+ {
+  "op": "add",
+  "path": "/properties/DashboardName/maxLength",
+  "value": 255
+ },
+ {
+  "op": "add",
+  "path": "/properties/DashboardName/pattern",
+  "value": "^[A-Za-z0-9_-]*$"
+ }
+]
