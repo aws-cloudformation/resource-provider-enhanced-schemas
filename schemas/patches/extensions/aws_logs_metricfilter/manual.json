@@ -1,6 +1,102 @@
 [
  {
   "op": "add",
+  "path": "/properties/FilterName/pattern",
+  "value": "^[^:*]{1,512}$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/FilterPattern/pattern",
+  "value": "^(?!\\[)|\\]\\s*$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MetricTransformation/properties/MetricName/pattern",
+  "value": "^(?![:*$])[\\x00-\\x7F][^:*$]*$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MetricTransformation/properties/MetricNamespace/pattern",
+  "value": "^(?![Aa][Ww][Ss]/)[0-9a-zA-Z\\.\\-_\\/#]{1,256}"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MetricTransformation/dependentExcluded",
+  "value": {
+   "DefaultValue": [
+    "Dimensions"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Dimension/properties/Value/pattern",
+  "value": "^\\$"
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "MetricTransformations": {
+       "contains": {
+        "properties": {
+         "Dimensions": {
+          "minItems": 1
+         }
+        },
+        "required": [
+         "Dimensions"
+        ]
+       }
+      }
+     },
+     "required": [
+      "MetricTransformations"
+     ]
+    },
+    "then": {
+     "properties": {
+      "FilterPattern": {
+       "pattern": "^\\s*[\\[{]"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "MetricTransformations": {
+       "contains": {
+        "properties": {
+         "MetricValue": {
+          "pattern": "^\\$"
+         }
+        },
+        "required": [
+         "MetricValue"
+        ]
+       }
+      }
+     },
+     "required": [
+      "MetricTransformations"
+     ]
+    },
+    "then": {
+     "properties": {
+      "FilterPattern": {
+       "pattern": "^\\s*[\\[{]"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
   "path": "/definitions/MetricTransformation/properties/MetricValue/pattern",
   "value": "^([+-]?([0-9]*\\.?[0-9]*)|(\\$.*))$"
  }
