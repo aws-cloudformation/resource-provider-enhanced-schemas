@@ -1,0 +1,46 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "PermissionModel": {
+       "enum": [
+        "SELF_MANAGED"
+       ]
+      }
+     },
+     "required": [
+      "PermissionModel"
+     ]
+    },
+    "then": {
+     "required": [
+      "CustomerManagedRoleArn"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PermissionModel": {
+       "enum": [
+        "SERVICE_MANAGED"
+       ]
+      }
+     },
+     "required": [
+      "PermissionModel"
+     ]
+    },
+    "then": {
+     "properties": {
+      "CustomerManagedRoleArn": false
+     }
+    }
+   }
+  ]
+ }
+]

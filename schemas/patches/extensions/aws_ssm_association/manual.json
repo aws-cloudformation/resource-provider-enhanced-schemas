@@ -1,0 +1,141 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/Target/if",
+  "value": {
+   "properties": {
+    "Key": {
+     "pattern": "^(tag:|InstanceIds$)"
+    }
+   },
+   "required": [
+    "Key"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Target/then",
+  "value": {
+   "properties": {
+    "Values": {
+     "items": {
+      "minLength": 1
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/ScheduleExpression/pattern",
+  "value": "^\\s*([Rr][Aa][Tt][Ee]|[Cc][Rr][Oo][Nn]|[Aa][Tt])\\s*\\("
+ },
+ {
+  "op": "add",
+  "path": "/dependencies",
+  "value": {
+   "AutomationTargetParameterName": [
+    "Targets"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "ApplyOnlyAtCronInterval": {
+       "enum": [
+        true,
+        "true"
+       ]
+      }
+     },
+     "required": [
+      "ApplyOnlyAtCronInterval"
+     ]
+    },
+    "then": {
+     "required": [
+      "ScheduleExpression"
+     ],
+     "properties": {
+      "ScheduleExpression": {
+       "pattern": "^(?!rate\\()"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "required": [
+      "ScheduleOffset"
+     ]
+    },
+    "then": {
+     "required": [
+      "ApplyOnlyAtCronInterval"
+     ],
+     "properties": {
+      "ApplyOnlyAtCronInterval": {
+       "enum": [
+        true,
+        "true"
+       ]
+      },
+      "ScheduleExpression": {
+       "pattern": "[#Ll]"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ScheduleExpression": {
+       "pattern": "^at\\("
+      }
+     },
+     "required": [
+      "ScheduleExpression"
+     ]
+    },
+    "then": {
+     "required": [
+      "ApplyOnlyAtCronInterval"
+     ],
+     "properties": {
+      "ApplyOnlyAtCronInterval": {
+       "enum": [
+        true,
+        "true"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Name": {
+       "pattern": "^AWS-"
+      }
+     },
+     "required": [
+      "Name"
+     ]
+    },
+    "then": {
+     "properties": {
+      "DocumentVersion": {
+       "maxLength": 0
+      }
+     }
+    }
+   }
+  ]
+ }
+]
