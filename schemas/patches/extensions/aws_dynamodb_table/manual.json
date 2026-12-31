@@ -32,6 +32,357 @@
  },
  {
   "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "properties": {
+     "BillingMode": {
+      "enum": [
+       "PAY_PER_REQUEST"
+      ]
+     }
+    },
+    "required": [
+     "BillingMode"
+    ]
+   },
+   "then": {
+    "properties": {
+     "GlobalSecondaryIndexes": {
+      "items": {
+       "not": {
+        "properties": {
+         "ProvisionedThroughput": {
+          "properties": {
+           "ReadCapacityUnits": {
+            "minimum": 1
+           },
+           "WriteCapacityUnits": {
+            "minimum": 1
+           }
+          }
+         }
+        },
+        "required": [
+         "ProvisionedThroughput"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "anyOf": [
+     {
+      "not": {
+       "required": [
+        "BillingMode"
+       ]
+      }
+     },
+     {
+      "properties": {
+       "BillingMode": {
+        "enum": [
+         "PROVISIONED"
+        ]
+       }
+      },
+      "required": [
+       "BillingMode"
+      ]
+     }
+    ]
+   },
+   "then": {
+    "properties": {
+     "GlobalSecondaryIndexes": {
+      "items": {
+       "not": {
+        "properties": {
+         "OnDemandThroughput": {
+          "minProperties": 1
+         }
+        },
+        "required": [
+         "OnDemandThroughput"
+        ]
+       },
+       "required": [
+        "ProvisionedThroughput"
+       ]
+      }
+     },
+     "OnDemandThroughput": {
+      "not": {
+       "minProperties": 1
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/GlobalSecondaryIndexes/uniqueKeys",
+  "value": [
+   "IndexName"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/LocalSecondaryIndexes/uniqueKeys",
+  "value": [
+   "IndexName"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/TableName/pattern",
+  "value": "^([a-zA-Z0-9_.-]{3,255}|arn:[^:]*:.+)$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/GlobalSecondaryIndex/allOf",
+  "value": [
+   {
+    "properties": {
+     "Projection": {
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "ProjectionType": {
+           "enum": [
+            "INCLUDE"
+           ]
+          }
+         },
+         "required": [
+          "ProjectionType"
+         ]
+        },
+        "then": {
+         "properties": {
+          "NonKeyAttributes": {
+           "minItems": 1
+          }
+         },
+         "required": [
+          "NonKeyAttributes"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "ProjectionType": {
+           "enum": [
+            "ALL",
+            "KEYS_ONLY"
+           ]
+          }
+         },
+         "required": [
+          "ProjectionType"
+         ]
+        },
+        "then": {
+         "properties": {
+          "NonKeyAttributes": {
+           "maxItems": 0
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LocalSecondaryIndex/allOf",
+  "value": [
+   {
+    "properties": {
+     "Projection": {
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "ProjectionType": {
+           "enum": [
+            "INCLUDE"
+           ]
+          }
+         },
+         "required": [
+          "ProjectionType"
+         ]
+        },
+        "then": {
+         "required": [
+          "NonKeyAttributes"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "ProjectionType": {
+           "enum": [
+            "ALL",
+            "KEYS_ONLY"
+           ]
+          }
+         },
+         "required": [
+          "ProjectionType"
+         ]
+        },
+        "then": {
+         "properties": {
+          "NonKeyAttributes": {
+           "maxItems": 0
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ImportSourceSpecification/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "InputFormat": {
+       "enum": [
+        "DYNAMODB_JSON",
+        "ION"
+       ]
+      }
+     },
+     "required": [
+      "InputFormat"
+     ]
+    },
+    "then": {
+     "properties": {
+      "InputFormatOptions": {
+       "properties": {
+        "Csv": false
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Csv/properties/Delimiter/pattern",
+  "value": "^[,;:|\\t ]$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PointInTimeRecoverySpecification/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "PointInTimeRecoveryEnabled": {
+       "enum": [
+        false,
+        "false"
+       ]
+      }
+     },
+     "required": [
+      "PointInTimeRecoveryEnabled"
+     ]
+    },
+    "then": {
+     "properties": {
+      "RecoveryPeriodInDays": false
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/SSESpecification/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "SSEEnabled": {
+       "enum": [
+        false,
+        "false"
+       ]
+      }
+     },
+     "required": [
+      "SSEEnabled"
+     ]
+    },
+    "then": {
+     "properties": {
+      "SSEType": false
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TimeToLiveSpecification/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Enabled": {
+       "enum": [
+        true,
+        "true"
+       ]
+      }
+     },
+     "required": [
+      "Enabled"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AttributeName": {
+       "minLength": 1,
+       "maxLength": 255
+      }
+     },
+     "required": [
+      "AttributeName"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
   "path": "/definitions/SSESpecification/dependentRequired",
   "value": {
    "KMSMasterKeyId": [
