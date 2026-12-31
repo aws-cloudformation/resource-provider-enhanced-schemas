@@ -1,0 +1,161 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Protocol": {
+       "enum": [
+        "sqs"
+       ]
+      }
+     },
+     "required": [
+      "Protocol"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Endpoint": {
+       "pattern": "^arn:aws[a-z\\-]*:sqs:"
+      }
+     },
+     "required": [
+      "Endpoint"
+     ]
+    }
+   },
+   {
+    "if": {
+     "anyOf": [
+      {
+       "not": {
+        "required": [
+         "FilterPolicyScope"
+        ]
+       }
+      },
+      {
+       "properties": {
+        "FilterPolicyScope": {
+         "enum": [
+          "MessageAttributes"
+         ]
+        }
+       },
+       "required": [
+        "FilterPolicyScope"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "FilterPolicy": {
+       "patternProperties": {
+        "^.*$": {
+         "type": "array"
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/DeliveryPolicy/properties",
+  "value": {
+   "healthyRetryPolicy": {
+    "type": "object",
+    "properties": {
+     "backoffFunction": {
+      "enumCaseInsensitive": [
+       "arithmetic",
+       "exponential",
+       "geometric",
+       "linear"
+      ]
+     },
+     "maxDelayTarget": {
+      "maximum": 3600
+     },
+     "minDelayTarget": {
+      "minimum": 1
+     },
+     "numMaxDelayRetries": {
+      "minimum": 0
+     },
+     "numMinDelayRetries": {
+      "minimum": 0
+     },
+     "numNoDelayRetries": {
+      "minimum": 0
+     },
+     "numRetries": {
+      "minimum": 0,
+      "maximum": 100
+     }
+    }
+   },
+   "throttlePolicy": {
+    "type": "object",
+    "properties": {
+     "maxReceivesPerSecond": {
+      "minimum": 1
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/FilterPolicy/patternProperties",
+  "value": {
+   "^.*$": {
+    "minItems": 1,
+    "items": {
+     "type": [
+      "boolean",
+      "null",
+      "number",
+      "object",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/FilterPolicyScope/enumCaseInsensitive",
+  "value": [
+   "MessageAttributes",
+   "MessageBody"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/RedrivePolicy/properties",
+  "value": {
+   "deadLetterTargetArn": {
+    "type": "string",
+    "pattern": "^arn:aws[a-z\\-]*:sqs:"
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/RedrivePolicy/allOf",
+  "value": [
+   {
+    "required": [
+     "deadLetterTargetArn"
+    ]
+   }
+  ]
+ }
+]
