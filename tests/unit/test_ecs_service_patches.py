@@ -814,3 +814,29 @@ def test_accepts(validator, service):
 )
 def test_rejects(validator, service):
     assert list(validator.iter_errors(service)) != []
+
+
+def _alias(dns_name):
+    return {
+        "ServiceConnectConfiguration": {
+            "Services": [{"PortName": "web", "ClientAliases": [{"Port": 80, "DnsName": dns_name}]}]
+        }
+    }
+
+
+@pytest.mark.parametrize(
+    ("service", "valid"),
+    [
+        ({"ServiceName": "n" * 255}, True),
+        # ServiceName must match ^[a-zA-Z0-9\-_]{1,255}$, but was ...
+        ({"ServiceName": "n" * 256}, False),
+        (_alias("a" * 64), True),
+        (_alias("a" * 64 + "." + "b" * 62), True),
+        # The DNS name that you provided is invalid. ... Up to 127 characters are allowed.
+        (_alias("a" * 65), False),
+        (_alias("b." + "a" * 65), False),
+        (_alias("a" * 49 + "." + "a" * 49 + "." + "a" * 28), False),
+    ],
+)
+def test_name_length_boundaries(validator, service, valid):
+    assert validator.is_valid(service) is valid
