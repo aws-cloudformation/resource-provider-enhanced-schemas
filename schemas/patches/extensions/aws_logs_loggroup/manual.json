@@ -6,6 +6,115 @@
  },
  {
   "op": "add",
+  "path": "/properties/LogGroupName/pattern",
+  "value": "^(?![Aa][Ww][Ss]/)[.\\-_/#A-Za-z0-9]{1,512}\\Z"
+ },
+ {
+  "op": "add",
+  "path": "/properties/FieldIndexPolicies/items/properties",
+  "value": {
+   "Fields": {
+    "items": {
+     "maxLength": 100
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/FieldIndexPolicies/items/if",
+  "value": {
+   "not": {
+    "required": [
+     "FieldsV2"
+    ]
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/FieldIndexPolicies/items/then",
+  "value": {
+   "properties": {
+    "Fields": {
+     "minItems": 1
+    }
+   },
+   "required": [
+    "Fields"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/DataProtectionPolicy/properties",
+  "value": {
+   "Version": {
+    "enum": [
+     "2021-06-01"
+    ]
+   },
+   "Statement": {
+    "minItems": 2,
+    "items": {
+     "properties": {
+      "Operation": {
+       "properties": {
+        "Deidentify": {
+         "properties": {
+          "MaskConfig": {
+           "additionalProperties": false
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/DataProtectionPolicy/dependencies",
+  "value": {
+   "Statement": [
+    "Version"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/DataProtectionPolicy/if",
+  "value": {
+   "not": {
+    "required": [
+     "Configuration"
+    ]
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/DataProtectionPolicy/then",
+  "value": {
+   "properties": {
+    "Statement": {
+     "items": {
+      "properties": {
+       "DataIdentifier": {
+        "items": {
+         "pattern": "^arn:"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
   "path": "/properties/LogGroupName/minLength",
   "value": 1
  }
