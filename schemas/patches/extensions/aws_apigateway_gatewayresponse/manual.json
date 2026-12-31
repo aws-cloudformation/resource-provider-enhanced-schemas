@@ -1,0 +1,7 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/StatusCode/pattern",
+  "value": "^([1-5][0-9][0-9])?$"
+ }
+]

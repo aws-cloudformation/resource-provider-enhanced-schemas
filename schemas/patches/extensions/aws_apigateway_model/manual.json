@@ -1,0 +1,34 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/ContentType/pattern",
+  "value": "^$|^\\$default$|/"
+ },
+ {
+  "op": "add",
+  "path": "/properties/Name/pattern",
+  "value": "^[a-zA-Z0-9]*$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/Schema/properties",
+  "value": {
+   "type": {
+    "if": {
+     "type": "string"
+    },
+    "then": {
+     "enum": [
+      "array",
+      "boolean",
+      "integer",
+      "null",
+      "number",
+      "object",
+      "string"
+     ]
+    }
+   }
+  }
+ }
+]

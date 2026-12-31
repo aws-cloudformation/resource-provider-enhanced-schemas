@@ -1,0 +1,51 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/EndpointConfiguration/properties/Types/maxItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EndpointConfiguration/properties/Types/minItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EndpointConfiguration/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "VpcEndpointIds": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "VpcEndpointIds"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Types": {
+       "items": {
+        "enum": [
+         "PRIVATE"
+        ]
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/MinimumCompressionSize/minimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/properties/MinimumCompressionSize/maximum",
+  "value": 10485760
+ }
+]

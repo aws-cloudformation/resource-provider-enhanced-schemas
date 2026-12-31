@@ -1,0 +1,97 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "EndpointConfiguration": {
+       "properties": {
+        "Types": {
+         "items": {
+          "enum": [
+           "EDGE"
+          ]
+         },
+         "maxItems": 1,
+         "minItems": 1
+        }
+       },
+       "required": [
+        "Types"
+       ]
+      }
+     },
+     "required": [
+      "EndpointConfiguration"
+     ]
+    },
+    "then": {
+     "not": {
+      "required": [
+       "RegionalCertificateArn"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "EndpointConfiguration": {
+       "properties": {
+        "Types": {
+         "items": {
+          "enum": [
+           "REGIONAL"
+          ]
+         },
+         "maxItems": 1,
+         "minItems": 1
+        }
+       },
+       "required": [
+        "Types"
+       ]
+      }
+     },
+     "required": [
+      "EndpointConfiguration"
+     ]
+    },
+    "then": {
+     "not": {
+      "required": [
+       "CertificateArn"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "MutualTlsAuthentication": {
+       "required": [
+        "TruststoreUri"
+       ]
+      }
+     },
+     "required": [
+      "MutualTlsAuthentication"
+     ]
+    },
+    "then": {
+     "properties": {
+      "SecurityPolicy": {
+       "not": {
+        "enum": [
+         "TLS_1_0"
+        ]
+       }
+      }
+     }
+    }
+   }
+  ]
+ }
+]
