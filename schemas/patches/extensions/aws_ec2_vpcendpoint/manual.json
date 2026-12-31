@@ -40,28 +40,6 @@
       "RouteTableIds"
      ]
     }
-   },
-   {
-    "if": {
-     "properties": {
-      "VpcEndpointType": {
-       "enum": [
-        "Gateway"
-       ],
-       "type": "string"
-      }
-     },
-     "required": [
-      "VpcEndpointType"
-     ]
-    },
-    "then": {
-     "properties": {
-      "ServiceName": {
-       "pattern": "^(?!com\\.amazonaws\\.[a-z0-9-]+\\.(?!(s3|dynamodb)$)[^.]+$)"
-      }
-     }
-    }
    }
   ]
  }

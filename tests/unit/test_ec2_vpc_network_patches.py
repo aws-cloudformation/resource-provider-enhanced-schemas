@@ -126,6 +126,11 @@ NTP = ["1.1.1.1", "1.1.1.2", "1.1.1.3", "1.1.1.4"]
                 "ServiceName": "com.amazonaws.vpce.us-east-1.vpce-svc-1",
             },
         ),
+        # The set of gateway services can grow, so it is a cfn-lint warning (#5286)
+        (
+            "aws_ec2_vpcendpoint",
+            {"VpcEndpointType": "Gateway", "ServiceName": "com.amazonaws.ap-northeast-1.ec2"},
+        ),
         ("aws_ec2_vpcendpoint", {**GATEWAY_S3, "SubnetIds": []}),
         (
             "aws_ec2_vpcendpoint",
@@ -173,11 +178,6 @@ def test_accepts(resource, props):
         # The request must contain exactly one of gatewayId, localGatewayId, ...
         ("aws_ec2_route", {}),
         ("aws_ec2_route", {"GatewayId": "igw-1", "NatGatewayId": "nat-1"}),
-        # Endpoint type (Gateway) does not match available service types ([Interface]).
-        (
-            "aws_ec2_vpcendpoint",
-            {"VpcEndpointType": "Gateway", "ServiceName": "com.amazonaws.ap-northeast-1.ec2"},
-        ),
         # Subnet IDs are only supported for Interface and GatewayLoadBalancer type VPC Endpoints.
         ("aws_ec2_vpcendpoint", {**GATEWAY_S3, "SubnetIds": ["subnet-1"]}),
         # Route table IDs are only supported for Gateway type VPC Endpoint.
