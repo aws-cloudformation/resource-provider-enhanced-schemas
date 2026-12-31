@@ -57,11 +57,40 @@
  {
   "op": "add",
   "path": "/properties/GroupDescription/minLength",
-  "value": 0
+  "value": 1
  },
  {
   "op": "add",
   "path": "/properties/GroupDescription/pattern",
   "value": "^([a-z,A-Z,0-9,. _\\-:/()#,@[\\]+=&;\\{\\}!$*])*$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/GroupName/maxLength",
+  "value": 255
+ },
+ {
+  "op": "add",
+  "path": "/properties/GroupName/pattern",
+  "value": "^(?!sg-)"
+ },
+ {
+  "op": "add",
+  "path": "/properties/GroupName/not",
+  "value": {
+   "enum": [
+    "default"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Ingress/properties/Description/pattern",
+  "value": "^[a-zA-Z0-9._ :/()#,@\\[\\]+=&;{}!$*-]{0,255}$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Ingress/properties/IpProtocol/pattern",
+  "value": "^([Tt][Cc][Pp]|[Uu][Dd][Pp]|[Ii][Cc][Mm][Pp]|[Ii][Cc][Mm][Pp][Vv]6|[Aa][Ll][Ll]|-1|0[0-9]*|[1-9][0-9]?|1[0-9][0-9]|2[0-4][0-9]|25[0-5])$"
  }
 ]
