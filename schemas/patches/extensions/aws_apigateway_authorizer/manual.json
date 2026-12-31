@@ -1,0 +1,98 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "TOKEN",
+        "REQUEST"
+       ]
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AuthorizerUri": {
+       "pattern": "^arn:[^:]+:apigateway:[^:]+:lambda:path/"
+      }
+     },
+     "required": [
+      "AuthorizerUri"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "TOKEN",
+        "COGNITO_USER_POOLS"
+       ]
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "properties": {
+      "IdentitySource": {
+       "pattern": "^method\\.request\\.header\\."
+      }
+     },
+     "required": [
+      "IdentitySource"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "REQUEST"
+       ]
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "properties": {
+      "IdentitySource": {
+       "pattern": "^$|^(method\\.request\\.(header|querystring)|context|stageVariables)\\."
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "COGNITO_USER_POOLS"
+       ]
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "required": [
+      "ProviderARNs"
+     ]
+    }
+   }
+  ]
+ }
+]
