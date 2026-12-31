@@ -1,0 +1,16 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/TargetKeyId/not",
+  "value": {
+   "pattern": "^(alias/|arn:[^:]*:kms:[^:]*:[^:]*:alias/)"
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/AliasName/not",
+  "value": {
+   "pattern": ":"
+  }
+ }
+]
