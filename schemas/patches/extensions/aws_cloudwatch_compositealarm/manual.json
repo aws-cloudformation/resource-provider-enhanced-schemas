@@ -1,0 +1,18 @@
+[
+ {
+  "op": "add",
+  "path": "/dependencies",
+  "value": {
+   "ActionsSuppressor": [
+    "ActionsSuppressorExtensionPeriod",
+    "ActionsSuppressorWaitPeriod"
+   ],
+   "ActionsSuppressorExtensionPeriod": [
+    "ActionsSuppressor"
+   ],
+   "ActionsSuppressorWaitPeriod": [
+    "ActionsSuppressor"
+   ]
+  }
+ }
+]
