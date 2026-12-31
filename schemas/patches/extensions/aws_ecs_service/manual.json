@@ -64,44 +64,6 @@
       "MaximumPercent"
      ]
     }
-   },
-   {
-    "not": {
-     "allOf": [
-      {
-       "properties": {
-        "Strategy": {
-         "enum": [
-          "BLUE_GREEN"
-         ],
-         "type": "string"
-        }
-       },
-       "required": [
-        "Strategy"
-       ]
-      },
-      {
-       "properties": {
-        "EarlySuccessCriteria": {
-         "properties": {
-          "Enable": {
-           "enum": [
-            true
-           ]
-          }
-         },
-         "required": [
-          "Enable"
-         ]
-        }
-       },
-       "required": [
-        "EarlySuccessCriteria"
-       ]
-      }
-     ]
-    }
    }
   ]
  },

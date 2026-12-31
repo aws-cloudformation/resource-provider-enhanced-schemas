@@ -393,6 +393,23 @@ def validator():
             },
             id="sc dns ok",
         ),
+        # Strategy support can change, so it is a cfn-lint warning (#5289)
+        pytest.param(
+            {
+                "Cluster": "c",
+                "TaskDefinition": "td",
+                "LaunchType": "EC2",
+                "DeploymentConfiguration": {
+                    "Strategy": "BLUE_GREEN",
+                    "EarlySuccessCriteria": {
+                        "Enable": True,
+                        "HealthyPercent": 100,
+                        "SourceServiceRevisionCleanup": "DEFERRED",
+                    },
+                },
+            },
+            id="bg early",
+        ),
     ],
 )
 def test_accepts(validator, service):
@@ -714,22 +731,6 @@ def test_accepts(validator, service):
                 ],
             },
             id="role awsvpc",
-        ),
-        pytest.param(
-            {
-                "Cluster": "c",
-                "TaskDefinition": "td",
-                "LaunchType": "EC2",
-                "DeploymentConfiguration": {
-                    "Strategy": "BLUE_GREEN",
-                    "EarlySuccessCriteria": {
-                        "Enable": True,
-                        "HealthyPercent": 100,
-                        "SourceServiceRevisionCleanup": "DEFERRED",
-                    },
-                },
-            },
-            id="bg early",
         ),
         pytest.param(
             {
