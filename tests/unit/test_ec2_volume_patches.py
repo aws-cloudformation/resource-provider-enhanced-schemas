@@ -50,6 +50,8 @@ def validator():
         {"VolumeType": "io1", "Size": 10, "Iops": 500},
         {"VolumeType": "io1", "Size": 1280, "Iops": 64000},
         {"VolumeType": "io2", "Size": 256, "Iops": 256000},
+        # cfn-lint reports the io2 ceiling (E3671)
+        {"VolumeType": "io2", "Size": 257, "Iops": 256001},
         {"VolumeType": "io1", "SnapshotId": "snap-0123456789abcdef0"},
         {"VolumeType": "io2", "SourceVolumeId": "vol-0123456789abcdef0"},
         # minimum sizes
@@ -83,10 +85,10 @@ def test_accepts(validator, props):
         {"VolumeType": "gp3", "Size": 20, "Iops": 9000, "Throughput": 2001},
         # Throughput (MiBps) to iops ratio of 0.250333 is too high; maximum is 0.250000 MiBps per iops
         {"VolumeType": "gp3", "Size": 10, "Throughput": 751},
-        # too high for io1 and io2
+        # too high for io1, too low for io1 and io2
         {"VolumeType": "io1", "Size": 1300, "Iops": 64001},
-        {"VolumeType": "io2", "Size": 257, "Iops": 256001},
         {"VolumeType": "io1", "Size": 10, "Iops": 99},
+        {"VolumeType": "io2", "Size": 10, "Iops": 99},
         # The parameter iops must be specified for io1 volumes.
         {"VolumeType": "io1", "Size": 10},
         {"VolumeType": "io2", "Size": 10},

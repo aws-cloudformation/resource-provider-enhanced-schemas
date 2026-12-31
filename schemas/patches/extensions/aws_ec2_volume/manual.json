@@ -69,7 +69,6 @@
     "then": {
      "properties": {
       "Iops": {
-       "maximum": 256000,
        "minimum": 100
       }
      }
