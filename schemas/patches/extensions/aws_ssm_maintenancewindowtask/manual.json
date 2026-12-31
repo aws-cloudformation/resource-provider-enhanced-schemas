@@ -1,0 +1,173 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/MaintenanceWindowRunCommandParameters/dependencies",
+  "value": {
+   "NotificationConfig": [
+    "ServiceRoleArn"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "TaskType": {
+       "enum": [
+        "RUN_COMMAND"
+       ]
+      }
+     },
+     "required": [
+      "TaskType"
+     ]
+    },
+    "then": {
+     "required": [
+      "Targets"
+     ],
+     "properties": {
+      "Targets": {
+       "minItems": 1,
+       "items": {
+        "properties": {
+         "Key": {
+          "enum": [
+           "InstanceIds",
+           "WindowTargetIds"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "allOf": [
+      {
+       "properties": {
+        "TaskType": {
+         "enum": [
+          "AUTOMATION",
+          "LAMBDA",
+          "RUN_COMMAND"
+         ]
+        }
+       },
+       "required": [
+        "TaskType"
+       ]
+      },
+      {
+       "properties": {
+        "Targets": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "Targets"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "required": [
+      "MaxConcurrency",
+      "MaxErrors"
+     ]
+    }
+   },
+   {
+    "if": {
+     "allOf": [
+      {
+       "properties": {
+        "TaskType": {
+         "enum": [
+          "AUTOMATION"
+         ]
+        }
+       },
+       "required": [
+        "TaskType"
+       ]
+      },
+      {
+       "not": {
+        "required": [
+         "Targets"
+        ]
+       }
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "MaxConcurrency": false,
+      "MaxErrors": false
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TaskType": {
+       "enum": [
+        "RUN_COMMAND"
+       ]
+      }
+     },
+     "required": [
+      "TaskType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "TaskInvocationParameters": {
+       "properties": {
+        "MaintenanceWindowAutomationParameters": {
+         "additionalProperties": false
+        },
+        "MaintenanceWindowLambdaParameters": {
+         "additionalProperties": false
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TaskType": {
+       "enum": [
+        "AUTOMATION",
+        "LAMBDA",
+        "STEP_FUNCTIONS"
+       ]
+      }
+     },
+     "required": [
+      "TaskType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "TaskInvocationParameters": {
+       "properties": {
+        "MaintenanceWindowRunCommandParameters": {
+         "additionalProperties": false
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ }
+]

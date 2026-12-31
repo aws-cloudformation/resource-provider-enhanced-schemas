@@ -16,6 +16,53 @@
  },
  {
   "op": "add",
+  "path": "/properties/Schedule/pattern",
+  "value": "^([Rr][Aa][Tt][Ee]|[Cc][Rr][Oo][Nn]|[Aa][Tt])\\(.+\\)$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/Schedule/allOf",
+  "value": [
+   {
+    "pattern": "^(?!rate\\()|^rate\\(0*[1-9][0-9]*\\s?(minutes?|hours?|days?|[A-Za-z]*[A-Z][A-Za-z]*)\\)$"
+   },
+   {
+    "pattern": "^(?!at\\(.*Z\\)$)"
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/StartDate/pattern",
+  "value": "T.*([Zz]|[+-]\\d{2}(:?\\d{2})?)(\\[.*\\])?$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/EndDate/pattern",
+  "value": "T.*([Zz]|[+-]\\d{2}(:?\\d{2})?)(\\[.*\\])?$"
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "required": [
+      "ScheduleOffset"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Schedule": {
+       "pattern": "[#Ll]"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
   "path": "/properties/Duration/minimum",
   "value": 1
  }

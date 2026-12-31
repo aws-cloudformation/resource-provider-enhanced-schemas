@@ -1,0 +1,98 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Targets": {
+       "contains": {
+        "properties": {
+         "Key": {
+          "pattern": "^resource-groups:"
+         }
+        },
+        "required": [
+         "Key"
+        ]
+       }
+      }
+     },
+     "required": [
+      "Targets"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ResourceType": {
+       "enum": [
+        "RESOURCE_GROUP"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Targets": {
+       "contains": {
+        "properties": {
+         "Key": {
+          "pattern": "^(tag:|InstanceIds$)"
+         }
+        },
+        "required": [
+         "Key"
+        ]
+       }
+      }
+     },
+     "required": [
+      "Targets"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ResourceType": {
+       "enum": [
+        "INSTANCE"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Targets": {
+       "contains": {
+        "properties": {
+         "Key": {
+          "enum": [
+           "InstanceIds"
+          ]
+         }
+        },
+        "required": [
+         "Key"
+        ]
+       }
+      }
+     },
+     "required": [
+      "Targets"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Targets": {
+       "maxItems": 1
+      }
+     }
+    }
+   }
+  ]
+ }
+]
