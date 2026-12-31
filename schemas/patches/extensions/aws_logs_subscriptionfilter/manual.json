@@ -1,0 +1,47 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/FilterPattern/pattern",
+  "value": "^(?!\\[)|\\]\\s*$"
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "DestinationArn": {
+       "pattern": "^arn:aws[a-z\\-]*:(kinesis|firehose):"
+      }
+     },
+     "required": [
+      "DestinationArn"
+     ]
+    },
+    "then": {
+     "required": [
+      "RoleArn"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "DestinationArn": {
+       "pattern": "^arn:aws[a-z\\-]*:lambda:"
+      }
+     },
+     "required": [
+      "DestinationArn"
+     ]
+    },
+    "then": {
+     "properties": {
+      "RoleArn": false
+     }
+    }
+   }
+  ]
+ }
+]
