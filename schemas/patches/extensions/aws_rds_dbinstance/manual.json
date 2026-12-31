@@ -212,9 +212,6 @@
      ]
     },
     "then": {
-     "required": [
-      "DomainIAMRoleName"
-     ],
      "not": {
       "properties": {
        "DomainFqdn": {
@@ -298,25 +295,6 @@
       "MasterUserPassword": {
        "maxLength": 41
       }
-     }
-    }
-   },
-   {
-    "if": {
-     "properties": {
-      "Engine": {
-       "enum": [
-        "mariadb"
-       ]
-      }
-     },
-     "required": [
-      "Engine"
-     ]
-    },
-    "then": {
-     "properties": {
-      "Domain": false
      }
     }
    },

@@ -118,6 +118,7 @@ def _db(**props):
         {"StorageType": "gp3"},
         # Active Directory
         {"Domain": "d-1234567890", "DomainIAMRoleName": "role"},
+        {"Domain": "d-1234567890"},
         {
             "Domain": "",
             "DomainFqdn": "corp.example.com",
@@ -134,6 +135,8 @@ def _db(**props):
         {"Engine": "sqlserver-ex", "Timezone": "UTC"},
         {"LicenseModel": "postgresql-license"},
         {"Engine": "mysql", "Domain": "d-1234567890", "DomainIAMRoleName": "role"},
+        # Engine support for Domain can change, so it is a cfn-lint warning (#5283)
+        {"Engine": "mariadb", "Domain": "d-1234567890", "DomainIAMRoleName": "role"},
         {"DBName": "benchdb"},
         {"DBName": "bench_db"},
         {"Engine": "mysql", "DBName": "1abc"},
@@ -197,8 +200,6 @@ def test_accepts(validator, props):
         # The storage type io1 requires iops to be specified.
         {"StorageType": "io1"},
         {"StorageType": "io2"},
-        # IAM role provided is not valid ...
-        {"Domain": "d-1234567890"},
         # Specify the parameters for either AWS Managed Active Directory or self-managed ...
         {"Domain": "d-1234567890", "DomainIAMRoleName": "role", "DomainFqdn": "corp.example.com"},
         # Ensure all of the self-managed Active Directory parameters have been passed in.
@@ -213,8 +214,6 @@ def test_accepts(validator, props):
         {"LicenseModel": "bring-your-own-license"},
         # DBName must begin with a letter ...
         {"DBName": "1abc"},
-        # Domain is not supported for the requested engine mariadb
-        {"Engine": "mariadb", "Domain": "d-1234567890", "DomainIAMRoleName": "role"},
         # DBName must be null for engine: sqlserver-ex
         {"Engine": "sqlserver-ex", "DBName": "mydb"},
         # IAM Database Authentication is not supported for this configuration.
