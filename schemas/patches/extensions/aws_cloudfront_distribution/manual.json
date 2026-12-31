@@ -45,6 +45,468 @@
  },
  {
   "op": "add",
+  "path": "/definitions/CacheBehavior/requiredOr",
+  "value": [
+   "CachePolicyId",
+   "ForwardedValues"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CacheBehavior/properties/TrustedSigners/items/pattern",
+  "value": "^(self|-*(\\d-*){12})$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CacheBehavior/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "AllowedMethods": {
+       "contains": {
+        "enum": [
+         "DELETE",
+         "PATCH",
+         "POST",
+         "PUT"
+        ]
+       }
+      }
+     },
+     "required": [
+      "AllowedMethods"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AllowedMethods": {
+       "minItems": 7
+      }
+     }
+    }
+   },
+   {
+    "properties": {
+     "AllowedMethods": {
+      "allOf": [
+       {
+        "contains": {
+         "enum": [
+          "GET"
+         ]
+        }
+       },
+       {
+        "contains": {
+         "enum": [
+          "HEAD"
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "CachedMethods": {
+       "contains": {
+        "enum": [
+         "OPTIONS"
+        ]
+       }
+      }
+     },
+     "required": [
+      "CachedMethods"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AllowedMethods": {
+       "contains": {
+        "enum": [
+         "OPTIONS"
+        ]
+       }
+      }
+     },
+     "required": [
+      "AllowedMethods"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "GrpcConfig": {
+       "properties": {
+        "Enabled": {
+         "enum": [
+          true
+         ]
+        }
+       },
+       "required": [
+        "Enabled"
+       ]
+      }
+     },
+     "required": [
+      "GrpcConfig"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AllowedMethods": {
+       "contains": {
+        "enum": [
+         "POST"
+        ]
+       }
+      }
+     },
+     "required": [
+      "AllowedMethods"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "OriginRequestPolicyId": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "OriginRequestPolicyId"
+     ]
+    },
+    "then": {
+     "required": [
+      "CachePolicyId"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TrustedKeyGroups": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "TrustedKeyGroups"
+     ]
+    },
+    "then": {
+     "properties": {
+      "TrustedSigners": {
+       "maxItems": 0
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "required": [
+       "CachePolicyId"
+      ]
+     }
+    },
+    "then": {
+     "properties": {
+      "MinTTL": {
+       "exclusiveMinimum": -1
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DefaultCacheBehavior/requiredOr",
+  "value": [
+   "CachePolicyId",
+   "ForwardedValues"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DefaultCacheBehavior/properties/TrustedSigners/items/pattern",
+  "value": "^(self|-*(\\d-*){12})$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DefaultCacheBehavior/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "AllowedMethods": {
+       "contains": {
+        "enum": [
+         "DELETE",
+         "PATCH",
+         "POST",
+         "PUT"
+        ]
+       }
+      }
+     },
+     "required": [
+      "AllowedMethods"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AllowedMethods": {
+       "minItems": 7
+      }
+     }
+    }
+   },
+   {
+    "properties": {
+     "AllowedMethods": {
+      "allOf": [
+       {
+        "contains": {
+         "enum": [
+          "GET"
+         ]
+        }
+       },
+       {
+        "contains": {
+         "enum": [
+          "HEAD"
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "CachedMethods": {
+       "contains": {
+        "enum": [
+         "OPTIONS"
+        ]
+       }
+      }
+     },
+     "required": [
+      "CachedMethods"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AllowedMethods": {
+       "contains": {
+        "enum": [
+         "OPTIONS"
+        ]
+       }
+      }
+     },
+     "required": [
+      "AllowedMethods"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "GrpcConfig": {
+       "properties": {
+        "Enabled": {
+         "enum": [
+          true
+         ]
+        }
+       },
+       "required": [
+        "Enabled"
+       ]
+      }
+     },
+     "required": [
+      "GrpcConfig"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AllowedMethods": {
+       "contains": {
+        "enum": [
+         "POST"
+        ]
+       }
+      }
+     },
+     "required": [
+      "AllowedMethods"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "OriginRequestPolicyId": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "OriginRequestPolicyId"
+     ]
+    },
+    "then": {
+     "required": [
+      "CachePolicyId"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "TrustedKeyGroups": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "TrustedKeyGroups"
+     ]
+    },
+    "then": {
+     "properties": {
+      "TrustedSigners": {
+       "maxItems": 0
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "required": [
+       "CachePolicyId"
+      ]
+     }
+    },
+    "then": {
+     "properties": {
+      "MinTTL": {
+       "exclusiveMinimum": -1
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DistributionConfig/properties/CacheBehaviors/uniqueKeys",
+  "value": [
+   "PathPattern"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DistributionConfig/allOf",
+  "value": [
+   {
+    "if": {
+     "anyOf": [
+      {
+       "properties": {
+        "DefaultCacheBehavior": {
+         "properties": {
+          "GrpcConfig": {
+           "properties": {
+            "Enabled": {
+             "enum": [
+              true
+             ]
+            }
+           },
+           "required": [
+            "Enabled"
+           ]
+          }
+         },
+         "required": [
+          "GrpcConfig"
+         ]
+        }
+       },
+       "required": [
+        "DefaultCacheBehavior"
+       ]
+      },
+      {
+       "properties": {
+        "CacheBehaviors": {
+         "contains": {
+          "properties": {
+           "GrpcConfig": {
+            "properties": {
+             "Enabled": {
+              "enum": [
+               true
+              ]
+             }
+            },
+            "required": [
+             "Enabled"
+            ]
+           }
+          },
+          "required": [
+           "GrpcConfig"
+          ]
+         }
+        }
+       },
+       "required": [
+        "CacheBehaviors"
+       ]
+      }
+     ]
+    },
+    "then": {
+     "properties": {
+      "HttpVersion": {
+       "enum": [
+        "http2",
+        "http2and3"
+       ]
+      }
+     },
+     "required": [
+      "HttpVersion"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/FunctionAssociation/properties/EventType/enum",
+  "value": [
+   "viewer-request",
+   "viewer-response"
+  ]
+ },
+ {
+  "op": "add",
   "path": "/definitions/GeoRestriction/properties/Locations/items/enum",
   "value": [
    "AD",
