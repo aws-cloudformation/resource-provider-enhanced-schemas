@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 
 import pytest
-from jsonschema import Draft7Validator, validators
+from jsonschema import Draft7Validator, ValidationError, validators
 
 from cfn_schemas.assembly import apply_patches, translate_custom_keywords
 
-from .test_manual_patches import _load_manual, _regex_pattern
+from .test_manual_patches import EXTENSIONS_DIR, _load_manual, _regex_pattern
 
 Validator = validators.extend(Draft7Validator, {"pattern": _regex_pattern})
 
@@ -777,6 +777,38 @@ def validator():
                 },
             },
             id="confidential attestation",
+        ),
+        # Still rolling out, so both are cfn-lint warnings (#5287 and #5288)
+        pytest.param(
+            {
+                "RequiresCompatibilities": ["FARGATE"],
+                "NetworkMode": "awsvpc",
+                "Cpu": "256",
+                "Memory": "512",
+                "ExecutionRoleArn": "arn:aws:iam::1:role/x",
+                "ContainerDefinitions": [
+                    {"Name": "app", "Image": "public.ecr.aws/nginx/nginx:latest"}
+                ],
+                "TrustedExecutionConfiguration": {"IsolationMode": "ISOLATED_SANDBOX"},
+            },
+            id="isolated fargate",
+        ),
+        pytest.param(
+            {
+                "RequiresCompatibilities": ["MANAGED_INSTANCES"],
+                "NetworkMode": "awsvpc",
+                "Cpu": "256",
+                "Memory": "512",
+                "ExecutionRoleArn": "arn:aws:iam::1:role/x",
+                "ContainerDefinitions": [
+                    {"Name": "app", "Image": "public.ecr.aws/nginx/nginx:latest"}
+                ],
+                "TrustedExecutionConfiguration": {
+                    "IsolationMode": "ISOLATED_SANDBOX",
+                    "AttestationPolicy": "e30=",
+                },
+            },
+            id="isolated attestation",
         ),
     ],
 )
@@ -1752,47 +1784,40 @@ def test_accepts(validator, td):
             },
             id="gpu mixed",
         ),
-        pytest.param(
-            {
-                "RequiresCompatibilities": ["FARGATE"],
-                "NetworkMode": "awsvpc",
-                "Cpu": "256",
-                "Memory": "512",
-                "ExecutionRoleArn": "arn:aws:iam::1:role/x",
-                "ContainerDefinitions": [
-                    {"Name": "app", "Image": "public.ecr.aws/nginx/nginx:latest"}
-                ],
-                "TrustedExecutionConfiguration": {"IsolationMode": "ISOLATED_SANDBOX"},
-            },
-            id="isolated fargate",
-        ),
-        pytest.param(
-            {
-                "RequiresCompatibilities": ["MANAGED_INSTANCES"],
-                "NetworkMode": "awsvpc",
-                "Cpu": "256",
-                "Memory": "512",
-                "ExecutionRoleArn": "arn:aws:iam::1:role/x",
-                "ContainerDefinitions": [
-                    {"Name": "app", "Image": "public.ecr.aws/nginx/nginx:latest"}
-                ],
-                "TrustedExecutionConfiguration": {
-                    "IsolationMode": "ISOLATED_SANDBOX",
-                    "AttestationPolicy": "e30=",
-                },
-            },
-            id="isolated attestation",
-        ),
     ],
 )
 def test_rejects(validator, td):
     assert list(validator.iter_errors(td)) != []
 
 
-def test_container_names_are_unique_by_name():
-    ops = _load_manual("aws_ecs_taskdefinition")
-    assert {
-        "op": "add",
-        "path": "/properties/ContainerDefinitions/uniqueKeys",
-        "value": ["Name"],
-    } in ops
+def _unique_keys(validator, keys, instance, schema):
+    if validator.is_type(instance, "array"):
+        names = [tuple(item.get(key) for key in keys) for item in instance]
+        if len(names) != len(set(names)):
+            yield ValidationError(f"array items are not unique for keys {keys!r}")
+
+
+_APP = {"Name": "app", "Image": "public.ecr.aws/nginx/nginx:latest", "Memory": 128}
+
+
+@pytest.mark.parametrize(
+    ("containers", "valid"),
+    [
+        ([_APP, {**_APP, "Name": "web"}], True),
+        # The service accepts containers that are identical in full.
+        ([_APP, _APP], True),
+        # ... and rejects a name shared by containers with different settings.
+        ([_APP, {**_APP, "Memory": 256}], False),
+    ],
+)
+def test_container_names_are_unique_unless_identical(containers, valid):
+    base = json.loads(json.dumps(BASE))
+    base["properties"]["ContainerDefinitions"]["uniqueItems"] = True
+    provider = EXTENSIONS_DIR.parent.joinpath(
+        "providers", "aws_ecs_taskdefinition", "containerdefinitions_uniqueitems.json"
+    )
+    patched = apply_patches(base, json.loads(provider.read_text()))
+    patched = apply_patches(patched, _load_manual("aws_ecs_taskdefinition"))
+    # uniqueKeys has no Draft-7 form, so check the untranslated schema.
+    checker = validators.extend(Validator, {"uniqueKeys": _unique_keys})(patched)
+    assert checker.is_valid({"ContainerDefinitions": containers}) is valid

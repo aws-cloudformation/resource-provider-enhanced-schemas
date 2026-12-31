@@ -13,13 +13,6 @@
  },
  {
   "op": "add",
-  "path": "/properties/ContainerDefinitions/uniqueKeys",
-  "value": [
-   "Name"
-  ]
- },
- {
-  "op": "add",
   "path": "/definitions/ContainerDefinition/properties/Name/pattern",
   "value": "^[a-zA-Z0-9_-]{1,255}$"
  },
@@ -334,28 +327,6 @@
      },
      "required": [
       "ProxyConfigurationProperties"
-     ]
-    }
-   }
-  ]
- },
- {
-  "op": "add",
-  "path": "/definitions/TrustedExecutionConfiguration/allOf",
-  "value": [
-   {
-    "not": {
-     "properties": {
-      "IsolationMode": {
-       "enum": [
-        "ISOLATED_SANDBOX"
-       ],
-       "type": "string"
-      }
-     },
-     "required": [
-      "IsolationMode",
-      "AttestationPolicy"
      ]
     }
    }
@@ -1025,33 +996,17 @@
    {
     "if": {
      "properties": {
-      "TrustedExecutionConfiguration": {
-       "properties": {
-        "IsolationMode": {
-         "enum": [
-          "ISOLATED_SANDBOX"
-         ],
-         "type": "string"
-        }
-       },
-       "required": [
-        "IsolationMode"
-       ]
+      "ContainerDefinitions": {
+       "uniqueItems": true
       }
-     },
-     "required": [
-      "TrustedExecutionConfiguration"
-     ]
+     }
     },
     "then": {
      "properties": {
-      "RequiresCompatibilities": {
-       "items": {
-        "enum": [
-         "MANAGED_INSTANCES"
-        ],
-        "type": "string"
-       }
+      "ContainerDefinitions": {
+       "uniqueKeys": [
+        "Name"
+       ]
       }
      }
     }
