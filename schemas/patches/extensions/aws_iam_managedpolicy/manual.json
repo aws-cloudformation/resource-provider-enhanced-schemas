@@ -1,6 +1,16 @@
 [
  {
   "op": "add",
+  "path": "/properties/ManagedPolicyName/maxLength",
+  "value": 128
+ },
+ {
+  "op": "add",
+  "path": "/properties/ManagedPolicyName/pattern",
+  "value": "^[A-Za-z0-9+=,.@_-]+$"
+ },
+ {
+  "op": "add",
   "path": "/properties/PolicyDocument",
   "value": {
    "format": "json"
