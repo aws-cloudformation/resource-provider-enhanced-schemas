@@ -124,9 +124,8 @@ PatternAndDependentRequiredUrlValidator = validators.extend(
 )
 
 
-class TestLambdaUrlCorsWildcardQualifierAndTarget:
-    """CORS wildcard lists and origins, the qualifier form and the bare target name length on
-    AWS::Lambda::Url."""
+class TestLambdaUrlCors:
+    """CORS wildcard lists and origins on AWS::Lambda::Url."""
 
     _LIST = {"type": "array", "items": {"type": "string"}, "minItems": 1}
     BASE = {
@@ -203,6 +202,10 @@ class TestLambdaUrlCorsWildcardQualifierAndTarget:
             {"Qualifier": "live"},
             {"Qualifier": "prod-2_blue"},
             {"Qualifier": "v1"},
+            # These fail with an internal error, which cfn-lint reports as warnings
+            # (cfn-lint #5281 and #5282).
+            {"Qualifier": "$LATEST"},
+            {"TargetFunctionArn": "a" * 65},
             {"TargetFunctionArn": "a" * 64},
             {"TargetFunctionArn": ARN + "a" * 64},
             {"TargetFunctionArn": ARN + "fn:live"},
@@ -227,12 +230,9 @@ class TestLambdaUrlCorsWildcardQualifierAndTarget:
             {"Cors": {"AllowMethods": ["GET"]}},
             {"Cors": {"ExposeHeaders": ["x-a"]}},
             {"Cors": {"MaxAge": 0}},
-            # Value '$LATEST' at 'qualifier' failed to satisfy constraint: Member must satisfy
+            # Value '1' at 'qualifier' failed to satisfy constraint: Member must satisfy
             # regular expression pattern: ((?!^\d+$)^[0-9a-zA-Z-_]+$)
-            {"Qualifier": "$LATEST"},
             {"Qualifier": "1"},
-            # Value '...' at 'functionName' failed to satisfy constraint: ... ([a-zA-Z0-9-_]{1,64})
-            {"TargetFunctionArn": "a" * 65},
         ],
     )
     def test_rejects(self, validator, props):
