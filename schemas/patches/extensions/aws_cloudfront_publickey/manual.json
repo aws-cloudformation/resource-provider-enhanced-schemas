@@ -1,0 +1,7 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/PublicKeyConfig/properties/EncodedKey/pattern",
+  "value": "-----BEGIN "
+ }
+]

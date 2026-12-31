@@ -1,0 +1,34 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/FunctionCode/minLength",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/FunctionConfig/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Runtime": {
+       "enum": [
+        "cloudfront-js-1.0"
+       ]
+      }
+     },
+     "required": [
+      "Runtime"
+     ]
+    },
+    "then": {
+     "properties": {
+      "KeyValueStoreAssociations": {
+       "maxItems": 0
+      }
+     }
+    }
+   }
+  ]
+ }
+]
