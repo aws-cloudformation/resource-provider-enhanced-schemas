@@ -1,0 +1,127 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/HostedRotationLambda/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "MasterSecretArn": {
+       "pattern": "\\S"
+      },
+      "SuperuserSecretArn": {
+       "pattern": "\\S"
+      }
+     },
+     "required": [
+      "MasterSecretArn",
+      "SuperuserSecretArn"
+     ]
+    },
+    "then": {
+     "dependentExcluded": {
+      "MasterSecretArn": [
+       "SuperuserSecretArn"
+      ],
+      "SuperuserSecretArn": [
+       "MasterSecretArn"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RotationRules/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Duration": {
+       "not": {
+        "maxLength": 0
+       }
+      }
+     },
+     "required": [
+      "Duration"
+     ]
+    },
+    "then": {
+     "requiredOr": [
+      "AutomaticallyAfterDays",
+      "ScheduleExpression"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ScheduleExpression": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "ScheduleExpression"
+     ]
+    },
+    "then": {
+     "dependentExcluded": {
+      "ScheduleExpression": [
+       "AutomaticallyAfterDays"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RotationRules/properties/AutomaticallyAfterDays/maximum",
+  "value": 1000
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RotationRules/properties/AutomaticallyAfterDays/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RotationRules/properties/Duration/not",
+  "value": {
+   "pattern": "^0*(0|2[5-9]|[3-9]\\d|[1-9]\\d{2,})h$"
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RotationRules/properties/ScheduleExpression/allOf",
+  "value": [
+   {
+    "not": {
+     "pattern": "^rate\\(\\d+ minutes?\\)$"
+    }
+   },
+   {
+    "not": {
+     "pattern": "^rate\\(0*([0-3]|2[4-9]|[3-9]\\d|[1-9]\\d{2,}) hours?\\)$"
+    }
+   },
+   {
+    "not": {
+     "pattern": "^rate\\(0*(100[1-9]|10[1-9]\\d|1[1-9]\\d{2}|[2-9]\\d{3}|[1-9]\\d{4,}) days?\\)$"
+    }
+   },
+   {
+    "not": {
+     "pattern": "^cron\\(0*[1-9]\\d* "
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/RotationLambdaARN/pattern",
+  "value": "^(arn:aws[a-z\\-]*:lambda:[^:]*:[^:]*:function:.+)?$"
+ }
+]
