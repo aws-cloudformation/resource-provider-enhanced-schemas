@@ -12,6 +12,7 @@ from jsonschema import Draft7Validator
 from cfn_schemas.assembly import (
     apply_patches,
     assemble_schema,
+    assemble_standard_patches,
     translate_custom_keywords,
     translate_patch_op,
 )
@@ -304,6 +305,73 @@ class TestTranslatePatchOp:
         result = apply_patches(base, std)
         assert "requiredXor" not in result
         assert result["oneOf"] == [{"required": ["A"], "properties": {"A": {"minItems": 1}}}, {"required": ["B"], "properties": {"B": {"minItems": 1}}}]
+
+
+class TestAssembleStandardPatches:
+    @staticmethod
+    def _run(tmp_path, ops):
+        patch = tmp_path / "schemas" / "patches" / "providers" / "t" / "manual.json"
+        patch.parent.mkdir(parents=True)
+        patch.write_text(json.dumps(ops))
+        out = tmp_path / "out"
+        assemble_standard_patches(tmp_path / "schemas", out)
+        return json.loads((out / "providers" / "t" / "manual.json").read_text())
+
+    def test_allof_collision_is_concatenated(self, tmp_path):
+        got = self._run(tmp_path, [
+            {"op": "add", "path": "/dependentExcluded", "value": {"A": ["B"]}},
+            {"op": "add", "path": "/allOf", "value": [{"required": ["C"]}]},
+        ])
+        assert len(got) == 1
+        assert got[0]["path"] == "/allOf"
+        assert len(got[0]["value"]) == 2
+        assert {"required": ["C"]} in got[0]["value"]
+
+    def test_dependencies_collision_root_is_merged(self, tmp_path):
+        got = self._run(tmp_path, [
+            {"op": "add", "path": "/dependentRequired", "value": {"A": ["B"]}},
+            {"op": "add", "path": "/dependencies", "value": {"C": ["D"]}},
+        ])
+        assert len(got) == 1
+        assert got[0]["path"] == "/dependencies"
+        assert set(got[0]["value"]) == {"A", "C"}
+        assert got[0]["value"]["C"] == ["D"]
+
+    def test_dependencies_collision_nested_repeated_key_uses_allof(self, tmp_path):
+        base = "/definitions/RecordSet"
+        got = self._run(tmp_path, [
+            {"op": "add", "path": base + "/dependentRequired", "value": {"A": ["B"]}},
+            {"op": "add", "path": base + "/dependencies", "value": {"A": ["C"]}},
+        ])
+        assert len(got) == 1
+        assert got[0]["path"] == base + "/dependencies"
+        assert list(got[0]["value"]) == ["A"]
+        assert got[0]["value"]["A"]["allOf"][1] == {"required": ["C"]}
+
+    def test_same_source_repeated_add_is_unchanged(self, tmp_path):
+        ops = [
+            {"op": "add", "path": "/allOf", "value": [{"required": ["A"]}]},
+            {"op": "add", "path": "/allOf", "value": [{"required": ["B"]}]},
+        ]
+        assert self._run(tmp_path, ops) == ops
+
+    def test_intervening_op_on_path_prevents_merge(self, tmp_path):
+        got = self._run(tmp_path, [
+            {"op": "add", "path": "/dependentExcluded", "value": {"A": ["B"]}},
+            {"op": "remove", "path": "/allOf"},
+            {"op": "add", "path": "/allOf", "value": [{"required": ["C"]}]},
+        ])
+        assert [o["op"] for o in got] == ["add", "remove", "add"]
+
+    def test_real_patches_have_no_duplicate_add_paths(self, tmp_path):
+        out = tmp_path / "out"
+        schemas = Path(__file__).resolve().parents[2] / "schemas"
+        assemble_standard_patches(schemas, out)
+        dupes = []
+        for f in out.rglob("*.json"):
+            paths = [o["path"] for o in json.loads(f.read_text()) if o["op"] == "add"]
+            dupes += [(f.name, p) for p in set(paths) if paths.count(p) > 1]
+        assert dupes == []
 
 
 class TestLifecycleGenerator:
