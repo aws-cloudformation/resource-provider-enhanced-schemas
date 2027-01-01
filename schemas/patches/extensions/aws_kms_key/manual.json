@@ -6,6 +6,180 @@
  },
  {
   "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "EnableKeyRotation": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "EnableKeyRotation"
+     ]
+    },
+    "then": {
+     "properties": {
+      "KeySpec": {
+       "not": {
+        "enum": [
+         "HMAC_256",
+         "RSA_2048"
+        ]
+       }
+      },
+      "Origin": {
+       "not": {
+        "enum": [
+         "EXTERNAL"
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "KeySpec": {
+       "enum": [
+        "ECC_NIST_P256",
+        "HMAC_256",
+        "ML_DSA_44"
+       ]
+      }
+     },
+     "required": [
+      "KeySpec"
+     ]
+    },
+    "then": {
+     "required": [
+      "KeyUsage"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "KeySpec": {
+       "enum": [
+        "HMAC_256"
+       ]
+      }
+     },
+     "required": [
+      "KeySpec"
+     ]
+    },
+    "then": {
+     "properties": {
+      "KeyUsage": {
+       "not": {
+        "enum": [
+         "ENCRYPT_DECRYPT",
+         "SIGN_VERIFY"
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "KeyUsage": {
+       "enum": [
+        "GENERATE_VERIFY_MAC"
+       ]
+      }
+     },
+     "required": [
+      "KeyUsage"
+     ]
+    },
+    "then": {
+     "properties": {
+      "KeySpec": {
+       "not": {
+        "enum": [
+         "ECC_NIST_P256",
+         "RSA_2048",
+         "SYMMETRIC_DEFAULT"
+        ]
+       }
+      }
+     },
+     "required": [
+      "KeySpec"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "KeyUsage": {
+       "enum": [
+        "KEY_AGREEMENT"
+       ]
+      }
+     },
+     "required": [
+      "KeyUsage"
+     ]
+    },
+    "then": {
+     "properties": {
+      "KeySpec": {
+       "not": {
+        "enum": [
+         "ECC_SECG_P256K1",
+         "RSA_2048",
+         "SYMMETRIC_DEFAULT"
+        ]
+       }
+      }
+     },
+     "required": [
+      "KeySpec"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "KeyUsage": {
+       "enum": [
+        "SIGN_VERIFY"
+       ]
+      }
+     },
+     "required": [
+      "KeyUsage"
+     ]
+    },
+    "then": {
+     "properties": {
+      "KeySpec": {
+       "not": {
+        "enum": [
+         "SYMMETRIC_DEFAULT"
+        ]
+       }
+      }
+     },
+     "required": [
+      "KeySpec"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
   "path": "/properties/PendingWindowInDays/minimum",
   "value": 7
  }
