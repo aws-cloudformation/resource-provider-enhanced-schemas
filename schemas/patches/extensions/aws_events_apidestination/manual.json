@@ -4,7 +4,7 @@
   "path": "/properties/InvocationEndpoint/allOf",
   "value": [
    {
-    "pattern": "^[Hh][Tt][Tt][Pp][Ss]://"
+    "pattern": "^([Hh][Tt][Tt][Pp][Ss]://|(?![A-Za-z][A-Za-z0-9+.-]*://))"
    }
   ]
  }

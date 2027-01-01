@@ -62,6 +62,8 @@ def _bus_dlq(arn):
     [
         ("apidestination", {"InvocationEndpoint": "https://example.com/x/*"}),
         ("apidestination", {"InvocationEndpoint": "HTTPS://example.com/x"}),
+        ("apidestination", {"InvocationEndpoint": "example.com/x"}),
+        ("apidestination", {"InvocationEndpoint": "example.com:8443/x"}),
         ("archive", {"SourceArn": f"arn:aws:events:{ACCOUNT}:event-bus/default"}),
         ("connection", {"AuthorizationType": "API_KEY", "AuthParameters": API_KEY}),
         ("connection", {"AuthorizationType": "BASIC", "AuthParameters": BASIC}),
@@ -84,6 +86,9 @@ def test_valid(check, resource, props):
         # Parameter InvocationEndpoint is not valid. Reason: Endpoint 'http://example.com/x' is
         # not valid
         ("apidestination", {"InvocationEndpoint": "http://example.com/x"}),
+        ("apidestination", {"InvocationEndpoint": "HTTP://example.com/x"}),
+        ("apidestination", {"InvocationEndpoint": "ftp://example.com/x"}),
+        ("apidestination", {"InvocationEndpoint": "wss://example.com/x"}),
         # Value 'arn:aws:sqs:...' at 'eventSourceArn' failed to satisfy constraint
         ("archive", {"SourceArn": f"arn:aws:sqs:{ACCOUNT}:q"}),
         # Parameter EventSourceArn is not valid. Reason: Must contain an event bus ARN.
