@@ -1,0 +1,39 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/AccountTakeoverActionType/properties/EventAction/enum",
+  "value": [
+   "BLOCK",
+   "MFA_IF_CONFIGURED",
+   "MFA_REQUIRED",
+   "NO_ACTION"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CompromisedCredentialsActionsType/properties/EventAction/enum",
+  "value": [
+   "BLOCK",
+   "NO_ACTION"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CompromisedCredentialsRiskConfigurationType/properties/EventFilter/items/enum",
+  "value": [
+   "PASSWORD_CHANGE",
+   "SIGN_IN",
+   "SIGN_UP"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RiskExceptionConfigurationType/properties/BlockedIPRangeList/items/pattern",
+  "value": "/"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RiskExceptionConfigurationType/properties/SkippedIPRangeList/items/pattern",
+  "value": "/"
+ }
+]
