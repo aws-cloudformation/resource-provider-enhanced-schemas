@@ -1,0 +1,48 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "ReplicationConfig": {
+       "properties": {
+        "State": {
+         "enum": [
+          "ENABLED"
+         ]
+        }
+       },
+       "required": [
+        "State"
+       ]
+      }
+     },
+     "required": [
+      "ReplicationConfig"
+     ]
+    },
+    "then": {
+     "required": [
+      "RoleArn"
+     ]
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "required": [
+       "ReplicationConfig"
+      ]
+     }
+    },
+    "then": {
+     "required": [
+      "RoleArn"
+     ]
+    }
+   }
+  ]
+ }
+]

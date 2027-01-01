@@ -3,5 +3,83 @@
   "op": "add",
   "path": "/definitions/Parameter/properties/Value/pattern",
   "value": "^[ \\t]*[\\x20-\\x7E]+([ \\t]+[\\x20-\\x7E]+)*[ \\t]*$"
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "AuthorizationType": {
+       "enum": [
+        "API_KEY"
+       ]
+      }
+     },
+     "required": [
+      "AuthorizationType",
+      "AuthParameters"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AuthParameters": {
+       "required": [
+        "ApiKeyAuthParameters"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "AuthorizationType": {
+       "enum": [
+        "BASIC"
+       ]
+      }
+     },
+     "required": [
+      "AuthorizationType",
+      "AuthParameters"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AuthParameters": {
+       "required": [
+        "BasicAuthParameters"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "AuthorizationType": {
+       "enum": [
+        "OAUTH_CLIENT_CREDENTIALS"
+       ]
+      }
+     },
+     "required": [
+      "AuthorizationType",
+      "AuthParameters"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AuthParameters": {
+       "required": [
+        "OAuthParameters"
+       ]
+      }
+     }
+    }
+   }
+  ]
  }
 ]

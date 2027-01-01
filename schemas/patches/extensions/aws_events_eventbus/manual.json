@@ -1,0 +1,16 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/DeadLetterConfig/properties/Arn/pattern",
+  "value": "^arn:aws[a-z\\-]*:sqs:"
+ },
+ {
+  "op": "add",
+  "path": "/properties/Name/allOf",
+  "value": [
+   {
+    "pattern": "^(aws\\.partner/|[^/]*$)"
+   }
+  ]
+ }
+]
