@@ -125,6 +125,10 @@ def global_table():
             {"GlobalTableSourceArn": "arn:aws:dynamodb:us-west-2:1:table/t", **_replicas("a")},
             id="replica of a table in another account",
         ),
+        pytest.param(
+            _on_demand(TableName="arn:aws:dynamodb:us-east-1:123456789012:table/t"),
+            id="ARN as name",
+        ),
         pytest.param(_on_demand("us-east-1", "us-west-2", **STREAM), id="two replicas"),
         pytest.param(
             {
@@ -175,11 +179,6 @@ def test_global_table_valid(global_table, props):
         # Value at 'tableName' failed to satisfy constraint: Member must satisfy regular
         # expression pattern: [a-zA-Z0-9_.-]+
         pytest.param(_on_demand(TableName="my table"), id="name characters"),
-        # Provided Arn is not a DynamoDB resource arn
-        pytest.param(
-            _on_demand(TableName="arn:aws:dynamodb:us-east-1:123456789012:table/t"),
-            id="ARN as name",
-        ),
         # Member must have length greater than or equal to 3
         pytest.param(_on_demand(TableName="ab"), id="2 character name"),
         pytest.param(_on_demand(TableName="a" * 256), id="256 character name"),
