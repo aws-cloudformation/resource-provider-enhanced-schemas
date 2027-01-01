@@ -100,6 +100,20 @@ def method():
         pytest.param(_integration({"Uri": "not-a-url"}), id="integration without a type"),
         pytest.param({"AuthorizationScopes": ["a/b"]}, id="scopes without an authorization type"),
         pytest.param(_integration({"Type": "MOCK"}), id="MOCK"),
+        *[
+            pytest.param(
+                _integration({"Type": "MOCK"}, IntegrationHttpMethod=verb), id=f"MOCK {verb!r}"
+            )
+            for verb in ("", " ", "FOO")
+        ],
+        *[
+            pytest.param(_integration(HTTP, Credentials=value), id=f"credentials {value!r}")
+            for value in (
+                "",
+                " arn:aws:iam::123456789012:role/r",
+                "ARN:aws:iam::123456789012:role/r",
+            )
+        ],
         pytest.param(_integration(LAMBDA), id="AWS_PROXY"),
         pytest.param(
             _integration(
@@ -172,7 +186,18 @@ def test_method_valid(method, props):
     [
         # Invalid HttpMethod specified. Valid options are GET,PUT,POST,DELETE,PATCH,OPTIONS,HEAD,ANY
         pytest.param({"HttpMethod": "FOO"}, id="unknown verb"),
-        pytest.param(_integration(HTTP, IntegrationHttpMethod="FOO"), id="unknown backend verb"),
+        *[
+            pytest.param(
+                _integration(base, Type=kind, IntegrationHttpMethod=verb), id=f"{kind} {verb!r}"
+            )
+            for kind, base in (
+                ("AWS", LAMBDA),
+                ("AWS_PROXY", LAMBDA),
+                ("HTTP", HTTP),
+                ("HTTP_PROXY", HTTP),
+            )
+            for verb in ("", "FOO")
+        ],
         # Invalid Method identifier specified
         pytest.param({"HttpMethod": "get"}, id="lower-case verb"),
         # Enumeration value for HttpMethod must be non-empty

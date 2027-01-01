@@ -2,21 +2,7 @@
  {
   "op": "add",
   "path": "/definitions/Integration/properties/Credentials/pattern",
-  "value": "^(arn:[^:]*:|$)"
- },
- {
-  "op": "add",
-  "path": "/definitions/Integration/properties/IntegrationHttpMethod/enumCaseInsensitive",
-  "value": [
-   "ANY",
-   "DELETE",
-   "GET",
-   "HEAD",
-   "OPTIONS",
-   "PATCH",
-   "POST",
-   "PUT"
-  ]
+  "value": "^\\s*$|:"
  },
  {
   "op": "add",
@@ -44,6 +30,20 @@
      ]
     },
     "then": {
+     "properties": {
+      "IntegrationHttpMethod": {
+       "enumCaseInsensitive": [
+        "ANY",
+        "DELETE",
+        "GET",
+        "HEAD",
+        "OPTIONS",
+        "PATCH",
+        "POST",
+        "PUT"
+       ]
+      }
+     },
      "required": [
       "IntegrationHttpMethod"
      ]
