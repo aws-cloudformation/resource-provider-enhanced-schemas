@@ -1,0 +1,213 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/Integration/properties/Credentials/pattern",
+  "value": "^\\s*$|:"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Integration/properties/RequestParameters/patternProperties/[a-zA-Z0-9]+/pattern",
+  "value": "^('|method\\.request\\.|context\\.|stageVariables\\.)"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Integration/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "AWS",
+        "AWS_PROXY",
+        "HTTP",
+        "HTTP_PROXY"
+       ]
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "properties": {
+      "IntegrationHttpMethod": {
+       "enumCaseInsensitive": [
+        "ANY",
+        "DELETE",
+        "GET",
+        "HEAD",
+        "OPTIONS",
+        "PATCH",
+        "POST",
+        "PUT"
+       ]
+      }
+     },
+     "required": [
+      "IntegrationHttpMethod"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "AWS",
+        "AWS_PROXY"
+       ]
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Uri": {
+       "pattern": ":(path|action)/"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "HTTP",
+        "HTTP_PROXY"
+       ]
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Uri": {
+       "pattern": "^https?://"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ConnectionType": {
+       "enum": [
+        "VPC_LINK"
+       ]
+      }
+     },
+     "required": [
+      "ConnectionType"
+     ]
+    },
+    "then": {
+     "required": [
+      "ConnectionId"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/HttpMethod/enum",
+  "value": [
+   "ANY",
+   "DELETE",
+   "GET",
+   "HEAD",
+   "OPTIONS",
+   "PATCH",
+   "POST",
+   "PUT"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/RequestParameters/propertyNames",
+  "value": {
+   "pattern": "^method\\.request\\.(header|path|querystring)\\."
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "AuthorizationType": {
+       "enum": [
+        "COGNITO_USER_POOLS",
+        "CUSTOM"
+       ]
+      }
+     },
+     "required": [
+      "AuthorizationType"
+     ]
+    },
+    "then": {
+     "required": [
+      "AuthorizerId"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "AuthorizationType": {
+       "enum": [
+        "AWS_IAM",
+        "CUSTOM",
+        "NONE"
+       ]
+      }
+     },
+     "required": [
+      "AuthorizationType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AuthorizationScopes": {
+       "maxItems": 0
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Integration": {
+       "properties": {
+        "CacheKeyParameters": {
+         "contains": {
+          "pattern": "^method\\.request\\.querystring\\."
+         }
+        }
+       },
+       "required": [
+        "CacheKeyParameters"
+       ]
+      }
+     },
+     "required": [
+      "Integration"
+     ]
+    },
+    "then": {
+     "required": [
+      "RequestParameters"
+     ]
+    }
+   }
+  ]
+ }
+]
