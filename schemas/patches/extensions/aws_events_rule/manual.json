@@ -254,13 +254,36 @@
  },
  {
   "op": "add",
+  "path": "/definitions/RedshiftDataParameters/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Sqls": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "Sql",
+      "Sqls"
+     ]
+    },
+    "then": {
+     "dependentExcluded": {
+      "Sql": [
+       "Sqls"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
   "path": "/definitions/RedshiftDataParameters/dependentExcluded",
   "value": {
    "DbUser": [
     "SecretManagerArn"
-   ],
-   "Sql": [
-    "Sqls"
    ]
   }
  },
