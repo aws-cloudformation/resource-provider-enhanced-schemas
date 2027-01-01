@@ -1,0 +1,187 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "ProviderType": {
+       "enum": [
+        "Google"
+       ]
+      }
+     },
+     "required": [
+      "ProviderType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ProviderName": {
+       "enum": [
+        "Google"
+       ]
+      },
+      "ProviderDetails": {
+       "required": [
+        "authorize_scopes",
+        "client_id",
+        "client_secret"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ProviderType": {
+       "enum": [
+        "Facebook"
+       ]
+      }
+     },
+     "required": [
+      "ProviderType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ProviderName": {
+       "enum": [
+        "Facebook"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ProviderType": {
+       "enum": [
+        "LoginWithAmazon"
+       ]
+      }
+     },
+     "required": [
+      "ProviderType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ProviderName": {
+       "enum": [
+        "LoginWithAmazon"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ProviderType": {
+       "enum": [
+        "SignInWithApple"
+       ]
+      }
+     },
+     "required": [
+      "ProviderType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ProviderName": {
+       "enum": [
+        "SignInWithApple"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ProviderType": {
+       "enum": [
+        "OIDC"
+       ]
+      }
+     },
+     "required": [
+      "ProviderType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ProviderDetails": {
+       "patternProperties": {
+        "^attributes_request_method$": {
+         "enum": [
+          "GET",
+          "POST"
+         ]
+        },
+        "^oidc_issuer$": {
+         "pattern": "(?i)^https://"
+        }
+       },
+       "required": [
+        "attributes_request_method",
+        "authorize_scopes",
+        "client_id",
+        "oidc_issuer"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "ProviderType": {
+       "enum": [
+        "SAML"
+       ]
+      }
+     },
+     "required": [
+      "ProviderType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ProviderDetails": {
+       "requiredOr": [
+        "MetadataFile",
+        "MetadataURL"
+       ],
+       "if": {
+        "properties": {
+         "MetadataFile": {
+          "pattern": "\\S"
+         }
+        },
+        "required": [
+         "MetadataFile"
+        ]
+       },
+       "then": {
+        "properties": {
+         "MetadataURL": {
+          "not": {
+           "pattern": "\\S"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ }
+]
