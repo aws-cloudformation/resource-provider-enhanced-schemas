@@ -280,6 +280,64 @@ def translate_patch_op(op: dict[str, Any]) -> dict[str, Any] | None:
     return new
 
 
+def _as_dependency_schema(value: Any) -> Any:
+    return {"required": value} if isinstance(value, list) else value
+
+
+def _merge_colliding_adds(ops: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Translate ``ops``, merging ``add`` ops that would overwrite each other.
+
+    A custom keyword (``dependentExcluded``/``dependentRequired``) translates
+    to the same ``allOf``/``dependencies`` path as an explicit standard
+    ``add``. Applied in order, the second ``add`` would replace the first, so
+    the two are merged (``allOf`` lists concatenated, ``dependencies`` maps
+    combined) when no other op touched that path in between. Anything else is
+    emitted unchanged.
+    """
+    out: list[dict[str, Any]] = []
+    # translated path -> (source leaf, index into ``out``)
+    active: dict[str, tuple[str, int]] = {}
+    for op in ops:
+        t = translate_patch_op(op)
+        if t is None:
+            continue
+        path = t.get("path", "")
+        leaf = path.rsplit("/", 1)[-1]
+        touched = [path, t.get("from", path)]
+        for q in list(active):
+            if any(
+                q == p or q.startswith(p + "/") or p.startswith(q + "/")
+                for p in touched
+            ) and not (q == path and t.get("op") == "add"):
+                del active[q]
+        if t.get("op") != "add" or leaf not in ("allOf", "dependencies"):
+            out.append(t)
+            continue
+        source = op.get("path", "").rsplit("/", 1)[-1]
+        prev = active.get(path)
+        if prev is not None and prev[0] != source:
+            old = out[prev[1]]["value"]
+            new = t["value"]
+            if leaf == "allOf" and isinstance(old, list) and isinstance(new, list):
+                out[prev[1]]["value"] = old + new
+                continue
+            if leaf == "dependencies" and isinstance(old, dict) and isinstance(new, dict):
+                merged = dict(old)
+                for key, dep in new.items():
+                    if key in merged:
+                        merged[key] = {"allOf": [
+                            _as_dependency_schema(merged[key]),
+                            _as_dependency_schema(dep),
+                        ]}
+                    else:
+                        merged[key] = dep
+                out[prev[1]]["value"] = merged
+                continue
+        active[path] = (source, len(out))
+        out.append(t)
+    return out
+
+
 def assemble_standard_patches(schemas_dir: Path, output_dir: Path) -> int:
     """Write a translated (standard JSON Schema) copy of every patch file.
 
@@ -294,9 +352,7 @@ def assemble_standard_patches(schemas_dir: Path, output_dir: Path) -> int:
         ops = json.loads(src.read_text())
         if not isinstance(ops, list):
             continue
-        translated = [
-            t for op in ops if (t := translate_patch_op(op)) is not None
-        ]
+        translated = _merge_colliding_adds(ops)
         rel = src.relative_to(patches_dir)
         out_file = output_dir / rel
         out_file.parent.mkdir(parents=True, exist_ok=True)
