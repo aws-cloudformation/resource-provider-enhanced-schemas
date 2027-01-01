@@ -1,0 +1,28 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/StageName/pattern",
+  "value": "^([a-zA-Z0-9_-]+|\\$[dD][eE][fF][aA][uU][lL][tT])$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/StageVariables/propertyNames",
+  "value": {
+   "pattern": "^[a-zA-Z0-9_]+$"
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AccessLogSettings/properties/Format/pattern",
+  "value": "\\$context\\.(requestId|extendedRequestId)"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AccessLogSettings/properties/Format/allOf",
+  "value": [
+   {
+    "pattern": "^[\\r\\n]*[^\\r\\n]*[\\r\\n]*$"
+   }
+  ]
+ }
+]
