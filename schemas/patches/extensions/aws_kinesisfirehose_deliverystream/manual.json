@@ -1,0 +1,37 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/CloudWatchLoggingOptions/if",
+  "value": {
+   "properties": {
+    "Enabled": {
+     "enum": [
+      true,
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "Enabled"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CloudWatchLoggingOptions/then",
+  "value": {
+   "properties": {
+    "LogGroupName": {
+     "minLength": 1
+    },
+    "LogStreamName": {
+     "minLength": 1
+    }
+   },
+   "required": [
+    "LogGroupName",
+    "LogStreamName"
+   ]
+  }
+ }
+]

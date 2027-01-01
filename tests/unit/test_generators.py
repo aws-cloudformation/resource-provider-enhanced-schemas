@@ -832,6 +832,51 @@ class TestFormatGenerator:
         other = run("AWS::EC2::TransitGatewayPeeringAttachment", "PeerRoleArn")
         assert other["/properties/PeerRoleArn/format"] == "AWS::IAM::Role.Arn"
 
+    def test_firehose_cloudwatch_logging_log_group_name_allows_empty(self, tmp_path):
+        """Firehose CloudWatchLoggingOptions LogGroupName accepts "" alongside the format (#235)."""
+        from jsonschema import Draft7Validator, FormatChecker
+
+        checker = FormatChecker()
+        checker.checks("AWS::Logs::LogGroup.Name")(
+            lambda v: not isinstance(v, str) or bool(re.match(r"^[\.\-_/#A-Za-z0-9]{1,512}\Z", v))
+        )
+
+        def run(type_name, definition):
+            sub = tmp_path / type_name.replace("::", "_")
+            sub.mkdir()
+            return self._run_one(
+                sub,
+                {
+                    "typeName": type_name,
+                    "definitions": {
+                        definition: {
+                            "type": "object",
+                            "properties": {
+                                "Enabled": {"type": "boolean"},
+                                "LogGroupName": {"type": "string"},
+                            },
+                        }
+                    },
+                },
+            )
+
+        patches = run("AWS::KinesisFirehose::DeliveryStream", "CloudWatchLoggingOptions")
+        node = "/definitions/CloudWatchLoggingOptions/properties/LogGroupName"
+        # the property name mapping must not add the format alone
+        assert f"{node}/format" not in patches
+        validator = Draft7Validator(
+            {"type": "string", "anyOf": patches[f"{node}/anyOf"]},
+            format_checker=checker,
+        )
+        assert validator.is_valid("")
+        assert validator.is_valid("/aws/kinesisfirehose/stream")
+        assert not validator.is_valid("not a log group!")
+        # EMR rejects "" with logging disabled, so other types keep the plain format
+        other = run("AWS::EMR::Cluster", "CloudWatchLogConfiguration")
+        node = "/definitions/CloudWatchLogConfiguration/properties/LogGroupName"
+        assert other[f"{node}/format"] == "AWS::Logs::LogGroup.Name"
+        assert f"{node}/anyOf" not in other
+
     def test_iam_role_name_has_name_format(self, tmp_path):
         """Ref to an AWS::IAM::Role returns RoleName, so it carries Role.Name (#101)."""
         role = self._run_one(
