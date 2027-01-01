@@ -1,0 +1,61 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/Target/pattern",
+  "value": "^(integrations/|\\s*$)"
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "AuthorizationType": {
+       "enum": [
+        "CUSTOM",
+        "JWT"
+       ]
+      }
+     },
+     "required": [
+      "AuthorizationType"
+     ]
+    },
+    "then": {
+     "required": [
+      "AuthorizerId"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "AuthorizationScopes": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "AuthorizationScopes"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AuthorizationType": {
+       "not": {
+        "enum": [
+         "AWS_IAM",
+         "CUSTOM",
+         "NONE"
+        ]
+       }
+      }
+     },
+     "required": [
+      "AuthorizationType"
+     ]
+    }
+   }
+  ]
+ }
+]
