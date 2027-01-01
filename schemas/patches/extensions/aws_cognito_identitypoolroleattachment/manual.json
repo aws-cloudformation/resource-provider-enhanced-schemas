@@ -1,0 +1,52 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/Roles/propertyNames",
+  "value": {
+   "enum": [
+    "authenticated",
+    "unauthenticated"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MappingRule/properties/MatchType/enum",
+  "value": [
+   "Contains",
+   "Equals",
+   "NotEqual",
+   "StartsWith"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RoleMapping/allOf",
+  "value": [
+   {
+    "required": [
+     "AmbiguousRoleResolution"
+    ]
+   },
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enum": [
+        "Rules"
+       ]
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "required": [
+      "RulesConfiguration"
+     ]
+    }
+   }
+  ]
+ }
+]
