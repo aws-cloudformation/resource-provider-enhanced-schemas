@@ -45,7 +45,7 @@
     "then": {
      "properties": {
       "IdentitySource": {
-       "pattern": "^method\\.request\\.header\\."
+       "pattern": "^method\\.request\\.(multivalue)?header\\."
       }
      },
      "required": [
@@ -69,7 +69,7 @@
     "then": {
      "properties": {
       "IdentitySource": {
-       "pattern": "^$|^(method\\.request\\.(header|querystring)|context|stageVariables)\\."
+       "pattern": "^\\s*($|(method\\.request\\.(multivalue)?(header|querystring)|context|stageVariables)\\.)"
       }
      }
     }

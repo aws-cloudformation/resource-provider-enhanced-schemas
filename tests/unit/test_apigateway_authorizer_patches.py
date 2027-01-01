@@ -66,6 +66,19 @@ def authorizer():
     [
         pytest.param({"IdentitySource": "Authorization"}, id="without a type"),
         pytest.param({"Type": "JWT", "IdentitySource": "Authorization"}, id="another type"),
+        *[
+            pytest.param(_with(base, IdentitySource=source), id=f"{base['Type']} {source!r}")
+            for base, source in (
+                (TOKEN, "method.request.multivalueheader.Auth"),
+                (COGNITO, "method.request.multivalueheader.Auth"),
+                (REQUEST, "method.request.multivalueheader.Auth"),
+                (REQUEST, "method.request.multivaluequerystring.q"),
+                (REQUEST, " method.request.header.Auth"),
+                (REQUEST, "\tmethod.request.header.Auth"),
+                (REQUEST, "\nmethod.request.header.Auth"),
+                (REQUEST, " "),
+            )
+        ],
         pytest.param(TOKEN, id="TOKEN"),
         pytest.param(REQUEST, id="REQUEST"),
         pytest.param(COGNITO, id="COGNITO_USER_POOLS"),
@@ -120,6 +133,12 @@ def test_authorizer_valid(authorizer, props):
         # by comma, and each source must be either a method request parameter, matching
         # 'method.request.querystring|header.[a-zA-Z0-9._-]+', or a stage variable, ...
         pytest.param(_with(REQUEST, IdentitySource="header.Auth"), id="REQUEST identity source"),
+        pytest.param(
+            _with(REQUEST, IdentitySource="method.request.path.id"), id="REQUEST path parameter"
+        ),
+        pytest.param(
+            _with(TOKEN, IdentitySource=" method.request.header.Auth"), id="TOKEN leading space"
+        ),
         # ProviderARNs cannot be empty
         pytest.param(_with(COGNITO, "ProviderARNs"), id="COGNITO_USER_POOLS without a user pool"),
     ],
