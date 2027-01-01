@@ -1243,3 +1243,107 @@ class TestRegistryGapTypes:
 
         listed = {r for regions in _REGISTRY_GAP_TYPES.values() for r in regions}
         assert listed <= set(REGIONS) - _SKIP_REGIONS - {"us-east-1"}
+
+
+class TestAuditPatches:
+    def _populate_schemas(self, tmp_path, raw_schema: dict, provider_patches: list[dict] | None = None):
+        import io
+        import zipfile
+
+        from cfn_schemas.generators.schemas import SchemasGenerator
+
+        schemas_dir = tmp_path / "schemas"
+        rt = raw_schema["typeName"]
+        if provider_patches is not None:
+            patch_dir = schemas_dir / "patches" / "providers" / rt.replace("::", "_").lower()
+            patch_dir.mkdir(parents=True, exist_ok=True)
+            (patch_dir / "fix.json").write_text(json.dumps(provider_patches))
+
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, "w") as zf:
+            zf.writestr("schema.json", json.dumps(raw_schema))
+
+        gen = SchemasGenerator(schemas_dir=schemas_dir)
+        gen.resources_dir.mkdir(parents=True, exist_ok=True)
+        gen.providers_dir.mkdir(parents=True, exist_ok=True)
+        raw_dir = schemas_dir / "raw"
+        raw_dir.mkdir(parents=True, exist_ok=True)
+
+        raw, patched = gen._parse_schema_zip(data.getvalue())
+        _, region_mappings = gen._build_content_store({"us-east-1": patched})
+        gen._build_raw_store({"us-east-1": raw}, raw_dir)
+        gen._write_region_mappings(region_mappings)
+        return schemas_dir
+
+    def test_audits_provider_patches_against_raw_schemas(self, tmp_path):
+        """Provider patches are audited against raw (pre-patch) hashes, not post-patch provider hashes."""
+        from cfn_schemas.audit import audit_patches
+
+        raw_schema = {
+            "typeName": "AWS::Example::Widget",
+            "properties": {
+                "RoleArn": {"type": "string", "pattern": "^arn:aws:iam::"},
+                "Mode": {"type": "string"},
+            },
+        }
+        provider_patches = [
+            {"op": "add", "path": "/properties/Extra", "value": {"type": "string"}},
+            {"op": "remove", "path": "/properties/DoesNotExist"},
+        ]
+        schemas_dir = self._populate_schemas(tmp_path, raw_schema, provider_patches)
+
+        result = audit_patches(schemas_dir)
+        assert result.total_files == 1
+        assert result.total_patches == 2
+        assert len(result.broken) == 1
+        assert result.broken[0].resource_type == "AWS::Example::Widget"
+        assert result.broken[0].path == "/properties/DoesNotExist"
+
+    def test_audits_provider_and_extension_patches_against_respective_stores(self, tmp_path):
+        """Provider patches check raw schemas while extension patches check post-patch resources."""
+        from cfn_schemas.audit import audit_patches
+
+        raw_schema = {
+            "typeName": "AWS::Example::Widget",
+            "properties": {
+                "Mode": {"type": "string", "enum": ["A", "B"]},
+            },
+        }
+        provider_patches = [
+            {"op": "add", "path": "/properties/AddedProp", "value": {"type": "string"}},
+            {"op": "add", "path": "/properties/Mode/enum", "value": ["A", "B"]},
+        ]
+        schemas_dir = self._populate_schemas(tmp_path, raw_schema, provider_patches)
+
+        ext_dir = schemas_dir / "patches" / "extensions" / "aws_example_widget"
+        ext_dir.mkdir(parents=True, exist_ok=True)
+        (ext_dir / "manual.json").write_text(
+            json.dumps([
+                {"op": "add", "path": "/properties/AddedProp/minLength", "value": 1},
+            ])
+        )
+
+        result = audit_patches(schemas_dir)
+        assert result.total_files == 2
+        assert result.total_patches == 3
+        assert result.broken == []
+        assert len(result.redundant) == 1
+        assert result.redundant[0].path == "/properties/Mode/enum"
+
+    def test_empty_raw_dir_does_not_flag_provider_patches_as_unknown(self, tmp_path):
+        """An empty schemas/raw directory skips provider patch auditing without false BROKEN errors."""
+        from cfn_schemas.audit import audit_patches
+
+        schemas_dir = tmp_path / "schemas"
+        (schemas_dir / "providers").mkdir(parents=True)
+        (schemas_dir / "resources").mkdir(parents=True)
+        (schemas_dir / "raw").mkdir(parents=True)
+        patch_dir = schemas_dir / "patches" / "providers" / "aws_example_widget"
+        patch_dir.mkdir(parents=True)
+        (patch_dir / "fix.json").write_text(
+            json.dumps([{"op": "remove", "path": "/properties/Foo"}])
+        )
+
+        result = audit_patches(schemas_dir)
+        assert result.total_files == 0
+        assert result.issues == []

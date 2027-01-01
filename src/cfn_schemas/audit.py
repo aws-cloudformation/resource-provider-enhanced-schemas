@@ -168,15 +168,19 @@ def audit_patches(schemas_dir: Path) -> AuditResult:
     raw_dir = schemas_dir / "raw"
     if raw_dir.exists():
         raw_hashes: dict[str, set[str]] = {}
-        for provider_file in sorted((schemas_dir / "providers").glob("*.json")):
-            mappings = json.loads(provider_file.read_text())
-            for rt, h in mappings.items():
-                raw_hashes.setdefault(rt, set()).add(h)
         raw_cache: dict[str, dict] = {}
-        _audit_patch_dir(
-            schemas_dir / "patches" / "providers",
-            raw_dir, raw_hashes, raw_cache, result,
-        )
+        for raw_file in sorted(raw_dir.glob("*.json")):
+            schema = json.loads(raw_file.read_text())
+            rt = schema.get("typeName")
+            if rt:
+                h = raw_file.stem
+                raw_hashes.setdefault(rt, set()).add(h)
+                raw_cache[h] = schema
+        if raw_hashes:
+            _audit_patch_dir(
+                schemas_dir / "patches" / "providers",
+                raw_dir, raw_hashes, raw_cache, result,
+            )
 
     _audit_patch_dir(
         schemas_dir / "patches" / "extensions",
