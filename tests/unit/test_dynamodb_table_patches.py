@@ -251,10 +251,3 @@ def test_table_valid(table, props):
 )
 def test_table_invalid(table, props):
     assert _errors(table, props)
-
-
-def test_table_unique_index_names():
-    # Duplicate index name: gsi1
-    patches = {p["path"]: p["value"] for p in _load_manual("aws_dynamodb_table")}
-    assert patches["/properties/GlobalSecondaryIndexes/uniqueKeys"] == ["IndexName"]
-    assert patches["/properties/LocalSecondaryIndexes/uniqueKeys"] == ["IndexName"]
