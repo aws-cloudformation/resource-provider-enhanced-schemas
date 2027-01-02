@@ -14,6 +14,296 @@
  },
  {
   "op": "add",
+  "path": "/properties/Targets/uniqueKeys",
+  "value": [
+   "Id"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "not": {
+      "required": [
+       "RoleArn"
+      ]
+     }
+    },
+    "then": {
+     "properties": {
+      "Targets": {
+       "items": {
+        "if": {
+         "not": {
+          "properties": {
+           "Arn": {
+            "pattern": "^(?!arn:aws[a-z\\-]*:(batch:|ecs:|kinesis:|redshift:|states:|events:[^:]*:[^:]*:api-destination/|sagemaker:[^:]*:[^:]*:pipeline/|ssm:[^:]*:[^:]*:document/))"
+           }
+          }
+         },
+         "required": [
+          "Arn"
+         ]
+        },
+        "then": {
+         "required": [
+          "RoleArn"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Target/properties/Arn/pattern",
+  "value": "^arn:[^:]*:[^:]*:"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Target/allOf",
+  "value": [
+   {
+    "if": {
+     "not": {
+      "properties": {
+       "Arn": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:(lambda|sqs):)"
+       }
+      }
+     },
+     "required": [
+      "Arn"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AppSyncParameters": false,
+      "BatchParameters": false,
+      "EcsParameters": false,
+      "HttpParameters": false,
+      "KinesisParameters": false,
+      "RedshiftDataParameters": false,
+      "RunCommandParameters": false,
+      "SageMakerPipelineParameters": {
+       "not": {
+        "required": [
+         "PipelineParameterList"
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Input": {
+       "minLength": 1
+      },
+      "InputPath": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "Input",
+      "InputPath"
+     ]
+    },
+    "then": {
+     "dependentExcluded": {
+      "InputPath": [
+       "Input"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Input": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "Input"
+     ]
+    },
+    "then": {
+     "dependentExcluded": {
+      "InputTransformer": [
+       "Input"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "InputPath": {
+       "minLength": 1
+      }
+     },
+     "required": [
+      "InputPath"
+     ]
+    },
+    "then": {
+     "dependentExcluded": {
+      "InputTransformer": [
+       "InputPath"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "properties": {
+       "Arn": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:batch:)"
+       }
+      }
+     },
+     "required": [
+      "Arn"
+     ]
+    },
+    "then": {
+     "required": [
+      "BatchParameters"
+     ]
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "properties": {
+       "Arn": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:ecs:)"
+       }
+      }
+     },
+     "required": [
+      "Arn"
+     ]
+    },
+    "then": {
+     "required": [
+      "EcsParameters"
+     ]
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "properties": {
+       "Arn": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:sqs:.*\\.fifo$)"
+       }
+      }
+     },
+     "required": [
+      "Arn"
+     ]
+    },
+    "then": {
+     "required": [
+      "SqsParameters"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DeadLetterConfig/properties/Arn/pattern",
+  "value": "^arn:aws[a-z\\-]*:sqs:"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DeadLetterConfig/required",
+  "value": [
+   "Arn"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/BatchArrayProperties/properties/Size/minimum",
+  "value": 2
+ },
+ {
+  "op": "add",
+  "path": "/definitions/BatchArrayProperties/properties/Size/maximum",
+  "value": 10000
+ },
+ {
+  "op": "add",
+  "path": "/definitions/BatchRetryStrategy/properties/Attempts/maximum",
+  "value": 10
+ },
+ {
+  "op": "add",
+  "path": "/definitions/BatchRetryStrategy/required",
+  "value": [
+   "Attempts"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/HttpParameters/properties/HeaderParameters/propertyNames",
+  "value": {
+   "maxLength": 512,
+   "pattern": "^[!#$%&'*+-.^_`|~0-9a-zA-Z]+$"
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RedshiftDataParameters/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Sqls": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "Sql",
+      "Sqls"
+     ]
+    },
+    "then": {
+     "dependentExcluded": {
+      "Sql": [
+       "Sqls"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RedshiftDataParameters/dependentExcluded",
+  "value": {
+   "DbUser": [
+    "SecretManagerArn"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/SqsParameters/properties/MessageGroupId/maxLength",
+  "value": 100
+ },
+ {
+  "op": "add",
   "path": "/definitions/SageMakerPipelineParameter/properties/Name/pattern",
   "value": "^[a-zA-Z0-9]([a-zA-Z0-9_-]*[a-zA-Z0-9])?$"
  },
