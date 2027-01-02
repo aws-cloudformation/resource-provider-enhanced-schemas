@@ -181,7 +181,7 @@ def test_cache_policy_headers():
 @pytest.mark.parametrize("setting", ["EnableAcceptEncodingBrotli", "EnableAcceptEncodingGzip"])
 def test_cache_policy_accept_encoding(setting):
     assert _cache_policy(**{setting: True}, **_headers("none"))
-    assert _cache_policy(**{setting: True}, **_headers("whitelist", "X-A"))
+    assert _cache_policy(**{setting: True}, **_headers("whitelist", "X-A", "Accept-Encoding-X"))
     assert _cache_policy(**{setting: False}, **_headers("whitelist", "Accept-Encoding"))
     # The parameter EnableAcceptEncodingGzip cannot be set to true when accept-encoding header is
     # whitelisted in cache policy.
@@ -231,9 +231,11 @@ URI = "https://example.com/r"
     [
         {},
         _custom("X-A", "X-B"),
+        _custom("X-Transfer-Encoding", "Transfer-Encoding-X"),
         _custom(),
         _remove(),
         _remove("Server", "X-A"),
+        _remove("X-Content-Encoding", "Content-Encoding-X"),
         {"ServerTimingHeadersConfig": {"Enabled": False}},
         {"ServerTimingHeadersConfig": {"Enabled": True, "SamplingRate": 0}},
         _xss(Protection=True, ModeBlock=True),

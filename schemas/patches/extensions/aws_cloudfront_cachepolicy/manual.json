@@ -124,11 +124,12 @@
       "HeadersConfig": {
        "properties": {
         "Headers": {
-         "not": {
-          "contains": {
-           "enumCaseInsensitive": [
-            "Accept-Encoding"
-           ]
+         "if": {
+          "minItems": 1
+         },
+         "then": {
+          "items": {
+           "pattern": "(?i)^(?!accept-encoding$)"
           }
          }
         }
@@ -155,11 +156,12 @@
       "HeadersConfig": {
        "properties": {
         "Headers": {
-         "not": {
-          "contains": {
-           "enumCaseInsensitive": [
-            "Accept-Encoding"
-           ]
+         "if": {
+          "minItems": 1
+         },
+         "then": {
+          "items": {
+           "pattern": "(?i)^(?!accept-encoding$)"
           }
          }
         }

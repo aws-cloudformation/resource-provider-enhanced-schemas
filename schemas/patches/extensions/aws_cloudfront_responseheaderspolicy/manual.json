@@ -18,36 +18,13 @@
  },
  {
   "op": "add",
-  "path": "/definitions/CustomHeader/properties/Header/not",
-  "value": {
-   "anyOf": [
-    {
-     "enumCaseInsensitive": [
-      "Transfer-Encoding"
-     ]
-    },
-    {
-     "pattern": "^[Xx]-[Ee][Dd][Gg][Ee]-"
-    }
-   ]
-  }
+  "path": "/definitions/CustomHeader/properties/Header/pattern",
+  "value": "(?i)^(?!transfer-encoding$|x-edge-)"
  },
  {
   "op": "add",
-  "path": "/definitions/RemoveHeader/properties/Header/not",
-  "value": {
-   "anyOf": [
-    {
-     "enumCaseInsensitive": [
-      "Content-Encoding",
-      "Transfer-Encoding"
-     ]
-    },
-    {
-     "pattern": "^[Xx]-[Aa][Mm][Zz]-[Cc][Ff]-"
-    }
-   ]
-  }
+  "path": "/definitions/RemoveHeader/properties/Header/pattern",
+  "value": "(?i)^(?!(content|transfer)-encoding$|x-amz-cf-)"
  },
  {
   "op": "add",
