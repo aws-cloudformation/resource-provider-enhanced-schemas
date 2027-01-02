@@ -1,0 +1,42 @@
+[
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "SourceIds": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "SourceIds"
+     ]
+    },
+    "then": {
+     "required": [
+      "SourceType"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "EventCategories": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "EventCategories"
+     ]
+    },
+    "then": {
+     "required": [
+      "SourceType"
+     ]
+    }
+   }
+  ]
+ }
+]
