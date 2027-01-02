@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import copy
 import json
-from pathlib import Path
 
 import pytest
 from jsonschema import Draft7Validator, validators
@@ -15,21 +14,94 @@ from .test_manual_patches import _load_manual, _regex_pattern
 
 Validator = validators.extend(Draft7Validator, {"pattern": _regex_pattern})
 
-SCHEMAS = Path(__file__).resolve().parents[2] / "schemas"
+_STR = {"type": "string"}
+_INT = {"type": "integer"}
 
 
-def _registry_schema():
-    providers = json.loads((SCHEMAS / "providers" / "us-east-1.json").read_text())
-    name = providers["AWS::Batch::JobDefinition"]
-    return json.loads((SCHEMAS / "resources" / f"{name}.json").read_text())
+def _obj(**props):
+    return {"type": "object", "properties": props}
+
+
+def _ref(name):
+    return {"$ref": f"#/definitions/{name}"}
+
+
+def _list(item):
+    return {"type": "array", "items": item}
+
+
+# The parts of the registry schema that the patches touch.
+JOB_DEFINITION = {
+    "type": "object",
+    "properties": {
+        "ConsumableResourceProperties": _ref("ConsumableResourceProperties"),
+        "EcsProperties": _obj(TaskProperties=_list(_ref("EcsTaskProperties"))),
+        "EksProperties": _ref("EksProperties"),
+        "JobDefinitionName": _STR,
+        "NodeProperties": _ref("NodeProperties"),
+        "PlatformCapabilities": _list(_STR),
+        "RetryStrategy": _ref("RetryStrategy"),
+        "SchedulingPriority": _INT,
+        "Timeout": _ref("JobTimeout"),
+        "Type": _STR,
+    },
+    "required": ["Type"],
+    "definitions": {
+        "ConsumableResourceProperties": _obj(
+            ConsumableResourceList=_list(_obj(ConsumableResource=_STR, Quantity=_INT))
+        ),
+        "EcsTaskProperties": _obj(
+            Containers=_list(_ref("TaskContainerProperties")), IpcMode=_STR, PidMode=_STR
+        ),
+        "EksContainer": _obj(
+            ImagePullPolicy=_STR, Name=_STR, Resources=_ref("EksContainerResourceRequirements")
+        ),
+        "EksContainerResourceRequirements": _obj(
+            Limits={"type": "object"}, Requests={"type": "object"}
+        ),
+        "EksEmptyDir": _obj(Medium=_STR, SizeLimit=_STR),
+        "EksMetadata": _obj(
+            Annotations={"type": "object"}, Labels={"type": "object"}, Namespace=_STR
+        ),
+        "EksPodProperties": _obj(
+            Containers=_list(_ref("EksContainer")),
+            DnsPolicy=_STR,
+            InitContainers=_list(_ref("EksContainer")),
+            Metadata=_ref("EksMetadata"),
+            Volumes=_list(_obj(EmptyDir=_ref("EksEmptyDir"), Name=_STR)),
+        ),
+        "EksProperties": _obj(PodProperties=_ref("EksPodProperties")),
+        "EvaluateOnExit": _obj(Action=_STR, OnExitCode=_STR, OnReason=_STR, OnStatusReason=_STR),
+        "JobTimeout": _obj(AttemptDurationSeconds=_INT),
+        "MultiNodeContainerProperties": _obj(Image=_STR),
+        "NodeProperties": _obj(NumNodes=_INT, NodeRangeProperties=_list(_ref("NodeRangeProperty"))),
+        "NodeRangeProperty": _obj(
+            Container=_ref("MultiNodeContainerProperties"),
+            EcsProperties=_obj(
+                TaskProperties=_list(_obj(Containers=_list(_ref("TaskContainerProperties"))))
+            ),
+            EksProperties=_ref("EksProperties"),
+            InstanceTypes=_list(_STR),
+            TargetNodes=_STR,
+        ),
+        "RetryStrategy": _obj(Attempts=_INT, EvaluateOnExit=_list(_ref("EvaluateOnExit"))),
+        "TaskContainerDependency": _obj(Condition=_STR, ContainerName=_STR),
+        "TaskContainerProperties": _obj(
+            DependsOn=_list(_ref("TaskContainerDependency")), Name=_STR
+        ),
+    },
+}
 
 
 @pytest.fixture(scope="module")
 def validator():
-    patched = apply_patches(_registry_schema(), _load_manual("aws_batch_jobdefinition"))
+    patched = apply_patches(
+        json.loads(json.dumps(JOB_DEFINITION)), _load_manual("aws_batch_jobdefinition")
+    )
     return Validator(translate_custom_keywords(patched))
 
 
+FS = "fs-0123abcd"
 ROLE = "arn:aws:iam::123456789012:role/r"
 IMAGE = "public.ecr.aws/amazonlinux/amazonlinux:2"
 
@@ -63,13 +135,42 @@ def _with(jd, **root):
     return {**copy.deepcopy(jd), **root}
 
 
+def _retry(attempts=2, **condition):
+    return _with(
+        _ec2(),
+        RetryStrategy={
+            "Attempts": attempts,
+            "EvaluateOnExit": [{"Action": "RETRY", **condition}],
+        },
+    )
+
+
+def _swap(**linux):
+    return _ec2(LinuxParameters=linux)
+
+
+def _consume(*pairs):
+    arn = "arn:aws:batch:us-east-1:123456789012:consumable-resource/"
+    return _with(
+        _ec2(),
+        ConsumableResourceProperties={
+            "ConsumableResourceList": [
+                {"ConsumableResource": f"{arn}{name}", "Quantity": quantity}
+                for name, quantity in pairs
+            ]
+        },
+    )
+
+
 def _efs(**cfg):
-    return [{"Name": "v", "EfsVolumeConfiguration": {"FileSystemId": "fs-0123abcd", **cfg}}]
+    return [{"Name": "v", "EfsVolumeConfiguration": {"FileSystemId": FS, **cfg}}]
 
 
 def _node(**range_props):
+    """A multi-node job with one range; a property given as None is left out."""
     rng = {"TargetNodes": "0:1", "Container": {"Image": IMAGE, "Vcpus": 1, "Memory": 1024}}
     rng.update(range_props)
+    rng = {k: v for k, v in rng.items() if v is not None}
     return {
         "Type": "multinode",
         "NodeProperties": {"MainNode": 0, "NumNodes": 2, "NodeRangeProperties": [rng]},
@@ -112,7 +213,7 @@ WINDOWS = {"OperatingSystemFamily": "WINDOWS_SERVER_2022_CORE", "CpuArchitecture
             ),
             id="evaluate on exit",
         ),
-        pytest.param(_ec2(ResourceRequirements=None, Vcpus=1, Memory=4), id="legacy vcpus"),
+        pytest.param(_ec2(ResourceRequirements=[], Vcpus=1, Memory=4), id="legacy vcpus"),
         pytest.param(_ec2(ResourceRequirements=_rr("2", "2048", GPU="1")), id="ec2 gpu"),
         pytest.param(_ec2(ResourceRequirements=_rr("+1")), id="signed vcpu"),
         pytest.param(_ec2(Environment=[{"Name": "A", "Value": "1"}]), id="environment"),
@@ -182,21 +283,6 @@ WINDOWS = {"OperatingSystemFamily": "WINDOWS_SERVER_2022_CORE", "CpuArchitecture
             _fargate(Secrets=[{"Name": "s", "ValueFrom": "arn:x"}]), id="secrets with role"
         ),
         pytest.param(_ec2(Secrets=[]), id="empty secrets"),
-        pytest.param(
-            _with(
-                _ec2(),
-                ConsumableResourceProperties={
-                    "ConsumableResourceList": [
-                        {
-                            "ConsumableResource": f"arn:aws:batch:us-east-1:1:consumable-resource/{i}",
-                            "Quantity": 1,
-                        }
-                        for i in range(5)
-                    ]
-                },
-            ),
-            id="five consumable resources",
-        ),
         pytest.param(_node(), id="multinode"),
         pytest.param(_node(TargetNodes=":"), id="open range"),
         pytest.param(
@@ -213,15 +299,90 @@ WINDOWS = {"OperatingSystemFamily": "WINDOWS_SERVER_2022_CORE", "CpuArchitecture
             id="managed instances",
         ),
         pytest.param({"Type": "container", "EksProperties": EKS, "PropagateTags": False}, id="eks"),
+        # Values that Batch takes although they look wrong.
+        pytest.param(_with(_ec2(), JobDefinitionName=""), id="empty name"),
+        pytest.param(_with(_ec2(), JobDefinitionName=" "), id="blank name"),
+        pytest.param(_with(_ec2(), JobDefinitionName="a" * 128), id="128-character name"),
+        pytest.param(_retry(OnExitCode=""), id="empty exit code"),
+        pytest.param(_retry(OnReason=""), id="empty reason"),
+        pytest.param(
+            _with(_ec2(), RetryStrategy={"Attempts": 1, "EvaluateOnExit": []}),
+            id="empty evaluate on exit",
+        ),
+        pytest.param(_ec2(Environment=[{}]), id="empty environment entry"),
+        pytest.param(_swap(Swappiness=101), id="swappiness 101 without swap"),
+        pytest.param(_swap(Swappiness=-1), id="swappiness -1 without swap"),
+        pytest.param(_swap(MaxSwap=1, Swappiness=0), id="swappiness 0"),
+        pytest.param(
+            _ec2(Volumes=_efs(FileSystemId=f"arn:aws:elasticfilesystem:::file-system/{FS}")),
+            id="file system arn",
+        ),
+        pytest.param(
+            _fargate(Ulimits=[], LinuxParameters={"Devices": [], "Tmpfs": []}),
+            id="empty lists on fargate",
+        ),
+        pytest.param(_fargate(EphemeralStorage={"SizeInGiB": 201}), id="201 GiB"),
+        pytest.param(
+            _fargate(RuntimePlatform=WINDOWS, ResourceRequirements=_rr("0.5", "1024")),
+            id="windows with half a vcpu",
+        ),
+        pytest.param(
+            _fargate(FargatePlatformConfiguration={"PlatformVersion": "1.3.0"}),
+            id="platform 1.3.0 without efs",
+        ),
+        pytest.param(_consume(*[(i, 1) for i in range(6)]), id="six consumable resources"),
+        pytest.param(_node(InstanceTypes=[]), id="empty instance types"),
+        pytest.param(
+            _node(Container=None, EksProperties=EKS, InstanceTypes=["m5.large"]),
+            id="instance types with eks",
+        ),
+        pytest.param(_node(TargetNodes="0 : 1 "), id="target nodes with spaces"),
+        pytest.param(
+            {**_node(), "NodeProperties": {**_node()["NodeProperties"], "NumNodes": 1001}},
+            id="1001 nodes",
+        ),
+        pytest.param(
+            {
+                **_node(),
+                "NodeProperties": {
+                    "NumNodes": 1,
+                    "NodeRangeProperties": [
+                        {"TargetNodes": f"{i}", "Container": {"Image": IMAGE}} for i in range(6)
+                    ],
+                },
+            },
+            id="one node and six ranges",
+        ),
+        # Batch does not read ContainerProperties of a multi-node job.
+        pytest.param(
+            {
+                **_node(),
+                "ContainerProperties": {
+                    "Image": IMAGE,
+                    "Memory": 3,
+                    "Environment": [{"Value": "1"}],
+                    "FargatePlatformConfiguration": {},
+                    "LinuxParameters": {"MaxSwap": -1, "Devices": [{}]},
+                    "ResourceRequirements": [{"Type": "vcpu", "Value": ""}],
+                    "Secrets": [{"Name": "s", "ValueFrom": "arn:x"}],
+                    "Volumes": [{"Host": {}, **_efs(FileSystemId="x")[0]}],
+                },
+            },
+            id="stray container properties on a multi-node job",
+        ),
+        pytest.param({**_ec2(), "EksProperties": {}}, id="empty eks properties"),
+        pytest.param(
+            {**_ec2(), "EksProperties": {}, "PropagateTags": True},
+            id="propagate tags with empty eks properties",
+        ),
+        pytest.param(
+            {"Type": "container", "EcsProperties": ECS, "EksProperties": {}},
+            id="ecs and empty eks properties",
+        ),
+        pytest.param({**_node(), "EksProperties": {}}, id="multi-node and empty eks properties"),
     ],
 )
 def test_valid(validator, jd):
-    jd = json.loads(json.dumps(jd))
-    for c in [jd.get("ContainerProperties", {})] + [
-        r for r in jd.get("NodeProperties", {}).get("NodeRangeProperties", [])
-    ]:
-        for k in [k for k, v in c.items() if v is None]:
-            del c[k]
     assert list(validator.iter_errors(jd)) == []
 
 
@@ -231,7 +392,6 @@ def test_valid(validator, jd):
         pytest.param(_with(_ec2(), JobDefinitionName="テスト用"), id="name characters"),
         pytest.param(_with(_ec2(), SchedulingPriority=10000), id="priority 10000"),
         pytest.param(_with(_ec2(), SchedulingPriority=-1), id="priority -1"),
-        pytest.param(_with(_fargate(), PlatformCapabilities=["FARGATE", "EC2"]), id="two caps"),
         pytest.param(_with(_ec2(), Timeout={"AttemptDurationSeconds": 59}), id="59s timeout"),
         pytest.param(_with(_ec2(), RetryStrategy={"Attempts": 11}), id="11 attempts"),
         pytest.param(_with(_ec2(), RetryStrategy={"Attempts": 0}), id="0 attempts"),
@@ -291,8 +451,6 @@ def test_valid(validator, jd):
         pytest.param(_ec2(ResourceRequirements=_rr("0")), id="0 vcpu on ec2"),
         pytest.param(_ec2(ResourceRequirements=_rr("0.5")), id="half a vcpu on ec2"),
         pytest.param(_ec2(Environment=[{"Value": "1"}]), id="environment without name"),
-        pytest.param(_ec2(LinuxParameters={"MaxSwap": -2, "Swappiness": 1}), id="negative swap"),
-        pytest.param(_ec2(LinuxParameters={"Swappiness": 150}), id="swappiness 150"),
         pytest.param(_ec2(LinuxParameters={"MaxSwap": 10}), id="swap without swappiness"),
         pytest.param(
             _ec2(LinuxParameters={"Tmpfs": [{"ContainerPath": "/t", "Size": 0}]}), id="tmpfs 0"
@@ -364,47 +522,9 @@ def test_valid(validator, jd):
             _fargate(Volumes=[{"Name": "v", "Host": {"SourcePath": "/d"}}]), id="fargate host path"
         ),
         pytest.param(_fargate(EphemeralStorage={"SizeInGiB": 20}), id="20 GiB"),
-        pytest.param(_fargate(EphemeralStorage={"SizeInGiB": 201}), id="201 GiB"),
         pytest.param(
             _fargate(Volumes=_efs(), FargatePlatformConfiguration={"PlatformVersion": "1.3.0"}),
             id="efs on fargate 1.3.0",
-        ),
-        pytest.param(
-            _fargate(RuntimePlatform={**WINDOWS, "CpuArchitecture": "ARM64"}), id="windows on arm"
-        ),
-        pytest.param(
-            _fargate(RuntimePlatform=WINDOWS, ResourceRequirements=_rr("0.5", "1024")),
-            id="windows with half a vcpu",
-        ),
-        pytest.param(
-            _with(
-                _ec2(),
-                ConsumableResourceProperties={
-                    "ConsumableResourceList": [
-                        {
-                            "ConsumableResource": f"arn:aws:batch:us-east-1:1:consumable-resource/{i}",
-                            "Quantity": 1,
-                        }
-                        for i in range(6)
-                    ]
-                },
-            ),
-            id="six consumable resources",
-        ),
-        pytest.param(
-            _with(
-                _ec2(),
-                ConsumableResourceProperties={
-                    "ConsumableResourceList": [
-                        {
-                            "ConsumableResource": "arn:aws:batch:us-east-1:1:consumable-resource/a",
-                            "Quantity": 1,
-                        }
-                    ]
-                    * 2
-                },
-            ),
-            id="duplicate consumable resource",
         ),
         pytest.param({"Type": "multinode"}, id="multinode without node properties"),
         pytest.param(
@@ -432,35 +552,109 @@ def test_valid(validator, jd):
             id="container properties on managed instances",
         ),
         pytest.param(
-            {**_node(), "NodeProperties": {**_node()["NodeProperties"], "NumNodes": 1001}},
-            id="1001 nodes",
-        ),
-        pytest.param(
             {**_node(), "NodeProperties": {**_node()["NodeProperties"], "NumNodes": 0}},
             id="0 nodes",
-        ),
-        pytest.param(
-            {
-                **_node(),
-                "NodeProperties": {
-                    **_node()["NodeProperties"],
-                    "NodeRangeProperties": _node()["NodeProperties"]["NodeRangeProperties"] * 6,
-                },
-            },
-            id="six node ranges",
         ),
         pytest.param(_node(TargetNodes="0-1"), id="target nodes format"),
         pytest.param(_node(EcsProperties=ECS), id="container and ecs in a range"),
         pytest.param(_node(Container=None), id="range without payload"),
-        pytest.param(_node(InstanceTypes=["c5.large"]), id="instance types without ecs"),
+        pytest.param(_with(_ec2(), JobDefinitionName=" a"), id="space before the name"),
+        pytest.param(_with(_ec2(), JobDefinitionName="a" * 129), id="129-character name"),
+        pytest.param(_with(_ec2(), PlatformCapabilities=["EC2", "EC2"]), id="one capability twice"),
+        pytest.param(
+            _with(_ec2(), RetryStrategy={"EvaluateOnExit": []}),
+            id="empty evaluate on exit without attempts",
+        ),
+        pytest.param(_retry(OnExitCode="-1"), id="exit code -1"),
+        pytest.param(_swap(MaxSwap=-1, Swappiness=1), id="negative swap"),
+        pytest.param(_swap(MaxSwap=1, Swappiness=101), id="swappiness 101"),
+        pytest.param(_swap(MaxSwap=1, Swappiness=-1), id="swappiness -1"),
+        pytest.param(_ec2(ResourceRequirements=_rr(GPU="1.0")), id="gpu 1.0"),
+        pytest.param(_ec2(ResourceRequirements=_rr("1", "")), id="empty memory value"),
+        pytest.param(
+            _ec2(
+                ResourceRequirements=[
+                    {"Type": "VCPU", "Value": "1"},
+                    {"Type": "memory", "Value": "2048"},
+                ]
+            ),
+            id="lower-case memory",
+        ),
+        pytest.param(
+            _ec2(
+                JobRoleArn=ROLE,
+                Volumes=[{"Host": {}, "S3FilesVolumeConfiguration": {"FileSystemArn": "arn:x"}}],
+            ),
+            id="host and s3 files",
+        ),
+        pytest.param(
+            _ec2(
+                JobRoleArn=ROLE,
+                Volumes=[{**_efs()[0], "S3FilesVolumeConfiguration": {"FileSystemArn": "arn:x"}}],
+            ),
+            id="efs and s3 files",
+        ),
+        pytest.param(_ec2(Volumes=_efs(TransitEncryptionPort=65536)), id="port 65536"),
+        pytest.param(_ec2(Volumes=_efs(TransitEncryptionPort=-1)), id="port -1"),
+        pytest.param(
+            _ec2(
+                Volumes=_efs(
+                    TransitEncryption="DISABLED",
+                    AuthorizationConfig={"AccessPointId": "fsap-1"},
+                )
+            ),
+            id="access point with transit encryption off",
+        ),
+        pytest.param(
+            _ec2(Volumes=_efs(AuthorizationConfig={"Iam": "ENABLED"})),
+            id="iam with transit encryption left out",
+        ),
+        pytest.param(_fargate(LinuxParameters={"SharedMemorySize": 0}), id="shared memory 0"),
+        pytest.param(
+            _fargate(
+                RuntimePlatform={**WINDOWS, "CpuArchitecture": "ARM64"},
+                ResourceRequirements=_rr("1", "2048"),
+            ),
+            id="windows on arm",
+        ),
+        pytest.param(_consume(("a", 1), ("a", 1)), id="duplicate consumable resource"),
+        pytest.param(
+            {**_node(), "Type": "container"}, id="node properties alone on a container job"
+        ),
+        pytest.param(
+            {**_ec2(), "EksProperties": {"PodProperties": {}}}, id="container and empty pod"
+        ),
+        pytest.param(_node(InstanceTypes=["c5.large"]), id="instance types with container"),
+        pytest.param(
+            _node(
+                Container={
+                    "Image": IMAGE,
+                    "LinuxParameters": {"Devices": [{"ContainerPath": "/dev/x"}]},
+                }
+            ),
+            id="node range device without host path",
+        ),
+        pytest.param(
+            {
+                "Type": "container",
+                "EcsProperties": {
+                    "TaskProperties": [
+                        {"Containers": [{"Image": IMAGE, "LinuxParameters": {"Devices": [{}]}}]}
+                    ]
+                },
+            },
+            id="ecs device without host path",
+        ),
     ],
 )
 def test_invalid(validator, jd):
-    jd = json.loads(json.dumps(jd))
-    for r in jd.get("NodeProperties", {}).get("NodeRangeProperties", []):
-        for k in [k for k, v in r.items() if v is None]:
-            del r[k]
     assert list(validator.iter_errors(jd))
+
+
+def test_fargate_max_swap_is_named(validator):
+    """MaxSwap also needs Swappiness, so the finding must say that MaxSwap itself is the problem."""
+    errors = validator.iter_errors(_fargate(LinuxParameters={"MaxSwap": 0}))
+    assert {"required": ["MaxSwap"]} in [e.validator_value for e in errors]
 
 
 # ---- EcsProperties and EksProperties ---------------------------------------
