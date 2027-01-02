@@ -300,6 +300,271 @@
  },
  {
   "op": "add",
+  "path": "/definitions/CustomErrorResponse/dependentRequired/ResponsePagePath",
+  "value": [
+   "ResponseCode"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CustomErrorResponse/properties/ResponsePagePath/pattern",
+  "value": "^/"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/GeoRestriction/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "RestrictionType": {
+       "enum": [
+        "none"
+       ]
+      }
+     },
+     "required": [
+      "RestrictionType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Locations": {
+       "maxItems": 0
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Logging/properties/Bucket/pattern",
+  "value": "^$|\\.s3[.-]"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DistributionConfig/if",
+  "value": {
+   "properties": {
+    "Staging": {
+     "enum": [
+      true
+     ]
+    }
+   },
+   "required": [
+    "Staging"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DistributionConfig/then",
+  "value": {
+   "properties": {
+    "Aliases": {
+     "maxItems": 0
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CustomOriginConfig/properties/OriginProtocolPolicy/enum",
+  "value": [
+   "http-only",
+   "https-only",
+   "match-viewer"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CustomOriginConfig/properties/OriginReadTimeout/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CustomOriginConfig/properties/HTTPPort/maximum",
+  "value": 65535
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CustomOriginConfig/properties/HTTPPort/allOf",
+  "value": [
+   {
+    "if": {
+     "not": {
+      "enum": [
+       80,
+       443
+      ]
+     }
+    },
+    "then": {
+     "minimum": 1024
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CustomOriginConfig/properties/HTTPSPort/maximum",
+  "value": 65535
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CustomOriginConfig/properties/HTTPSPort/allOf",
+  "value": [
+   {
+    "if": {
+     "not": {
+      "enum": [
+       80,
+       443
+      ]
+     }
+    },
+    "then": {
+     "minimum": 1024
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/DistributionConfig/properties/Origins/uniqueKeys",
+  "value": [
+   "Id"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Origin/properties/ConnectionAttempts/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Origin/properties/ConnectionTimeout/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Origin/properties/OriginPath/pattern",
+  "value": "^(/.*[^/])?$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Origin/properties/OriginCustomHeaders/uniqueKeys",
+  "value": [
+   "HeaderName"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/OriginCustomHeader/properties/HeaderName/pattern",
+  "value": "(?i)^(?!(connection|cookie|host)$|x-(amz|edge)-)"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/OriginShield/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Enabled": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "Enabled"
+     ]
+    },
+    "then": {
+     "required": [
+      "OriginShieldRegion"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Origin/requiredOr",
+  "value": [
+   "CustomOriginConfig",
+   "S3OriginConfig",
+   "VpcOriginConfig"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/Origin/allOf",
+  "value": [
+   {
+    "dependentExcluded": {
+     "VpcOriginConfig": [
+      "CustomOriginConfig",
+      "S3OriginConfig"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "OriginAccessControlId": {
+       "minLength": 1
+      },
+      "S3OriginConfig": {
+       "properties": {
+        "OriginAccessIdentity": {
+         "minLength": 1
+        }
+       },
+       "required": [
+        "OriginAccessIdentity"
+       ]
+      }
+     },
+     "required": [
+      "OriginAccessControlId",
+      "S3OriginConfig"
+     ]
+    },
+    "then": {
+     "properties": {
+      "S3OriginConfig": {
+       "properties": {
+        "OriginAccessIdentity": {
+         "maxLength": 0
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "required": [
+      "S3OriginConfig"
+     ]
+    },
+    "then": {
+     "properties": {
+      "DomainName": {
+       "not": {
+        "pattern": "\\.s3-website[.-](?!s3[.-])[a-z0-9-]+\\.amazonaws\\.com"
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
   "path": "/definitions/Origin/dependentExcluded",
   "value": {
    "CustomOriginConfig": [
