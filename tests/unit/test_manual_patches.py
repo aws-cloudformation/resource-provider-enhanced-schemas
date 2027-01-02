@@ -2135,9 +2135,8 @@ def _lambda_image(**props):
 
 
 class TestLambdaFunctionPackageTypeAndCode:
-    """Code source pairing, PackageType-dependent properties, tenant isolation with SnapStart,
-    file systems without a VPC, and accelerators without a capacity provider on
-    AWS::Lambda::Function."""
+    """Code source pairing, PackageType-dependent properties, file systems without a VPC,
+    and accelerators without a capacity provider on AWS::Lambda::Function."""
 
     BASE = {
         "type": "object",
@@ -2190,15 +2189,19 @@ class TestLambdaFunctionPackageTypeAndCode:
             _lambda_zip(Code={**_LAMBDA_S3, "S3ObjectStorageMode": "REFERENCE"}),
             _lambda_image(),
             _lambda_image(ImageConfig={"Command": ["app.handler"]}),
+            # Lambda ignores the other code sources of an image function.
+            _lambda_image(Code={"ImageUri": _LAMBDA_IMAGE, "S3Bucket": "my-bucket"}),
+            _lambda_image(Code={"ImageUri": _LAMBDA_IMAGE, "S3Key": "code.zip"}),
             _lambda_zip(
                 FileSystemConfigs=_LAMBDA_EFS,
                 VpcConfig={"SubnetIds": ["subnet-1"], "SecurityGroupIds": ["sg-1"]},
             ),
             _lambda_zip(FileSystemConfigs=[]),
+            # Today's limit of a new feature, left to a cfn-lint rule.
             _lambda_zip(
                 Code=_LAMBDA_S3,
                 TenancyConfig={"TenantIsolationMode": "PER_TENANT"},
-                SnapStart={"ApplyOn": "None"},
+                SnapStart={"ApplyOn": "PublishedVersions"},
             ),
             _lambda_zip(Code=_LAMBDA_S3, SnapStart={"ApplyOn": "PublishedVersions"}),
             _lambda_zip(
@@ -2218,6 +2221,7 @@ class TestLambdaFunctionPackageTypeAndCode:
             _lambda_zip(Code={"S3Key": "code.zip"}),
             # Please do not provide other FunctionCode parameters when providing a ZipFile.
             _lambda_zip(Code={"ZipFile": "x", **_LAMBDA_S3}),
+            _lambda_zip(Code={"ZipFile": "x", "S3Key": "code.zip"}),
             # ImageUri is required.
             _lambda_image(Code=_LAMBDA_S3),
             # Code signing is not supported for functions created with container images.
@@ -2233,12 +2237,7 @@ class TestLambdaFunctionPackageTypeAndCode:
             _lambda_zip(ImageConfig={"Command": ["app.handler"]}),
             # Please provide a source for function code.
             _lambda_zip(Code={"ImageUri": _LAMBDA_IMAGE}),
-            # SnapStart is not supported for functions enabled with tenancy configuration.
-            _lambda_zip(
-                Code=_LAMBDA_S3,
-                TenancyConfig={"TenantIsolationMode": "PER_TENANT"},
-                SnapStart={"ApplyOn": "PublishedVersions"},
-            ),
+            _lambda_zip(Code={}),
             # Function must be configured to execute in a VPC to reference access point ...
             _lambda_zip(FileSystemConfigs=_LAMBDA_EFS),
             # AcceleratorConfig can't be specified unless creating a Lambda Managed Instance
@@ -2248,6 +2247,17 @@ class TestLambdaFunctionPackageTypeAndCode:
     )
     def test_rejects(self, validator, function):
         assert list(validator.iter_errors(function)) != []
+
+    def test_zip_code_source(self):
+        # These constraints overlap, so they are compared as written. requiredOr and not anyOf:
+        # a plain anyOf reports an error when each source sits under its own Fn::If.
+        (root,) = [op for op in _load_manual("aws_lambda_function") if op["path"] == "/allOf"]
+        assert root["value"][1]["then"]["properties"]["Code"] == {
+            "type": "object",
+            "dependentExcluded": {"ZipFile": ["S3Bucket", "S3Key"]},
+            "dependentRequired": {"S3Bucket": ["S3Key"], "S3Key": ["S3Bucket"]},
+            "requiredOr": ["ZipFile", "S3Bucket"],
+        }
 
 
 class TestRdsDbClusterMasterUsernameDependency:

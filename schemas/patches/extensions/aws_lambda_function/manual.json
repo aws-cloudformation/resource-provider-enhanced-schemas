@@ -41,28 +41,6 @@
  },
  {
   "op": "add",
-  "path": "/definitions/Code/dependentRequired",
-  "value": {
-   "S3Bucket": [
-    "S3Key"
-   ],
-   "S3Key": [
-    "S3Bucket"
-   ]
-  }
- },
- {
-  "op": "add",
-  "path": "/definitions/Code/dependentExcluded",
-  "value": {
-   "ZipFile": [
-    "S3Bucket",
-    "S3Key"
-   ]
-  }
- },
- {
-  "op": "add",
   "path": "/dependentRequired",
   "value": {
    "AcceleratorConfig": [
@@ -120,17 +98,23 @@
      "properties": {
       "Code": {
        "type": "object",
-       "anyOf": [
-        {
-         "required": [
-          "ZipFile"
-         ]
-        },
-        {
-         "required": [
-          "S3Bucket"
-         ]
-        }
+       "dependentExcluded": {
+        "ZipFile": [
+         "S3Bucket",
+         "S3Key"
+        ]
+       },
+       "dependentRequired": {
+        "S3Bucket": [
+         "S3Key"
+        ],
+        "S3Key": [
+         "S3Bucket"
+        ]
+       },
+       "requiredOr": [
+        "ZipFile",
+        "S3Bucket"
        ]
       }
      },
@@ -141,28 +125,6 @@
       "required": [
        "ImageConfig"
       ]
-     }
-    }
-   },
-   {
-    "not": {
-     "required": [
-      "TenancyConfig",
-      "SnapStart"
-     ],
-     "properties": {
-      "SnapStart": {
-       "type": "object",
-       "properties": {
-        "ApplyOn": {
-         "type": "string",
-         "const": "PublishedVersions"
-        }
-       },
-       "required": [
-        "ApplyOn"
-       ]
-      }
      }
     }
    },
