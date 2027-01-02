@@ -155,5 +155,114 @@
   "op": "add",
   "path": "/properties/Timeout/minimum",
   "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/dependentRequired",
+  "value": {
+   "AcceleratorConfig": [
+    "CapacityProviderConfig"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "PackageType": {
+       "type": "string",
+       "const": "Image"
+      }
+     },
+     "required": [
+      "PackageType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Code": {
+       "type": "object",
+       "required": [
+        "ImageUri"
+       ],
+       "not": {
+        "required": [
+         "S3ObjectStorageMode"
+        ]
+       }
+      }
+     },
+     "not": {
+      "required": [
+       "CodeSigningConfigArn"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PackageType": {
+       "type": "string",
+       "const": "Zip"
+      }
+     }
+    },
+    "then": {
+     "properties": {
+      "Code": {
+       "type": "object",
+       "dependentExcluded": {
+        "ZipFile": [
+         "S3Bucket",
+         "S3Key"
+        ]
+       },
+       "dependentRequired": {
+        "S3Bucket": [
+         "S3Key"
+        ],
+        "S3Key": [
+         "S3Bucket"
+        ]
+       },
+       "requiredOr": [
+        "ZipFile",
+        "S3Bucket"
+       ]
+      }
+     },
+     "required": [
+      "Handler"
+     ],
+     "not": {
+      "required": [
+       "ImageConfig"
+      ]
+     }
+    }
+   },
+   {
+    "not": {
+     "required": [
+      "FileSystemConfigs"
+     ],
+     "properties": {
+      "FileSystemConfigs": {
+       "type": "array",
+       "minItems": 1
+      }
+     },
+     "not": {
+      "required": [
+       "VpcConfig"
+      ]
+     }
+    }
+   }
+  ]
  }
 ]
