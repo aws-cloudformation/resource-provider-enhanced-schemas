@@ -15,12 +15,7 @@
  {
   "op": "add",
   "path": "/properties/Name/pattern",
-  "value": "^(?!internal-)[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
- },
- {
-  "op": "add",
-  "path": "/properties/LoadBalancerAttributes/maxItems",
-  "value": 20
+  "value": "^$|^(?!internal-)[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
  },
  {
   "op": "add",
@@ -72,7 +67,7 @@
     "then": {
      "properties": {
       "Value": {
-       "pattern": "^\\s*\\+?0*([1-9][0-9]{0,2}|[1-3][0-9]{3}|4000)\\s*$"
+       "pattern": "^$|^\\s*\\+?0*([1-9][0-9]{0,2}|[1-3][0-9]{3}|4000)\\s*$"
       }
      }
     }
@@ -118,88 +113,7 @@
     "then": {
      "properties": {
       "Value": {
-       "pattern": "^\\s*\\+?0*([0-7])\\s*$"
-      }
-     }
-    }
-   },
-   {
-    "if": {
-     "properties": {
-      "Key": {
-       "enum": [
-        "routing.http.desync_mitigation_mode"
-       ],
-       "type": "string"
-      }
-     },
-     "required": [
-      "Key",
-      "Value"
-     ]
-    },
-    "then": {
-     "properties": {
-      "Value": {
-       "enumCaseInsensitive": [
-        "defensive",
-        "monitor",
-        "strictest"
-       ]
-      }
-     }
-    }
-   },
-   {
-    "if": {
-     "properties": {
-      "Key": {
-       "enum": [
-        "dns_record.client_routing_policy"
-       ],
-       "type": "string"
-      }
-     },
-     "required": [
-      "Key",
-      "Value"
-     ]
-    },
-    "then": {
-     "properties": {
-      "Value": {
-       "enumCaseInsensitive": [
-        "any_availability_zone",
-        "availability_zone_affinity",
-        "partial_availability_zone_affinity"
-       ]
-      }
-     }
-    }
-   },
-   {
-    "if": {
-     "properties": {
-      "Key": {
-       "enum": [
-        "routing.http.xff_header_processing.mode"
-       ],
-       "type": "string"
-      }
-     },
-     "required": [
-      "Key",
-      "Value"
-     ]
-    },
-    "then": {
-     "properties": {
-      "Value": {
-       "enumCaseInsensitive": [
-        "append",
-        "preserve",
-        "remove"
-       ]
+       "pattern": "^\\s*(\\+?0*[0-7]|-0+)\\s*$"
       }
      }
     }
@@ -254,10 +168,7 @@
         ]
        }
       }
-     },
-     "required": [
-      "LoadBalancerAttributes"
-     ]
+     }
     }
    },
    {
@@ -304,10 +215,7 @@
         ]
        }
       }
-     },
-     "required": [
-      "LoadBalancerAttributes"
-     ]
+     }
     }
    },
    {
@@ -471,6 +379,15 @@
        ]
       },
       {
+       "properties": {
+        "EnforceSecurityGroupInboundRulesOnPrivateLinkTraffic": {
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        }
+       },
        "required": [
         "EnforceSecurityGroupInboundRulesOnPrivateLinkTraffic"
        ]

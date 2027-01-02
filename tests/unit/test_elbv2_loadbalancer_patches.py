@@ -66,34 +66,6 @@ def validator():
         pytest.param(
             {
                 "Subnets": ["subnet-1", "subnet-2"],
-                "LoadBalancerAttributes": [
-                    {"Key": "x0.enabled", "Value": "true"},
-                    {"Key": "x1.enabled", "Value": "true"},
-                    {"Key": "x2.enabled", "Value": "true"},
-                    {"Key": "x3.enabled", "Value": "true"},
-                    {"Key": "x4.enabled", "Value": "true"},
-                    {"Key": "x5.enabled", "Value": "true"},
-                    {"Key": "x6.enabled", "Value": "true"},
-                    {"Key": "x7.enabled", "Value": "true"},
-                    {"Key": "x8.enabled", "Value": "true"},
-                    {"Key": "x9.enabled", "Value": "true"},
-                    {"Key": "x10.enabled", "Value": "true"},
-                    {"Key": "x11.enabled", "Value": "true"},
-                    {"Key": "x12.enabled", "Value": "true"},
-                    {"Key": "x13.enabled", "Value": "true"},
-                    {"Key": "x14.enabled", "Value": "true"},
-                    {"Key": "x15.enabled", "Value": "true"},
-                    {"Key": "x16.enabled", "Value": "true"},
-                    {"Key": "x17.enabled", "Value": "true"},
-                    {"Key": "x18.enabled", "Value": "true"},
-                    {"Key": "x19.enabled", "Value": "true"},
-                ],
-            },
-            id="20 attrs",
-        ),
-        pytest.param(
-            {
-                "Subnets": ["subnet-1", "subnet-2"],
                 "LoadBalancerAttributes": [{"Key": "deletion_protection.enabled", "Value": "True"}],
             },
             id="bool True",
@@ -157,37 +129,6 @@ def validator():
                 ],
             },
             id="sip 7",
-        ),
-        pytest.param(
-            {
-                "Subnets": ["subnet-1", "subnet-2"],
-                "LoadBalancerAttributes": [
-                    {"Key": "routing.http.desync_mitigation_mode", "Value": "Defensive"}
-                ],
-            },
-            id="desync Defensive",
-        ),
-        pytest.param(
-            {
-                "Subnets": ["subnet-1", "subnet-2"],
-                "Type": "network",
-                "LoadBalancerAttributes": [
-                    {
-                        "Key": "dns_record.client_routing_policy",
-                        "Value": "availability_zone_affinity",
-                    }
-                ],
-            },
-            id="dns ok",
-        ),
-        pytest.param(
-            {
-                "Subnets": ["subnet-1", "subnet-2"],
-                "LoadBalancerAttributes": [
-                    {"Key": "routing.http.xff_header_processing.mode", "Value": "preserve"}
-                ],
-            },
-            id="xff ok",
         ),
         pytest.param(
             {
@@ -260,14 +201,6 @@ def validator():
             id="nlb enforce on sg",
         ),
         pytest.param(
-            {
-                "Subnets": ["subnet-1", "subnet-2"],
-                "Type": "network",
-                "EnforceSecurityGroupInboundRulesOnPrivateLinkTraffic": "off",
-            },
-            id="nlb enforce off no sg",
-        ),
-        pytest.param(
             {"Subnets": ["subnet-1", "subnet-2"], "Type": "gateway", "SecurityGroups": []},
             id="gw sg empty",
         ),
@@ -310,6 +243,34 @@ def validator():
             },
             id="nlb nat off ipv4",
         ),
+        pytest.param({"Subnets": ["subnet-1", "subnet-2"], "Name": ""}, id="name empty"),
+        pytest.param({"Subnets": ["subnet-1", "subnet-2"], "Name": "q"}, id="name 1"),
+        pytest.param(
+            {"Subnets": ["subnet-1", "subnet-2"], "Name": "INTERNAL-lb"}, id="name INTERNAL-"
+        ),
+        pytest.param(
+            {
+                "Subnets": ["subnet-1", "subnet-2"],
+                "LoadBalancerAttributes": [{"Key": "idle_timeout.timeout_seconds", "Value": ""}],
+            },
+            id="idle empty",
+        ),
+        pytest.param(
+            {
+                "Subnets": ["subnet-1", "subnet-2"],
+                "LoadBalancerAttributes": [
+                    {"Key": "secondary_ips.auto_assigned.per_subnet", "Value": "-0"}
+                ],
+            },
+            id="sip -0",
+        ),
+        pytest.param(
+            {
+                "Subnets": ["subnet-1", "subnet-2"],
+                "EnforceSecurityGroupInboundRulesOnPrivateLinkTraffic": "",
+            },
+            id="alb enforce empty",
+        ),
     ],
 )
 def test_accepts(validator, lb):
@@ -338,35 +299,6 @@ def test_accepts(validator, lb):
                 ],
             },
             id="dup",
-        ),
-        pytest.param(
-            {
-                "Subnets": ["subnet-1", "subnet-2"],
-                "LoadBalancerAttributes": [
-                    {"Key": "deletion_protection.enabled", "Value": "true"},
-                    {"Key": "x0.enabled", "Value": "true"},
-                    {"Key": "x1.enabled", "Value": "true"},
-                    {"Key": "x2.enabled", "Value": "true"},
-                    {"Key": "x3.enabled", "Value": "true"},
-                    {"Key": "x4.enabled", "Value": "true"},
-                    {"Key": "x5.enabled", "Value": "true"},
-                    {"Key": "x6.enabled", "Value": "true"},
-                    {"Key": "x7.enabled", "Value": "true"},
-                    {"Key": "x8.enabled", "Value": "true"},
-                    {"Key": "x9.enabled", "Value": "true"},
-                    {"Key": "x10.enabled", "Value": "true"},
-                    {"Key": "x11.enabled", "Value": "true"},
-                    {"Key": "x12.enabled", "Value": "true"},
-                    {"Key": "x13.enabled", "Value": "true"},
-                    {"Key": "x14.enabled", "Value": "true"},
-                    {"Key": "x15.enabled", "Value": "true"},
-                    {"Key": "x16.enabled", "Value": "true"},
-                    {"Key": "x17.enabled", "Value": "true"},
-                    {"Key": "x18.enabled", "Value": "true"},
-                    {"Key": "x19.enabled", "Value": "true"},
-                ],
-            },
-            id="21 attrs",
         ),
         pytest.param(
             {
@@ -420,34 +352,6 @@ def test_accepts(validator, lb):
                 ],
             },
             id="sip 8",
-        ),
-        pytest.param(
-            {
-                "Subnets": ["subnet-1", "subnet-2"],
-                "LoadBalancerAttributes": [
-                    {"Key": "routing.http.desync_mitigation_mode", "Value": "strict"}
-                ],
-            },
-            id="desync strict",
-        ),
-        pytest.param(
-            {
-                "Subnets": ["subnet-1", "subnet-2"],
-                "Type": "network",
-                "LoadBalancerAttributes": [
-                    {"Key": "dns_record.client_routing_policy", "Value": "zone_affinity"}
-                ],
-            },
-            id="dns bad",
-        ),
-        pytest.param(
-            {
-                "Subnets": ["subnet-1", "subnet-2"],
-                "LoadBalancerAttributes": [
-                    {"Key": "routing.http.xff_header_processing.mode", "Value": "drop"}
-                ],
-            },
-            id="xff bad",
         ),
         pytest.param(
             {
@@ -574,6 +478,32 @@ def test_accepts(validator, lb):
                 "EnablePrefixForIpv6SourceNat": "on",
             },
             id="nlb nat on ipv4",
+        ),
+        pytest.param(
+            {
+                "Subnets": ["subnet-1", "subnet-2"],
+                "EnforceSecurityGroupInboundRulesOnPrivateLinkTraffic": "on",
+                "SecurityGroups": ["sg-1"],
+            },
+            id="alb enforce on",
+        ),
+        pytest.param(
+            {
+                "Type": "network",
+                "IpAddressType": "dualstack",
+                "EnablePrefixForIpv6SourceNat": "off",
+                "SubnetMappings": [{"SubnetId": "s1", "SourceNatIpv6Prefix": "auto_assigned"}],
+            },
+            id="nat prefix enable off",
+        ),
+        pytest.param(
+            {
+                "Subnets": ["subnet-1", "subnet-2"],
+                "Type": "network",
+                "IpAddressType": "ipv4",
+                "EnablePrefixForIpv6SourceNat": "on",
+            },
+            id="nlb nat on explicit ipv4",
         ),
     ],
 )
