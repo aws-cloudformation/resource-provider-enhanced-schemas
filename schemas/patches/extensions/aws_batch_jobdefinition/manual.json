@@ -1,0 +1,1385 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/JobDefinitionName/pattern",
+  "value": "^(\\s*|[a-zA-Z0-9_-]{1,128})$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/SchedulingPriority/minimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/properties/SchedulingPriority/maximum",
+  "value": 9999
+ },
+ {
+  "op": "add",
+  "path": "/properties/PlatformCapabilities/maxItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/JobTimeout/properties/AttemptDurationSeconds/minimum",
+  "value": 60
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RetryStrategy/properties/Attempts/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RetryStrategy/properties/Attempts/maximum",
+  "value": 10
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RetryStrategy/allOf",
+  "value": [
+   {
+    "if": {
+     "required": [
+      "EvaluateOnExit"
+     ]
+    },
+    "then": {
+     "required": [
+      "Attempts"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EvaluateOnExit/requiredOr",
+  "value": [
+   "OnExitCode",
+   "OnReason",
+   "OnStatusReason"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EvaluateOnExit/properties/OnExitCode/pattern",
+  "value": "^[0-9*]*$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EvaluateOnExit/properties/OnStatusReason/maxLength",
+  "value": 512
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ConsumableResourceProperties/properties/ConsumableResourceList/uniqueKeys",
+  "value": [
+   "ConsumableResource"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/NodeProperties/properties/NumNodes/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/NodeRangeProperty/properties/TargetNodes/pattern",
+  "value": "^[0-9\\s]*(:[0-9\\s]*)?$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/NodeRangeProperty/requiredOr",
+  "value": [
+   "Container",
+   "EcsProperties",
+   "EksProperties"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/NodeRangeProperty/allOf",
+  "value": [
+   {
+    "dependentExcluded": {
+     "Container": [
+      "EcsProperties"
+     ]
+    }
+   },
+   {
+    "if": {
+     "required": [
+      "Container"
+     ]
+    },
+    "then": {
+     "properties": {
+      "InstanceTypes": {
+       "maxItems": 0
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MultiNodeContainerProperties/allOf",
+  "value": [
+   {
+    "properties": {
+     "LinuxParameters": {
+      "properties": {
+       "Devices": {
+        "items": {
+         "required": [
+          "HostPath"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TaskContainerProperties/allOf",
+  "value": [
+   {
+    "properties": {
+     "LinuxParameters": {
+      "properties": {
+       "Devices": {
+        "items": {
+         "required": [
+          "HostPath"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "dependentExcluded": {
+     "ContainerProperties": [
+      "EcsProperties"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enumCaseInsensitive": [
+        "multinode"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "required": [
+      "NodeProperties"
+     ]
+    }
+   },
+   {
+    "if": {
+     "required": [
+      "NodeProperties"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Type": {
+       "not": {
+        "enumCaseInsensitive": [
+         "container"
+        ],
+        "type": "string"
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Type": {
+       "enumCaseInsensitive": [
+        "container"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "requiredOr": [
+      "ContainerProperties",
+      "EcsProperties",
+      "EksProperties"
+     ],
+     "properties": {
+      "ContainerProperties": {
+       "allOf": [
+        {
+         "if": {
+          "required": [
+           "Vcpus"
+          ]
+         },
+         "then": {
+          "allOf": [
+           {
+            "if": {
+             "required": [
+              "ResourceRequirements"
+             ]
+            },
+            "then": {
+             "properties": {
+              "ResourceRequirements": {
+               "not": {
+                "contains": {
+                 "properties": {
+                  "Type": {
+                   "enum": [
+                    "VCPU"
+                   ]
+                  }
+                 },
+                 "required": [
+                  "Type"
+                 ]
+                }
+               }
+              }
+             }
+            }
+           }
+          ]
+         }
+        },
+        {
+         "if": {
+          "not": {
+           "required": [
+            "Vcpus"
+           ]
+          }
+         },
+         "then": {
+          "required": [
+           "ResourceRequirements"
+          ],
+          "allOf": [
+           {
+            "if": {
+             "required": [
+              "ResourceRequirements"
+             ]
+            },
+            "then": {
+             "properties": {
+              "ResourceRequirements": {
+               "contains": {
+                "properties": {
+                 "Type": {
+                  "enum": [
+                   "VCPU"
+                  ]
+                 }
+                },
+                "required": [
+                 "Type"
+                ]
+               }
+              }
+             }
+            }
+           }
+          ]
+         }
+        },
+        {
+         "if": {
+          "properties": {
+           "Secrets": {
+            "minItems": 1
+           }
+          },
+          "required": [
+           "Secrets"
+          ]
+         },
+         "then": {
+          "required": [
+           "ExecutionRoleArn"
+          ]
+         }
+        },
+        {
+         "if": {
+          "properties": {
+           "LogConfiguration": {
+            "properties": {
+             "SecretOptions": {
+              "minItems": 1
+             }
+            },
+            "required": [
+             "SecretOptions"
+            ]
+           }
+          },
+          "required": [
+           "LogConfiguration"
+          ]
+         },
+         "then": {
+          "required": [
+           "ExecutionRoleArn"
+          ]
+         }
+        },
+        {
+         "if": {
+          "properties": {
+           "Volumes": {
+            "contains": {
+             "required": [
+              "S3FilesVolumeConfiguration"
+             ]
+            }
+           }
+          },
+          "required": [
+           "Volumes"
+          ]
+         },
+         "then": {
+          "required": [
+           "JobRoleArn"
+          ]
+         }
+        },
+        {
+         "if": {
+          "properties": {
+           "RuntimePlatform": {
+            "not": {
+             "properties": {
+              "OperatingSystemFamily": {
+               "pattern": "^(?!WINDOWS_)"
+              }
+             }
+            },
+            "required": [
+             "OperatingSystemFamily"
+            ]
+           }
+          },
+          "required": [
+           "RuntimePlatform"
+          ]
+         },
+         "then": {
+          "allOf": [
+           {
+            "if": {
+             "required": [
+              "RuntimePlatform"
+             ]
+            },
+            "then": {
+             "properties": {
+              "RuntimePlatform": {
+               "allOf": [
+                {
+                 "if": {
+                  "required": [
+                   "CpuArchitecture"
+                  ]
+                 },
+                 "then": {
+                  "properties": {
+                   "CpuArchitecture": {
+                    "not": {
+                     "enumCaseInsensitive": [
+                      "arm64"
+                     ],
+                     "type": "string"
+                    }
+                   }
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        },
+        {
+         "if": {
+          "required": [
+           "Environment"
+          ]
+         },
+         "then": {
+          "properties": {
+           "Environment": {
+            "items": {
+             "if": {
+              "required": [
+               "Value"
+              ]
+             },
+             "then": {
+              "required": [
+               "Name"
+              ]
+             }
+            }
+           }
+          }
+         }
+        },
+        {
+         "if": {
+          "required": [
+           "LinuxParameters"
+          ]
+         },
+         "then": {
+          "properties": {
+           "LinuxParameters": {
+            "allOf": [
+             {
+              "if": {
+               "required": [
+                "MaxSwap"
+               ]
+              },
+              "then": {
+               "required": [
+                "Swappiness"
+               ],
+               "allOf": [
+                {
+                 "if": {
+                  "required": [
+                   "Swappiness"
+                  ]
+                 },
+                 "then": {
+                  "properties": {
+                   "Swappiness": {
+                    "minimum": 0,
+                    "maximum": 100
+                   }
+                  }
+                 }
+                }
+               ]
+              }
+             },
+             {
+              "if": {
+               "required": [
+                "Devices"
+               ]
+              },
+              "then": {
+               "properties": {
+                "Devices": {
+                 "items": {
+                  "required": [
+                   "HostPath"
+                  ]
+                 }
+                }
+               }
+              }
+             },
+             {
+              "if": {
+               "required": [
+                "MaxSwap"
+               ]
+              },
+              "then": {
+               "properties": {
+                "MaxSwap": {
+                 "minimum": 0
+                }
+               }
+              }
+             },
+             {
+              "if": {
+               "required": [
+                "Tmpfs"
+               ]
+              },
+              "then": {
+               "properties": {
+                "Tmpfs": {
+                 "items": {
+                  "allOf": [
+                   {
+                    "if": {
+                     "required": [
+                      "Size"
+                     ]
+                    },
+                    "then": {
+                     "properties": {
+                      "Size": {
+                       "minimum": 1
+                      }
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               }
+              }
+             }
+            ]
+           }
+          }
+         }
+        },
+        {
+         "if": {
+          "required": [
+           "Memory"
+          ]
+         },
+         "then": {
+          "properties": {
+           "Memory": {
+            "minimum": 4
+           }
+          }
+         }
+        },
+        {
+         "if": {
+          "required": [
+           "ResourceRequirements"
+          ]
+         },
+         "then": {
+          "properties": {
+           "ResourceRequirements": {
+            "items": {
+             "required": [
+              "Type",
+              "Value"
+             ],
+             "allOf": [
+              {
+               "if": {
+                "properties": {
+                 "Type": {
+                  "enumCaseInsensitive": [
+                   "vcpu",
+                   "memory",
+                   "gpu"
+                  ],
+                  "type": "string"
+                 }
+                }
+               },
+               "then": {
+                "allOf": [
+                 {
+                  "if": {
+                   "required": [
+                    "Type"
+                   ]
+                  },
+                  "then": {
+                   "properties": {
+                    "Type": {
+                     "enum": [
+                      "VCPU",
+                      "MEMORY",
+                      "GPU"
+                     ]
+                    }
+                   }
+                  }
+                 }
+                ]
+               }
+              },
+              {
+               "if": {
+                "properties": {
+                 "Type": {
+                  "enum": [
+                   "GPU"
+                  ]
+                 }
+                },
+                "required": [
+                 "Type"
+                ]
+               },
+               "then": {
+                "allOf": [
+                 {
+                  "if": {
+                   "required": [
+                    "Value"
+                   ]
+                  },
+                  "then": {
+                   "properties": {
+                    "Value": {
+                     "pattern": "^\\+?[0-9]+$"
+                    }
+                   }
+                  }
+                 }
+                ]
+               }
+              },
+              {
+               "if": {
+                "required": [
+                 "Value"
+                ]
+               },
+               "then": {
+                "properties": {
+                 "Value": {
+                  "minLength": 1
+                 }
+                }
+               }
+              }
+             ]
+            },
+            "uniqueKeys": [
+             "Type"
+            ]
+           }
+          }
+         }
+        },
+        {
+         "if": {
+          "required": [
+           "Volumes"
+          ]
+         },
+         "then": {
+          "properties": {
+           "Volumes": {
+            "items": {
+             "dependentExcluded": {
+              "EfsVolumeConfiguration": [
+               "S3FilesVolumeConfiguration"
+              ],
+              "Host": [
+               "EfsVolumeConfiguration",
+               "S3FilesVolumeConfiguration"
+              ]
+             },
+             "allOf": [
+              {
+               "if": {
+                "required": [
+                 "EfsVolumeConfiguration"
+                ]
+               },
+               "then": {
+                "properties": {
+                 "EfsVolumeConfiguration": {
+                  "allOf": [
+                   {
+                    "if": {
+                     "properties": {
+                      "AuthorizationConfig": {
+                       "required": [
+                        "AccessPointId"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "AuthorizationConfig"
+                     ]
+                    },
+                    "then": {
+                     "required": [
+                      "TransitEncryption"
+                     ],
+                     "allOf": [
+                      {
+                       "if": {
+                        "required": [
+                         "RootDirectory"
+                        ]
+                       },
+                       "then": {
+                        "properties": {
+                         "RootDirectory": {
+                          "enum": [
+                           "/",
+                           ""
+                          ]
+                         }
+                        }
+                       }
+                      },
+                      {
+                       "if": {
+                        "required": [
+                         "TransitEncryption"
+                        ]
+                       },
+                       "then": {
+                        "properties": {
+                         "TransitEncryption": {
+                          "not": {
+                           "enumCaseInsensitive": [
+                            "disabled"
+                           ],
+                           "type": "string"
+                          }
+                         }
+                        }
+                       }
+                      }
+                     ]
+                    }
+                   },
+                   {
+                    "if": {
+                     "properties": {
+                      "AuthorizationConfig": {
+                       "properties": {
+                        "Iam": {
+                         "enumCaseInsensitive": [
+                          "enabled"
+                         ],
+                         "type": "string"
+                        }
+                       },
+                       "required": [
+                        "Iam"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "AuthorizationConfig"
+                     ]
+                    },
+                    "then": {
+                     "required": [
+                      "TransitEncryption"
+                     ],
+                     "allOf": [
+                      {
+                       "if": {
+                        "required": [
+                         "TransitEncryption"
+                        ]
+                       },
+                       "then": {
+                        "properties": {
+                         "TransitEncryption": {
+                          "not": {
+                           "enumCaseInsensitive": [
+                            "disabled"
+                           ],
+                           "type": "string"
+                          }
+                         }
+                        }
+                       }
+                      }
+                     ]
+                    }
+                   },
+                   {
+                    "if": {
+                     "required": [
+                      "FileSystemId"
+                     ]
+                    },
+                    "then": {
+                     "properties": {
+                      "FileSystemId": {
+                       "pattern": "^(fs-[0-9a-f]+|arn:.*)$"
+                      }
+                     }
+                    }
+                   },
+                   {
+                    "if": {
+                     "required": [
+                      "TransitEncryptionPort"
+                     ]
+                    },
+                    "then": {
+                     "properties": {
+                      "TransitEncryptionPort": {
+                       "minimum": 0,
+                       "maximum": 65535
+                      }
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               }
+              }
+             ]
+            }
+           }
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "EksProperties": {
+       "required": [
+        "PodProperties"
+       ]
+      }
+     },
+     "required": [
+      "EksProperties"
+     ]
+    },
+    "then": {
+     "allOf": [
+      {
+       "not": {
+        "required": [
+         "ContainerProperties"
+        ]
+       }
+      },
+      {
+       "not": {
+        "required": [
+         "EcsProperties"
+        ]
+       }
+      },
+      {
+       "not": {
+        "required": [
+         "NodeProperties"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "EksProperties": {
+       "required": [
+        "PodProperties"
+       ]
+      }
+     },
+     "required": [
+      "EksProperties"
+     ]
+    },
+    "then": {
+     "properties": {
+      "PropagateTags": {
+       "not": {
+        "enum": [
+         true
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PlatformCapabilities": {
+       "contains": {
+        "enumCaseInsensitive": [
+         "fargate"
+        ],
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "PlatformCapabilities"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Type": {
+       "not": {
+        "enumCaseInsensitive": [
+         "multinode"
+        ],
+        "type": "string"
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PlatformCapabilities": {
+       "contains": {
+        "enumCaseInsensitive": [
+         "fargate"
+        ],
+        "type": "string"
+       }
+      },
+      "Type": {
+       "enumCaseInsensitive": [
+        "container"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "PlatformCapabilities",
+      "Type"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ContainerProperties": {
+       "required": [
+        "ExecutionRoleArn"
+       ],
+       "allOf": [
+        {
+         "if": {
+          "properties": {
+           "Volumes": {
+            "contains": {
+             "required": [
+              "EfsVolumeConfiguration"
+             ]
+            }
+           }
+          },
+          "required": [
+           "Volumes"
+          ]
+         },
+         "then": {
+          "allOf": [
+           {
+            "if": {
+             "required": [
+              "FargatePlatformConfiguration"
+             ]
+            },
+            "then": {
+             "properties": {
+              "FargatePlatformConfiguration": {
+               "allOf": [
+                {
+                 "if": {
+                  "required": [
+                   "PlatformVersion"
+                  ]
+                 },
+                 "then": {
+                  "properties": {
+                   "PlatformVersion": {
+                    "not": {
+                     "enum": [
+                      "1.3.0"
+                     ]
+                    }
+                   }
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        },
+        {
+         "if": {
+          "required": [
+           "EphemeralStorage"
+          ]
+         },
+         "then": {
+          "properties": {
+           "EphemeralStorage": {
+            "allOf": [
+             {
+              "if": {
+               "required": [
+                "SizeInGiB"
+               ]
+              },
+              "then": {
+               "properties": {
+                "SizeInGiB": {
+                 "minimum": 21
+                }
+               }
+              }
+             }
+            ]
+           }
+          }
+         }
+        },
+        {
+         "if": {
+          "required": [
+           "LinuxParameters"
+          ]
+         },
+         "then": {
+          "properties": {
+           "LinuxParameters": {
+            "allOf": [
+             {
+              "not": {
+               "required": [
+                "MaxSwap"
+               ]
+              }
+             },
+             {
+              "not": {
+               "required": [
+                "SharedMemorySize"
+               ]
+              }
+             },
+             {
+              "not": {
+               "required": [
+                "Swappiness"
+               ]
+              }
+             },
+             {
+              "if": {
+               "required": [
+                "Devices"
+               ]
+              },
+              "then": {
+               "properties": {
+                "Devices": {
+                 "maxItems": 0
+                }
+               }
+              }
+             },
+             {
+              "if": {
+               "required": [
+                "Tmpfs"
+               ]
+              },
+              "then": {
+               "properties": {
+                "Tmpfs": {
+                 "maxItems": 0
+                }
+               }
+              }
+             }
+            ]
+           }
+          }
+         }
+        },
+        {
+         "if": {
+          "required": [
+           "Privileged"
+          ]
+         },
+         "then": {
+          "properties": {
+           "Privileged": {
+            "not": {
+             "enum": [
+              true
+             ]
+            }
+           }
+          }
+         }
+        },
+        {
+         "if": {
+          "required": [
+           "ResourceRequirements"
+          ]
+         },
+         "then": {
+          "properties": {
+           "ResourceRequirements": {
+            "not": {
+             "contains": {
+              "properties": {
+               "Type": {
+                "enum": [
+                 "GPU"
+                ]
+               }
+              },
+              "required": [
+               "Type"
+              ]
+             }
+            }
+           }
+          }
+         }
+        },
+        {
+         "if": {
+          "required": [
+           "Ulimits"
+          ]
+         },
+         "then": {
+          "properties": {
+           "Ulimits": {
+            "maxItems": 0
+           }
+          }
+         }
+        },
+        {
+         "if": {
+          "required": [
+           "Volumes"
+          ]
+         },
+         "then": {
+          "properties": {
+           "Volumes": {
+            "items": {
+             "allOf": [
+              {
+               "if": {
+                "required": [
+                 "Host"
+                ]
+               },
+               "then": {
+                "properties": {
+                 "Host": {
+                  "not": {
+                   "required": [
+                    "SourcePath"
+                   ]
+                  }
+                 }
+                }
+               }
+              }
+             ]
+            }
+           }
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PlatformCapabilities": {
+       "contains": {
+        "enumCaseInsensitive": [
+         "managed_instances"
+        ],
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "PlatformCapabilities"
+     ]
+    },
+    "then": {
+     "allOf": [
+      {
+       "not": {
+        "required": [
+         "NodeProperties"
+        ]
+       }
+      },
+      {
+       "not": {
+        "required": [
+         "ContainerProperties"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "if": {
+     "anyOf": [
+      {
+       "not": {
+        "required": [
+         "PlatformCapabilities"
+        ]
+       }
+      },
+      {
+       "properties": {
+        "PlatformCapabilities": {
+         "contains": {
+          "enumCaseInsensitive": [
+           "ec2"
+          ],
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "PlatformCapabilities"
+       ]
+      }
+     ],
+     "properties": {
+      "Type": {
+       "enumCaseInsensitive": [
+        "container"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "Type"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ContainerProperties": {
+       "allOf": [
+        {
+         "not": {
+          "required": [
+           "FargatePlatformConfiguration"
+          ]
+         }
+        },
+        {
+         "not": {
+          "required": [
+           "RuntimePlatform"
+          ]
+         }
+        },
+        {
+         "if": {
+          "required": [
+           "ResourceRequirements"
+          ]
+         },
+         "then": {
+          "properties": {
+           "ResourceRequirements": {
+            "items": {
+             "if": {
+              "properties": {
+               "Type": {
+                "enum": [
+                 "VCPU"
+                ]
+               }
+              },
+              "required": [
+               "Type"
+              ]
+             },
+             "then": {
+              "allOf": [
+               {
+                "if": {
+                 "required": [
+                  "Value"
+                 ]
+                },
+                "then": {
+                 "properties": {
+                  "Value": {
+                   "pattern": "^(?!\\+?(0+(\\.[0-9]*)?|0*\\.[0-9]+)$)"
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  ]
+ }
+]
