@@ -55,9 +55,11 @@
   "value": [
    {
     "if": {
-     "properties": {
-      "NotificationTargetARN": {
-       "pattern": "^arn:aws[a-z\\-]*:(sns|sqs):"
+     "not": {
+      "properties": {
+       "NotificationTargetARN": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:(sns|sqs):)"
+       }
       }
      },
      "required": [
@@ -72,9 +74,11 @@
    },
    {
     "if": {
-     "properties": {
-      "NotificationTargetARN": {
-       "pattern": "^arn:aws[a-z\\-]*:lambda:"
+     "not": {
+      "properties": {
+       "NotificationTargetARN": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:lambda:)"
+       }
       }
      },
      "required": [

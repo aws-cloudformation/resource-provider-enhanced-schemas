@@ -209,3 +209,22 @@ def test_lifecycle_hook_invalid(standalone, inline, hook):
 
 def test_identical_inline_hooks_valid(inline):
     assert _inline_errors(inline, _hook(), _hook()) == []
+
+
+@pytest.mark.parametrize(
+    ("resource_dir", "path"),
+    [
+        ("aws_autoscaling_lifecyclehook", "/allOf"),
+        (
+            "aws_autoscaling_autoscalinggroup",
+            "/definitions/LifecycleHookSpecification/allOf",
+        ),
+    ],
+)
+def test_target_conditions_ignore_references(resource_dir, path):
+    # cfn-lint checks no pattern on a dynamic reference, so a condition that only asks for a
+    # matching ARN would hold for every such target. Each condition must need a failed pattern.
+    patches = {p["path"]: p["value"] for p in _load_manual(resource_dir)}
+    for schema in patches[path]:
+        assert "properties" not in schema["if"]
+        assert "NotificationTargetARN" in schema["if"]["not"]["properties"]
