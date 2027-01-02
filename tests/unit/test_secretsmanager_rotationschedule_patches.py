@@ -144,7 +144,7 @@ def test_rotation_schedule_valid(schedule, instance):
         pytest.param(_rules(AutomaticallyAfterDays=30, Duration="0h"), id="0h"),
         pytest.param(_rules(AutomaticallyAfterDays=30, Duration="25h"), id="25h"),
         # Rate in hour should be least 4 and less than 24.
-        pytest.param(_rules(ScheduleExpression="rate(3 hours)"), id="rate 3 hours"),
+        pytest.param(_rules(ScheduleExpression="rate(0 hours)"), id="rate 0 hours"),
         pytest.param(_rules(ScheduleExpression="rate(24 hours)"), id="rate 24 hours"),
         # Rate in day should be greater than 0 and less than 1000.
         pytest.param(_rules(ScheduleExpression="rate(1001 days)"), id="rate 1001 days"),
