@@ -61,14 +61,20 @@ def _exec(**config):
     ("props", "ok"),
     [
         ({"ClusterName": "my-cluster_1"}, True),
+        ({"ClusterName": ""}, True),
+        ({"ClusterName": "a" * 255}, True),
         ({"ClusterName": "テスト用"}, False),
         ({"ClusterName": "a" * 256}, False),
+        ({"ClusterName": "my.cluster"}, False),
+        ({"ClusterName": "my cluster"}, False),
         (_exec(Logging="DEFAULT"), True),
         (_exec(Logging="OVERRIDE", LogConfiguration={"CloudWatchLogGroupName": "/pf"}), True),
         (_exec(Logging="OVERRIDE", LogConfiguration={"S3BucketName": "b"}), True),
         (_exec(Logging="OVERRIDE"), False),
+        (_exec(Logging="OVERRIDE", LogConfiguration={}), False),
         (_exec(Logging="OVERRIDE", LogConfiguration={"CloudWatchEncryptionEnabled": True}), False),
         (_exec(Logging="DEFAULT", LogConfiguration={"CloudWatchLogGroupName": "/pf"}), False),
+        (_exec(Logging="DEFAULT", LogConfiguration={}), False),
         (_exec(Logging="NONE", LogConfiguration={"CloudWatchLogGroupName": "/pf"}), False),
     ],
 )
@@ -77,11 +83,24 @@ def test_cluster(props, ok):
     assert (errors == []) is ok
 
 
+def test_override_log_target_is_required_or():
+    # A plain anyOf reports an error when each target sits under its own Fn::If.
+    ops = {op["path"]: op["value"] for op in _load_manual("aws_ecs_cluster")}
+    (override, _) = ops["/definitions/ExecuteCommandConfiguration/allOf"]
+    assert override["then"]["properties"]["LogConfiguration"] == {
+        "requiredOr": ["CloudWatchLogGroupName", "S3BucketName"]
+    }
+
+
 @pytest.mark.parametrize(
     ("name", "ok"),
     [
         ("pf-cp", True),
         ("my_cp-1", True),
+        ("", True),
+        ("my-aws-cp", True),
+        ("a" * 255, True),
+        ("a" * 256, False),
         ("ecs-pf-cp", False),
         ("awscp", False),
         ("fargate-x", False),
@@ -101,6 +120,7 @@ def test_capacity_provider_name(name, ok):
         ({"LaunchType": "EC2"}, True),
         ({"LaunchType": "FARGATE", "PlatformVersion": "1.4.0"}, True),
         ({"LaunchType": "EC2", "PlatformVersion": "1.4.0"}, False),
+        ({"LaunchType": "EC2", "PlatformVersion": "LATEST"}, False),
     ],
 )
 def test_task_set_platform_version(props, ok):

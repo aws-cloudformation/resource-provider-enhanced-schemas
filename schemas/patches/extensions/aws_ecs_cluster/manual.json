@@ -2,7 +2,7 @@
  {
   "op": "add",
   "path": "/properties/ClusterName/pattern",
-  "value": "^[a-zA-Z0-9\\-_]{1,255}$"
+  "value": "^[a-zA-Z0-9\\-_]{0,255}$"
  },
  {
   "op": "add",
@@ -25,17 +25,9 @@
     "then": {
      "properties": {
       "LogConfiguration": {
-       "anyOf": [
-        {
-         "required": [
-          "CloudWatchLogGroupName"
-         ]
-        },
-        {
-         "required": [
-          "S3BucketName"
-         ]
-        }
+       "requiredOr": [
+        "CloudWatchLogGroupName",
+        "S3BucketName"
        ]
       }
      },
