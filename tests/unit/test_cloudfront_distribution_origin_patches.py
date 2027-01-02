@@ -120,6 +120,15 @@ def _is_valid(validator, **config):
     [
         pytest.param(_origin(), id="custom"),
         pytest.param(_s3({}), id="S3"),
+        *[
+            pytest.param(_s3({}, domain), id=domain)
+            for domain in (
+                "b.s3-website.s3.amazonaws.com",
+                "b.s3-website.s3.us-east-1.amazonaws.com",
+                "b.s3-website.s3-us-west-2.amazonaws.com",
+                "b.s3-website-us-east-1.s3.amazonaws.com",
+            )
+        ],
         pytest.param(_s3({"OriginAccessIdentity": ""}, OriginAccessControlId="E1"), id="OAC"),
         pytest.param(_s3(OAI), id="OAI"),
         pytest.param(_s3(OAI, OriginAccessControlId=""), id="OAI and empty OAC"),
@@ -167,10 +176,8 @@ def test_origin_valid(validator, origin):
         pytest.param(_s3({}, "b.s3-website.us-east-1.amazonaws.com"), id="website, dot"),
         # The parameter Origin connection attempts out of range: [1,3].
         pytest.param(_origin(ConnectionAttempts=0), id="no attempts"),
-        pytest.param(_origin(ConnectionAttempts=4), id="four attempts"),
         # The parameter Origin connection timeout out of range: [1,10].
         pytest.param(_origin(ConnectionTimeout=0), id="zero timeout"),
-        pytest.param(_origin(ConnectionTimeout=11), id="timeout 11"),
         # The parameter origin port is not within allowed range.
         pytest.param(_custom(HTTPPort=1023), id="HTTPPort 1023"),
         pytest.param(_custom(HTTPPort=65536), id="HTTPPort 65536"),

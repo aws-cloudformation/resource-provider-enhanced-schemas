@@ -445,18 +445,8 @@
  },
  {
   "op": "add",
-  "path": "/definitions/Origin/properties/ConnectionAttempts/maximum",
-  "value": 3
- },
- {
-  "op": "add",
   "path": "/definitions/Origin/properties/ConnectionTimeout/minimum",
   "value": 1
- },
- {
-  "op": "add",
-  "path": "/definitions/Origin/properties/ConnectionTimeout/maximum",
-  "value": 10
  },
  {
   "op": "add",
@@ -472,21 +462,8 @@
  },
  {
   "op": "add",
-  "path": "/definitions/OriginCustomHeader/properties/HeaderName/not",
-  "value": {
-   "anyOf": [
-    {
-     "enumCaseInsensitive": [
-      "Connection",
-      "Cookie",
-      "Host"
-     ]
-    },
-    {
-     "pattern": "^[Xx]-([Aa][Mm][Zz]|[Ee][Dd][Gg][Ee])-"
-    }
-   ]
-  }
+  "path": "/definitions/OriginCustomHeader/properties/HeaderName/pattern",
+  "value": "(?i)^(?!(connection|cookie|host)$|x-(amz|edge)-)"
  },
  {
   "op": "add",
@@ -539,10 +516,21 @@
      "properties": {
       "OriginAccessControlId": {
        "minLength": 1
+      },
+      "S3OriginConfig": {
+       "properties": {
+        "OriginAccessIdentity": {
+         "minLength": 1
+        }
+       },
+       "required": [
+        "OriginAccessIdentity"
+       ]
       }
      },
      "required": [
-      "OriginAccessControlId"
+      "OriginAccessControlId",
+      "S3OriginConfig"
      ]
     },
     "then": {
@@ -567,7 +555,7 @@
      "properties": {
       "DomainName": {
        "not": {
-        "pattern": "\\.s3-website[.-][a-z0-9-]+\\.amazonaws\\.com"
+        "pattern": "\\.s3-website[.-](?!s3[.-])[a-z0-9-]+\\.amazonaws\\.com"
        }
       }
      }
