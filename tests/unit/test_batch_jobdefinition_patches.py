@@ -751,6 +751,27 @@ FIRELENS = {"Type": "fluentbit"}
             ),
             id="eks pod",
         ),
+        # Values that Batch takes although they look wrong.
+        pytest.param(_ecs(*[_ecs_container(f"c{i}") for i in range(11)]), id="11 containers"),
+        pytest.param(_ecs(_ecs_container(DependsOn=[])), id="empty dependency list"),
+        *[
+            pytest.param(
+                _eks(_eks_container(**{part: {"cpu": cpu, "memory": "512Mi"}})),
+                id=f"{part} {cpu!r}",
+            )
+            for part in ("limits", "requests")
+            for cpu in (".5", "1.", "1 ", " 1", "1e0", "1d", "+1", "0.25", "1.250", "2.50", "0.75")
+        ],
+        pytest.param(_eks(Metadata={"Namespace": "kube"}), id="kube namespace"),
+        pytest.param(_eks(Metadata={"Annotations": {"note": "a" * 256}}), id="256-character note"),
+        pytest.param(
+            _eks(
+                Metadata={
+                    "Labels": {"KUBERNETES.IO/team": "a", "kubernetes.io": "a", "b" * 63: "a"}
+                }
+            ),
+            id="label keys near the reserved prefix",
+        ),
     ],
 )
 def test_valid_ecs_eks(validator, jd):
@@ -764,7 +785,6 @@ def test_valid_ecs_eks(validator, jd):
             {"Type": "container", "EcsProperties": {"TaskProperties": [{"Containers": []}]}},
             id="no containers",
         ),
-        pytest.param(_ecs(*[_ecs_container(f"c{i}") for i in range(11)]), id="11 containers"),
         # uniqueKeys degrades to whole-item uniqueness in the standard build.
         pytest.param(_ecs(_ecs_container(), _ecs_container()), id="duplicate name"),
         pytest.param(_ecs(IpcMode="private"), id="ipc mode"),
@@ -821,7 +841,51 @@ def test_valid_ecs_eks(validator, jd):
         pytest.param(
             _eks(Metadata={"Annotations": {"batch.amazonaws.com/note": "a"}}), id="reserved note"
         ),
-        pytest.param(_eks(Metadata={"Annotations": {"note": "a" * 256}}), id="256-character note"),
+        pytest.param(_eks(_eks_container(limits={"memory": "512Mi"})), id="only memory in limits"),
+        pytest.param(_eks(_eks_container(requests={"cpu": "1"})), id="only cpu in requests"),
+        pytest.param(
+            _ecs(
+                caps="MANAGED_INSTANCES",
+                RuntimePlatform={"OperatingSystemFamily": "windows_server_2022_core"},
+            ),
+            id="lower-case windows on managed instances",
+        ),
+        pytest.param(
+            {"Type": "container", "EksProperties": {"PodProperties": {"Containers": []}}},
+            id="empty pod containers",
+        ),
+        *[
+            pytest.param(
+                _eks(_eks_container(**{part: {"cpu": "1", "memory": "512Mi", **bad}})),
+                id=f"{part} {bad}",
+            )
+            for part in ("limits", "requests")
+            for bad in (
+                {"cpu": "0.3"},
+                {"cpu": " 0.3"},
+                {"cpu": "500m"},
+                {"cpu": "500M"},
+                {"cpu": "abc"},
+                {"memory": "1Gi"},
+                {"memory": "512 Mi"},
+                {"memory": "512mi"},
+                {"nvidia.com/gpu": "0.5"},
+                {"nvidia.com/gpu": "1.0"},
+                {"amd.com/gpu": ""},
+            )
+        ],
+        pytest.param(
+            _node(Container=None, EksProperties={"PodProperties": {"Containers": [{}]}}),
+            id="no resources in a node range",
+        ),
+        pytest.param(_eks(DnsPolicy=""), id="empty dns policy"),
+        pytest.param(_eks(Metadata={"Labels": {"batch.amazonaws.com/a": "a"}}), id="batch label"),
+        pytest.param(_eks(Metadata={"Labels": {"k8s.io/a": "a"}}), id="k8s label"),
+        pytest.param(_eks(Metadata={"Annotations": {"k8s.io/a": "a"}}), id="k8s note"),
+        pytest.param(
+            _eks(Metadata={"Annotations": {"kubernetes.io/a": "a"}}), id="kubernetes note"
+        ),
+        pytest.param(_eks(Metadata={"Labels": {"a" * 64: "a"}}), id="64-character label key"),
     ],
 )
 def test_invalid_ecs_eks(validator, jd):

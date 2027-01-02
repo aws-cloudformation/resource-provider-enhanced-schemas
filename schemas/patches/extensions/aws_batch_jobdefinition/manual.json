@@ -1379,6 +1379,104 @@
       }
      }
     }
+   },
+   {
+    "if": {
+     "properties": {
+      "PlatformCapabilities": {
+       "contains": {
+        "enumCaseInsensitive": [
+         "fargate"
+        ],
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "PlatformCapabilities"
+     ]
+    },
+    "then": {
+     "if": {
+      "required": [
+       "EcsProperties"
+      ]
+     },
+     "then": {
+      "properties": {
+       "EcsProperties": {
+        "if": {
+         "required": [
+          "TaskProperties"
+         ]
+        },
+        "then": {
+         "properties": {
+          "TaskProperties": {
+           "items": {
+            "required": [
+             "ExecutionRoleArn"
+            ]
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PlatformCapabilities": {
+       "contains": {
+        "enumCaseInsensitive": [
+         "managed_instances"
+        ],
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "PlatformCapabilities"
+     ]
+    },
+    "then": {
+     "if": {
+      "required": [
+       "EcsProperties"
+      ]
+     },
+     "then": {
+      "properties": {
+       "EcsProperties": {
+        "if": {
+         "required": [
+          "TaskProperties"
+         ]
+        },
+        "then": {
+         "properties": {
+          "TaskProperties": {
+           "items": {
+            "properties": {
+             "RuntimePlatform": {
+              "properties": {
+               "OperatingSystemFamily": {
+                "pattern": "^(?![Ww][Ii][Nn][Dd][Oo][Ww][Ss]_)"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
    }
   ]
  },
@@ -1386,11 +1484,6 @@
   "op": "add",
   "path": "/definitions/EcsTaskProperties/properties/Containers/minItems",
   "value": 1
- },
- {
-  "op": "add",
-  "path": "/definitions/EcsTaskProperties/properties/Containers/maxItems",
-  "value": 10
  },
  {
   "op": "add",
@@ -1443,10 +1536,10 @@
     },
     "then": {
      "items": {
-      "not": {
-       "required": [
-        "DependsOn"
-       ]
+      "properties": {
+       "DependsOn": {
+        "maxItems": 0
+       }
       }
      }
     }
@@ -1503,7 +1596,7 @@
       "minLength": 1
      },
      "^cpu$": {
-      "pattern": "^\\+?[0-9]+(\\.(0+|250*|50*|750*))?$"
+      "pattern": "^(?![^0-9]*$)(?!\\s*\\+?[0-9.]+\\s*[mM]\\s*$)(?!\\s*\\+?[0-9]*\\.(?!(0*|250*|50*|750*)\\s*$)[0-9]+\\s*$)"
      },
      "^memory$": {
       "pattern": "^\\+?[0-9]+(\\.[0-9]+)?(Mi)?$"
@@ -1525,7 +1618,7 @@
       "minLength": 1
      },
      "^cpu$": {
-      "pattern": "^\\+?[0-9]+(\\.(0+|250*|50*|750*))?$"
+      "pattern": "^(?![^0-9]*$)(?!\\s*\\+?[0-9.]+\\s*[mM]\\s*$)(?!\\s*\\+?[0-9]*\\.(?!(0*|250*|50*|750*)\\s*$)[0-9]+\\s*$)"
      },
      "^memory$": {
       "pattern": "^\\+?[0-9]+(\\.[0-9]+)?(Mi)?$"
@@ -1664,19 +1757,21 @@
  },
  {
   "op": "add",
-  "path": "/definitions/EksMetadata/properties/Namespace/not",
-  "value": {
-   "anyOf": [
-    {
+  "path": "/definitions/EksMetadata/properties/Namespace/allOf",
+  "value": [
+   {
+    "not": {
      "enum": [
       "default"
      ]
-    },
-    {
+    }
+   },
+   {
+    "not": {
      "pattern": "^kube-"
     }
-   ]
-  }
+   }
+  ]
  },
  {
   "op": "add",
@@ -1692,7 +1787,7 @@
      "not": {
       "pattern": "^(kubernetes\\.io|k8s\\.io|batch\\.amazonaws\\.com)/"
      },
-     "pattern": "^(.*/)?[a-zA-Z0-9]([a-zA-Z0-9._-]{0,61}[a-zA-Z0-9])?$"
+     "pattern": "^((.*/)?[a-zA-Z0-9]([a-zA-Z0-9._-]{0,61}[a-zA-Z0-9])?)$"
     }
    }
   ]
@@ -1702,11 +1797,6 @@
   "path": "/definitions/EksMetadata/properties/Annotations/allOf",
   "value": [
    {
-    "patternProperties": {
-     ".*": {
-      "maxLength": 255
-     }
-    },
     "propertyNames": {
      "not": {
       "pattern": "^(kubernetes\\.io|k8s\\.io|batch\\.amazonaws\\.com)/"
@@ -1714,85 +1804,5 @@
     }
    }
   ]
- },
- {
-  "op": "add",
-  "path": "/allOf/-",
-  "value": {
-   "if": {
-    "properties": {
-     "PlatformCapabilities": {
-      "contains": {
-       "enumCaseInsensitive": [
-        "fargate"
-       ],
-       "type": "string"
-      }
-     }
-    },
-    "required": [
-     "PlatformCapabilities"
-    ]
-   },
-   "then": {
-    "properties": {
-     "EcsProperties": {
-      "properties": {
-       "TaskProperties": {
-        "items": {
-         "required": [
-          "ExecutionRoleArn"
-         ]
-        }
-       }
-      }
-     }
-    }
-   }
-  }
- },
- {
-  "op": "add",
-  "path": "/allOf/-",
-  "value": {
-   "if": {
-    "properties": {
-     "PlatformCapabilities": {
-      "contains": {
-       "enumCaseInsensitive": [
-        "managed_instances"
-       ],
-       "type": "string"
-      }
-     }
-    },
-    "required": [
-     "PlatformCapabilities"
-    ]
-   },
-   "then": {
-    "properties": {
-     "EcsProperties": {
-      "properties": {
-       "TaskProperties": {
-        "items": {
-         "properties": {
-          "RuntimePlatform": {
-           "properties": {
-            "OperatingSystemFamily": {
-             "not": {
-              "pattern": "^[Ww][Ii][Nn][Dd][Oo][Ww][Ss]_"
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     }
-    }
-   }
-  }
  }
 ]
