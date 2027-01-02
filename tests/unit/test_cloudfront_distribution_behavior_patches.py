@@ -203,8 +203,6 @@ def test_behavior_valid(validator, place, behavior):
         pytest.param(
             {"TrustedKeyGroups": ["k"], "TrustedSigners": ["self"]}, id="signers and key groups"
         ),
-        # Member must satisfy value set: [viewer-request, viewer-response]
-        pytest.param(_function("origin-request"), id="function on an origin event"),
     ],
 )
 def test_behavior_invalid(validator, place, behavior):

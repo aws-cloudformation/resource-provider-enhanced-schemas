@@ -499,14 +499,6 @@
  },
  {
   "op": "add",
-  "path": "/definitions/FunctionAssociation/properties/EventType/enum",
-  "value": [
-   "viewer-request",
-   "viewer-response"
-  ]
- },
- {
-  "op": "add",
   "path": "/definitions/GeoRestriction/properties/Locations/items/enum",
   "value": [
    "AD",
