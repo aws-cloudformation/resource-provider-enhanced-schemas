@@ -359,9 +359,16 @@
     "then": {
      "properties": {
       "AdminCreateUserConfig": {
-       "properties": {
-        "UnusedAccountValidityDays": {
-         "maximum": 0
+       "if": {
+        "required": [
+         "UnusedAccountValidityDays"
+        ]
+       },
+       "then": {
+        "properties": {
+         "UnusedAccountValidityDays": {
+          "maximum": 0
+         }
         }
        }
       }
