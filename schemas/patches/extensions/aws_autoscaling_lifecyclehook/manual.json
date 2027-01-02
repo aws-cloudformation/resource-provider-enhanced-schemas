@@ -9,6 +9,76 @@
  },
  {
   "op": "add",
+  "path": "/properties/HeartbeatTimeout/minimum",
+  "value": 30
+ },
+ {
+  "op": "add",
+  "path": "/properties/HeartbeatTimeout/maximum",
+  "value": 7200
+ },
+ {
+  "op": "add",
+  "path": "/dependencies",
+  "value": {
+   "RoleARN": [
+    "NotificationTargetARN"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/NotificationTargetARN/pattern",
+  "value": "^(arn:[^:]*:.*)?$"
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "not": {
+      "properties": {
+       "NotificationTargetARN": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:(sns|sqs):)"
+       }
+      }
+     },
+     "required": [
+      "NotificationTargetARN"
+     ]
+    },
+    "then": {
+     "required": [
+      "RoleARN"
+     ]
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "properties": {
+       "NotificationTargetARN": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:lambda:)"
+       }
+      }
+     },
+     "required": [
+      "NotificationTargetARN"
+     ]
+    },
+    "then": {
+     "dependentExcluded": {
+      "NotificationTargetARN": [
+       "RoleARN"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
   "path": "/properties/LifecycleTransition/enum",
   "value": [
    "autoscaling:EC2_INSTANCE_LAUNCHING",

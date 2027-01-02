@@ -11,6 +11,92 @@
  },
  {
   "op": "add",
+  "path": "/definitions/LifecycleHookSpecification/properties/DefaultResult/enum",
+  "value": [
+   "ABANDON",
+   "CONTINUE"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LifecycleHookSpecification/properties/HeartbeatTimeout/minimum",
+  "value": 30
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LifecycleHookSpecification/properties/HeartbeatTimeout/maximum",
+  "value": 7200
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LifecycleHookSpecification/properties/LifecycleTransition/enum",
+  "value": [
+   "autoscaling:EC2_INSTANCE_LAUNCHING",
+   "autoscaling:EC2_INSTANCE_TERMINATING"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LifecycleHookSpecification/dependencies",
+  "value": {
+   "RoleARN": [
+    "NotificationTargetARN"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LifecycleHookSpecification/properties/NotificationTargetARN/pattern",
+  "value": "^(arn:[^:]*:.*)?$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LifecycleHookSpecification/allOf",
+  "value": [
+   {
+    "if": {
+     "not": {
+      "properties": {
+       "NotificationTargetARN": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:(sns|sqs):)"
+       }
+      }
+     },
+     "required": [
+      "NotificationTargetARN"
+     ]
+    },
+    "then": {
+     "required": [
+      "RoleARN"
+     ]
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "properties": {
+       "NotificationTargetARN": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:lambda:)"
+       }
+      }
+     },
+     "required": [
+      "NotificationTargetARN"
+     ]
+    },
+    "then": {
+     "dependentExcluded": {
+      "NotificationTargetARN": [
+       "RoleARN"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
   "path": "/definitions/LaunchTemplateSpecification/requiredXor",
   "value": [
    "LaunchTemplateId",

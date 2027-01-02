@@ -1,0 +1,43 @@
+[
+ {
+  "op": "add",
+  "path": "/requiredOr",
+  "value": [
+   "DesiredCapacity",
+   "MaxSize",
+   "MinSize"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/dependencies",
+  "value": {
+   "EndTime": {
+    "requiredOr": [
+     "Recurrence",
+     "StartTime"
+    ]
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/properties/DesiredCapacity/minimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/properties/MaxSize/minimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/properties/MinSize/minimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/properties/Recurrence/pattern",
+  "value": "^\\s*[^\\s?()]+(\\s+[^\\s?()]+){4}\\s*$"
+ }
+]
