@@ -6,6 +6,110 @@
  },
  {
   "op": "add",
+  "path": "/definitions/ResponseHeadersPolicyConfig/properties/Name/pattern",
+  "value": "^[A-Za-z0-9_-]*$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CustomHeadersConfig/properties/Items/uniqueKeys",
+  "value": [
+   "Header"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CustomHeader/properties/Header/pattern",
+  "value": "(?i)^(?!transfer-encoding$|x-edge-)"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/RemoveHeader/properties/Header/pattern",
+  "value": "(?i)^(?!(content|transfer)-encoding$|x-amz-cf-)"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/ServerTimingHeadersConfig/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Enabled": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "Enabled"
+     ]
+    },
+    "then": {
+     "required": [
+      "SamplingRate"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/XSSProtection/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "ModeBlock": {
+       "enum": [
+        true
+       ]
+      }
+     },
+     "required": [
+      "ModeBlock"
+     ]
+    },
+    "then": {
+     "not": {
+      "required": [
+       "ReportUri"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Protection": {
+       "enum": [
+        false
+       ]
+      }
+     },
+     "required": [
+      "Protection"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ModeBlock": {
+       "not": {
+        "enum": [
+         true
+        ]
+       }
+      }
+     },
+     "not": {
+      "required": [
+       "ReportUri"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
   "path": "/definitions/AccessControlAllowHeaders/properties/Items/minItems",
   "value": 1
  },

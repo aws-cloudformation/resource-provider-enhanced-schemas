@@ -1,0 +1,109 @@
+[
+ {
+  "op": "add",
+  "path": "/definitions/OriginRequestPolicyConfig/properties/Name/pattern",
+  "value": "^[A-Za-z0-9_-]*$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CookiesConfig/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "CookieBehavior": {
+       "enum": [
+        "allExcept",
+        "whitelist"
+       ]
+      }
+     },
+     "required": [
+      "CookieBehavior"
+     ]
+    },
+    "then": {
+     "required": [
+      "Cookies"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/HeadersConfig/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "HeaderBehavior": {
+       "enum": [
+        "allExcept",
+        "allViewerAndWhitelistCloudFront",
+        "whitelist"
+       ]
+      }
+     },
+     "required": [
+      "HeaderBehavior"
+     ]
+    },
+    "then": {
+     "required": [
+      "Headers"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "HeaderBehavior": {
+       "enum": [
+        "allViewerAndWhitelistCloudFront"
+       ]
+      }
+     },
+     "required": [
+      "HeaderBehavior"
+     ]
+    },
+    "then": {
+     "properties": {
+      "Headers": {
+       "items": {
+        "pattern": "^[Cc][Ll][Oo][Uu][Dd][Ff][Rr][Oo][Nn][Tt]-"
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/QueryStringsConfig/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "QueryStringBehavior": {
+       "enum": [
+        "allExcept",
+        "whitelist"
+       ]
+      }
+     },
+     "required": [
+      "QueryStringBehavior"
+     ]
+    },
+    "then": {
+     "required": [
+      "QueryStrings"
+     ]
+    }
+   }
+  ]
+ }
+]
