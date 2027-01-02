@@ -223,6 +223,14 @@ def test_rule_role(rule):
         pytest.param({"Arn": LAMBDA, "Input": "", "InputPath": "$.detail"}, id="empty input"),
         pytest.param({"Arn": LAMBDA, "Input": "{}", "InputPath": ""}, id="empty input path"),
         pytest.param(
+            {"Arn": LAMBDA, "Input": "", "InputTransformer": {"InputTemplate": '"x"'}},
+            id="empty input beside a transformer",
+        ),
+        pytest.param(
+            {"Arn": LAMBDA, "InputPath": "", "InputTransformer": {"InputTemplate": '"x"'}},
+            id="empty input path beside a transformer",
+        ),
+        pytest.param(
             {"Arn": LAMBDA, "InputTransformer": {"InputTemplate": '"x"'}}, id="input transformer"
         ),
     ],
@@ -237,6 +245,8 @@ def test_target_valid(rule, target):
         # Provided Arn is not in correct format.
         pytest.param({"Arn": "my-function"}, id="target name"),
         pytest.param({"Arn": "arn:aws:lambda"}, id="short target arn"),
+        pytest.param({"Arn": " " + LAMBDA}, id="leading space in target arn"),
+        pytest.param({"Arn": LAMBDA.replace("arn:", "ARN:")}, id="upper-case target arn"),
         # Parameter(s) <block> not supported for target: t0.
         pytest.param(
             {"Arn": LAMBDA, "AppSyncParameters": {"GraphQLOperation": "mutation M{a}"}},
@@ -293,6 +303,7 @@ def test_target_valid(rule, target):
         # Parameter null is not valid. Reason: Provided Arn is not in correct format.
         pytest.param({"Arn": LAMBDA, "DeadLetterConfig": {}}, id="empty dead-letter config"),
         # Parameter ArrayProperties is not valid. Reason: Size must be in between 2 and 10000.
+        pytest.param(_batch(ArrayProperties={"Size": 0}), id="array of none"),
         pytest.param(_batch(ArrayProperties={"Size": 1}), id="array of one"),
         pytest.param(_batch(ArrayProperties={"Size": 10001}), id="array too large"),
         # Parameter RetryStrategy is not valid. Reason: Attempts must be in between 1 and 10.
@@ -325,6 +336,16 @@ def test_target_valid(rule, target):
 )
 def test_target_invalid(rule, target):
     assert _errors(rule, _rule(target))
+
+
+def test_arn_conditions_ignore_references():
+    # cfn-lint checks no pattern on a dynamic reference, so a condition that only asks for a
+    # matching Arn would hold for every such target. Each condition must need a failed pattern.
+    patches = {p["path"]: p["value"] for p in _load_manual("aws_events_rule")}
+    items = patches["/allOf"][0]["then"]["properties"]["Targets"]["items"]
+    conditions = [items["if"], *(s["if"] for s in patches["/definitions/Target/allOf"])]
+    assert not any("Arn" in c.get("properties", {}) for c in conditions)
+    assert sum("Arn" in c.get("not", {}).get("properties", {}) for c in conditions) == 5
 
 
 def test_target_ids_are_unique():

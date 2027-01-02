@@ -36,9 +36,11 @@
       "Targets": {
        "items": {
         "if": {
-         "properties": {
-          "Arn": {
-           "pattern": "^arn:aws[a-z\\-]*:(batch:|ecs:|kinesis:|redshift:|states:|events:[^:]*:[^:]*:api-destination/|sagemaker:[^:]*:[^:]*:pipeline/|ssm:[^:]*:[^:]*:document/)"
+         "not": {
+          "properties": {
+           "Arn": {
+            "pattern": "^(?!arn:aws[a-z\\-]*:(batch:|ecs:|kinesis:|redshift:|states:|events:[^:]*:[^:]*:api-destination/|sagemaker:[^:]*:[^:]*:pipeline/|ssm:[^:]*:[^:]*:document/))"
+           }
           }
          },
          "required": [
@@ -68,9 +70,11 @@
   "value": [
    {
     "if": {
-     "properties": {
-      "Arn": {
-       "pattern": "^arn:aws[a-z\\-]*:(lambda|sqs):"
+     "not": {
+      "properties": {
+       "Arn": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:(lambda|sqs):)"
+       }
       }
      },
      "required": [
@@ -159,9 +163,11 @@
    },
    {
     "if": {
-     "properties": {
-      "Arn": {
-       "pattern": "^arn:aws[a-z\\-]*:batch:"
+     "not": {
+      "properties": {
+       "Arn": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:batch:)"
+       }
       }
      },
      "required": [
@@ -176,9 +182,11 @@
    },
    {
     "if": {
-     "properties": {
-      "Arn": {
-       "pattern": "^arn:aws[a-z\\-]*:ecs:"
+     "not": {
+      "properties": {
+       "Arn": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:ecs:)"
+       }
       }
      },
      "required": [
@@ -193,9 +201,11 @@
    },
    {
     "if": {
-     "properties": {
-      "Arn": {
-       "pattern": "^arn:aws[a-z\\-]*:sqs:.*\\.fifo$"
+     "not": {
+      "properties": {
+       "Arn": {
+        "pattern": "^(?!arn:aws[a-z\\-]*:sqs:.*\\.fifo$)"
+       }
       }
      },
      "required": [
