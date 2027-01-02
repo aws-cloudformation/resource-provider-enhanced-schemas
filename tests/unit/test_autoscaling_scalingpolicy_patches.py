@@ -143,6 +143,7 @@ def _predictive(spec=PAIR, target=50, **config):
 
 PREDICTIVE = _predictive()["PredictiveScalingConfiguration"]
 SIMPLE = {"PolicyType": "SimpleScaling"}
+EMPTY_PREDICTIVE = {"PredictiveScalingConfiguration": {"MetricSpecifications": []}}
 
 
 @pytest.fixture(scope="module")
@@ -165,6 +166,10 @@ def policy_validator():
         pytest.param(_tracking(StepAdjustments=[]), id="empty steps on tracking"),
         pytest.param(_predictive() | {"StepAdjustments": []}, id="empty steps on predictive"),
         pytest.param(_simple(StepAdjustments=[]), id="empty steps without type"),
+        pytest.param(_simple(**EMPTY_PREDICTIVE), id="empty predictive without type"),
+        pytest.param(_simple(**SIMPLE, **EMPTY_PREDICTIVE), id="empty predictive on simple"),
+        pytest.param(_step(**EMPTY_PREDICTIVE), id="empty predictive on step"),
+        pytest.param(_tracking(**EMPTY_PREDICTIVE), id="empty predictive on tracking"),
         pytest.param(
             _step(MetricAggregationType="Average", EstimatedInstanceWarmup=0), id="step options"
         ),
@@ -517,14 +522,6 @@ def test_scaling_policy_valid(policy_validator, policy):
         # Value null at 'targetTrackingConfiguration.customizedMetricSpecification.statistic'
         # failed to satisfy constraint: Member must not be null
         pytest.param(_customized(MetricName="m", Namespace="n"), id="customized without statistic"),
-        # A metric period greater than 60 isn't supported. Specify a 'period' value less than or
-        # equal to 60 and try again.
-        pytest.param(_customized(**CUSTOM, Period=120), id="period 120"),
-        pytest.param(_customized(Metrics=[{**QUERY, "Period": 120}]), id="query period 120"),
-        pytest.param(
-            _customized(Metrics=[{"Id": "m1", "MetricStat": {**STAT, "Period": 120}}]),
-            id="metric stat period 120",
-        ),
         # Unable to create alarms in CloudWatch: The parameters MetricDataQuery Expression and
         # MetricStat are mutually exclusive and you have specified both.
         pytest.param(

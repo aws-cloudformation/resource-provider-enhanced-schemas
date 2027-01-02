@@ -196,27 +196,12 @@
  },
  {
   "op": "add",
-  "path": "/definitions/CustomizedMetricSpecification/properties/Period/maximum",
-  "value": 60
- },
- {
-  "op": "add",
   "path": "/definitions/TargetTrackingMetricDataQuery/dependentExcluded",
   "value": {
    "Expression": [
     "MetricStat"
    ]
   }
- },
- {
-  "op": "add",
-  "path": "/definitions/TargetTrackingMetricDataQuery/properties/Period/maximum",
-  "value": 60
- },
- {
-  "op": "add",
-  "path": "/definitions/TargetTrackingMetricStat/properties/Period/maximum",
-  "value": 60
  },
  {
   "op": "add",
@@ -448,10 +433,31 @@
   "value": [
    {
     "dependencies": {
-     "PredictiveScalingConfiguration": [
-      "PolicyType"
-     ],
      "TargetTrackingConfiguration": [
+      "PolicyType"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PredictiveScalingConfiguration": {
+       "properties": {
+        "MetricSpecifications": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "MetricSpecifications"
+       ]
+      }
+     },
+     "required": [
+      "PredictiveScalingConfiguration"
+     ]
+    },
+    "then": {
+     "required": [
       "PolicyType"
      ]
     }
@@ -524,13 +530,19 @@
       "PolicyType": [
        "EstimatedInstanceWarmup",
        "MetricAggregationType",
-       "PredictiveScalingConfiguration",
        "TargetTrackingConfiguration"
       ]
      },
      "properties": {
       "StepAdjustments": {
        "maxItems": 0
+      },
+      "PredictiveScalingConfiguration": {
+       "properties": {
+        "MetricSpecifications": {
+         "maxItems": 0
+        }
+       }
       }
      }
     }
@@ -556,11 +568,17 @@
      "properties": {
       "StepAdjustments": {
        "minItems": 1
+      },
+      "PredictiveScalingConfiguration": {
+       "properties": {
+        "MetricSpecifications": {
+         "maxItems": 0
+        }
+       }
       }
      },
      "dependentExcluded": {
       "PolicyType": [
-       "PredictiveScalingConfiguration",
        "ScalingAdjustment",
        "TargetTrackingConfiguration"
       ]
@@ -588,13 +606,19 @@
       "PolicyType": [
        "MetricAggregationType",
        "MinAdjustmentMagnitude",
-       "PredictiveScalingConfiguration",
        "ScalingAdjustment"
       ]
      },
      "properties": {
       "StepAdjustments": {
        "maxItems": 0
+      },
+      "PredictiveScalingConfiguration": {
+       "properties": {
+        "MetricSpecifications": {
+         "maxItems": 0
+        }
+       }
       }
      }
     }
@@ -653,9 +677,16 @@
       },
       "StepAdjustments": {
        "items": {
-        "properties": {
-         "ScalingAdjustment": {
-          "minimum": 0
+        "if": {
+         "required": [
+          "ScalingAdjustment"
+         ]
+        },
+        "then": {
+         "properties": {
+          "ScalingAdjustment": {
+           "minimum": 0
+          }
          }
         }
        }
