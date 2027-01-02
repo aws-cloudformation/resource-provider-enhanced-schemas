@@ -19,6 +19,415 @@
  },
  {
   "op": "add",
+  "path": "/properties/AvailabilityZoneIds/minItems",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/properties/Cooldown/pattern",
+  "value": "^(?!-[1-9])"
+ },
+ {
+  "op": "add",
+  "path": "/properties/HealthCheckGracePeriod/minimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/properties/MaxInstanceLifetime/minimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/properties/MaxInstanceLifetime/maximum",
+  "value": 31536000
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "AvailabilityZones": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "AvailabilityZones"
+     ]
+    },
+    "then": {
+     "dependentExcluded": {
+      "AvailabilityZones": [
+       "AvailabilityZoneIds"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "DesiredCapacityType": {
+       "enum": [
+        "memory-mib",
+        "vcpu"
+       ]
+      }
+     },
+     "required": [
+      "DesiredCapacityType"
+     ]
+    },
+    "then": {
+     "required": [
+      "MixedInstancesPolicy"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "DesiredCapacityType": {
+       "enum": [
+        "vcpu"
+       ]
+      }
+     },
+     "required": [
+      "DesiredCapacityType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "MixedInstancesPolicy": {
+       "if": {
+        "required": [
+         "LaunchTemplate"
+        ]
+       },
+       "then": {
+        "properties": {
+         "LaunchTemplate": {
+          "if": {
+           "required": [
+            "Overrides"
+           ]
+          },
+          "then": {
+           "properties": {
+            "Overrides": {
+             "if": {
+              "minItems": 1
+             },
+             "then": {
+              "items": {
+               "not": {
+                "required": [
+                 "InstanceType"
+                ]
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CapacityReservationSpecification/if",
+  "value": {
+   "properties": {
+    "CapacityReservationTarget": {
+     "anyOf": [
+      {
+       "properties": {
+        "CapacityReservationIds": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "CapacityReservationIds"
+       ]
+      },
+      {
+       "properties": {
+        "CapacityReservationResourceGroupArns": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "CapacityReservationResourceGroupArns"
+       ]
+      }
+     ]
+    }
+   },
+   "required": [
+    "CapacityReservationTarget"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CapacityReservationSpecification/then",
+  "value": {
+   "properties": {
+    "CapacityReservationPreference": {
+     "enum": [
+      "capacity-reservations-first",
+      "capacity-reservations-only"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InstanceRequirements/dependentExcluded",
+  "value": {
+   "SpotMaxPricePercentageOverLowestPrice": [
+    "MaxSpotPriceAsPercentageOfOptimalOnDemandPrice"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InstanceRequirements/if",
+  "value": {
+   "properties": {
+    "AllowedInstanceTypes": {
+     "minItems": 1
+    }
+   },
+   "required": [
+    "AllowedInstanceTypes"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InstanceRequirements/then",
+  "value": {
+   "properties": {
+    "ExcludedInstanceTypes": {
+     "maxItems": 0
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InstancesDistribution/properties/OnDemandBaseCapacity/minimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InstancesDistribution/properties/OnDemandPercentageAboveBaseCapacity/minimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InstancesDistribution/properties/OnDemandPercentageAboveBaseCapacity/maximum",
+  "value": 100
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InstancesDistribution/properties/SpotInstancePools/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InstancesDistribution/properties/SpotInstancePools/maximum",
+  "value": 20
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InstancesDistribution/dependencies",
+  "value": {
+   "SpotInstancePools": {
+    "properties": {
+     "SpotAllocationStrategy": {
+      "enum": [
+       "lowest-price"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LaunchTemplateOverrides/dependentExcluded",
+  "value": {
+   "InstanceRequirements": [
+    "InstanceType"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/MixedInstancesPolicy/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "InstancesDistribution": {
+       "properties": {
+        "OnDemandAllocationStrategy": {
+         "enum": [
+          "prioritized"
+         ]
+        }
+       },
+       "required": [
+        "OnDemandAllocationStrategy"
+       ]
+      }
+     },
+     "required": [
+      "InstancesDistribution"
+     ]
+    },
+    "then": {
+     "properties": {
+      "LaunchTemplate": {
+       "if": {
+        "required": [
+         "Overrides"
+        ]
+       },
+       "then": {
+        "properties": {
+         "Overrides": {
+          "if": {
+           "minItems": 1
+          },
+          "then": {
+           "items": {
+            "not": {
+             "required": [
+              "InstanceRequirements"
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "InstancesDistribution": {
+       "properties": {
+        "SpotAllocationStrategy": {
+         "enum": [
+          "capacity-optimized-prioritized"
+         ]
+        }
+       },
+       "required": [
+        "SpotAllocationStrategy"
+       ]
+      }
+     },
+     "required": [
+      "InstancesDistribution"
+     ]
+    },
+    "then": {
+     "properties": {
+      "LaunchTemplate": {
+       "if": {
+        "required": [
+         "Overrides"
+        ]
+       },
+       "then": {
+        "properties": {
+         "Overrides": {
+          "if": {
+           "minItems": 1
+          },
+          "then": {
+           "items": {
+            "not": {
+             "required": [
+              "InstanceRequirements"
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LaunchTemplate/properties/Overrides/uniqueKeys",
+  "value": [
+   "InstanceType"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LaunchTemplate/properties/Overrides/if",
+  "value": {
+   "contains": {
+    "required": [
+     "WeightedCapacity"
+    ]
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LaunchTemplate/properties/Overrides/then",
+  "value": {
+   "items": {
+    "dependencies": {
+     "InstanceRequirements": [
+      "WeightedCapacity"
+     ],
+     "InstanceType": [
+      "WeightedCapacity"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/NotificationConfiguration/required",
+  "value": [
+   "NotificationTypes",
+   "TopicARN"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/NotificationConfiguration/properties/NotificationTypes/minItems",
+  "value": 1
+ },
+ {
+  "op": "add",
   "path": "/properties/HealthCheckType/pattern",
   "value": "^(EBS|EC2|ELB|VPC_LATTICE)(,(EBS|EC2|ELB|VPC_LATTICE))*,?$"
  }
