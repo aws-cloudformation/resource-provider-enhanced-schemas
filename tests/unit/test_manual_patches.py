@@ -3497,3 +3497,72 @@ class TestAppFlowFlowScheduleExpression:
     )
     def test_rejects_expressions_the_service_rejects(self, validator, expression):
         assert list(validator.iter_errors(expression)) != []
+
+
+class TestFirehoseCloudWatchLoggingOptionsLogNames:
+    """Enabled CloudWatch logging needs a non-empty LogGroupName and LogStreamName (#235)."""
+
+    # The CloudWatchLoggingOptions definition every Firehose destination refers to.
+    # Enabled also takes a string, as CloudFormation and cfn-lint do for a boolean.
+    BASE = {
+        "definitions": {
+            "CloudWatchLoggingOptions": {
+                "type": "object",
+                "properties": {
+                    "Enabled": {"type": ["boolean", "string"]},
+                    "LogGroupName": {"type": "string"},
+                    "LogStreamName": {"type": "string"},
+                },
+            }
+        }
+    }
+
+    @pytest.fixture(scope="class")
+    def validator(self):
+        schema = apply_patches(self.BASE, _load_manual("aws_kinesisfirehose_deliverystream"))
+        return Draft7Validator(schema["definitions"]["CloudWatchLoggingOptions"])
+
+    @pytest.mark.parametrize(
+        "options",
+        [
+            # Disabled: the conditional does not fire.
+            {"Enabled": False, "LogGroupName": "", "LogStreamName": ""},
+            {"Enabled": "false", "LogGroupName": "", "LogStreamName": ""},
+            {"Enabled": False},
+            {"Enabled": False, "LogGroupName": "/aws/kinesisfirehose/stream"},
+            {"Enabled": False, "LogGroupName": "/aws/kinesisfirehose/stream", "LogStreamName": "delivery"},
+            # Enabled with both names; one character is enough.
+            {"Enabled": True, "LogGroupName": "/aws/kinesisfirehose/stream", "LogStreamName": "delivery"},
+            {"Enabled": "true", "LogGroupName": "/aws/kinesisfirehose/stream", "LogStreamName": "delivery"},
+            {"Enabled": True, "LogGroupName": "a", "LogStreamName": "b"},
+            # Enabled absent: Firehose stores logging as disabled.
+            {"LogGroupName": "", "LogStreamName": ""},
+            {"LogGroupName": "/aws/kinesisfirehose/stream"},
+            {"LogGroupName": "/aws/kinesisfirehose/stream", "LogStreamName": "delivery"},
+        ],
+    )
+    def test_accepts(self, validator, options):
+        assert list(validator.iter_errors(options)) == []
+
+    @pytest.mark.parametrize(
+        "options",
+        [
+            # Both names empty.
+            {"Enabled": True, "LogGroupName": "", "LogStreamName": ""},
+            {"Enabled": "true", "LogGroupName": "", "LogStreamName": ""},
+            # LogGroupName empty or absent: "CloudWatch Log Group Name is required".
+            {"Enabled": True, "LogGroupName": "", "LogStreamName": "delivery"},
+            {"Enabled": True, "LogStreamName": "delivery"},
+            {"Enabled": True, "LogStreamName": ""},
+            # LogStreamName empty or absent: "CloudWatch Log Stream Name is required".
+            {"Enabled": True, "LogGroupName": "/aws/kinesisfirehose/stream", "LogStreamName": ""},
+            {"Enabled": True, "LogGroupName": "/aws/kinesisfirehose/stream"},
+            {"Enabled": "true", "LogGroupName": "/aws/kinesisfirehose/stream", "LogStreamName": ""},
+            {"Enabled": "true", "LogGroupName": "/aws/kinesisfirehose/stream"},
+            # Neither name.
+            {"Enabled": True},
+            {"Enabled": "true"},
+        ],
+    )
+    def test_rejects(self, validator, options):
+        assert list(validator.iter_errors(options)) != []

@@ -88,7 +88,8 @@ def _make_format_patch(
 _SIMPLE_MAPPINGS: list[tuple[list[str], str, set[str]]] = [
     (["VpcId", "VPCId"], "AWS::EC2::VPC.Id", set()),
     (["SubnetId"], "AWS::EC2::Subnet.Id", set()),
-    (["LogGroupName"], "AWS::Logs::LogGroup.Name", set()),
+    # Firehose LogGroupName is set per property in _MANUAL_PATCHES (#235)
+    (["LogGroupName"], "AWS::Logs::LogGroup.Name", {"AWS::KinesisFirehose::DeliveryStream"}),
     (["ImageId", "AmiId"], "AWS::EC2::Image.Id", {"AWS::Cloud9::EnvironmentEC2"}),
     (
         [
@@ -470,6 +471,15 @@ _MANUAL_PATCHES: dict[str, list[dict[str, Any]]] = {
         _fmt(
             "/properties/CloudWatchLogsRoleArn/anyOf",
             [{"format": "AWS::IAM::Role.Arn"}, {"enum": [""]}],
+        ),
+    ],
+    # LogGroupName handled per property; type excluded from the generic mapping (#235)
+    "AWS::KinesisFirehose::DeliveryStream": [
+        # Firehose stores "" when logging is disabled: allow empty alongside the
+        # format; manual.json requires a non-empty value when Enabled is true
+        _fmt(
+            "/definitions/CloudWatchLoggingOptions/properties/LogGroupName/anyOf",
+            [{"format": "AWS::Logs::LogGroup.Name"}, {"enum": [""]}],
         ),
     ],
     # ARN or role name; ECS stores the ARN of a named role (#101)
