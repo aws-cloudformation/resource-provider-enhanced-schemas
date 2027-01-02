@@ -41,5 +41,861 @@
    "spot_capacity_optimized_prioritized",
    "spot_price_capacity_optimized"
   ]
+ },
+ {
+  "op": "add",
+  "path": "/properties/ComputeEnvironmentName/pattern",
+  "value": "^[a-zA-Z0-9_-]{0,128}$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksConfiguration/properties/KubernetesNamespace/maxLength",
+  "value": 63
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksConfiguration/properties/KubernetesNamespace/pattern",
+  "value": "^(?!default$)(?!kube-)[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+ },
+ {
+  "op": "add",
+  "path": "/definitions/EksConfiguration/properties/EksClusterArn/pattern",
+  "value": "^arn:.*[^\\s/]$"
+ },
+ {
+  "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "properties": {
+     "Type": {
+      "enumCaseInsensitive": [
+       "managed"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "Type"
+    ]
+   },
+   "then": {
+    "not": {
+     "required": [
+      "UnmanagedvCpus"
+     ]
+    },
+    "properties": {
+     "ComputeResources": {
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "Type": {
+           "enumCaseInsensitive": [
+            "fargate",
+            "fargate_spot"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Type"
+         ]
+        },
+        "then": {
+         "not": {
+          "anyOf": [
+           {
+            "required": [
+             "AllocationStrategy"
+            ]
+           },
+           {
+            "required": [
+             "BidPercentage"
+            ]
+           },
+           {
+            "required": [
+             "DesiredvCpus"
+            ]
+           },
+           {
+            "required": [
+             "Ec2KeyPair"
+            ]
+           },
+           {
+            "required": [
+             "ImageId"
+            ]
+           },
+           {
+            "required": [
+             "InstanceRole"
+            ]
+           },
+           {
+            "properties": {
+             "InstanceTypes": {
+              "minItems": 1
+             }
+            },
+            "required": [
+             "InstanceTypes"
+            ]
+           },
+           {
+            "required": [
+             "LaunchTemplate"
+            ]
+           },
+           {
+            "required": [
+             "MinvCpus"
+            ]
+           },
+           {
+            "required": [
+             "PlacementGroup"
+            ]
+           },
+           {
+            "required": [
+             "SpotIamFleetRole"
+            ]
+           },
+           {
+            "properties": {
+             "Tags": {
+              "minProperties": 1
+             }
+            },
+            "required": [
+             "Tags"
+            ]
+           }
+          ]
+         }
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "Type": {
+           "enumCaseInsensitive": [
+            "ec2",
+            "spot"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Type"
+         ]
+        },
+        "then": {
+         "properties": {
+          "InstanceTypes": {
+           "minItems": 1
+          },
+          "MinvCpus": {
+           "minimum": 0
+          }
+         },
+         "required": [
+          "InstanceRole",
+          "InstanceTypes"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "Type": {
+           "enumCaseInsensitive": [
+            "spot"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Type"
+         ]
+        },
+        "then": {
+         "properties": {
+          "BidPercentage": {
+           "maximum": 100,
+           "minimum": 0
+          }
+         }
+        }
+       },
+       {
+        "if": {
+         "allOf": [
+          {
+           "properties": {
+            "Type": {
+             "enumCaseInsensitive": [
+              "ec2",
+              "spot",
+              "fargate"
+             ],
+             "type": "string"
+            }
+           },
+           "required": [
+            "Type"
+           ]
+          },
+          {
+           "not": {
+            "required": [
+             "LaunchTemplate"
+            ]
+           }
+          }
+         ]
+        },
+        "then": {
+         "properties": {
+          "SecurityGroupIds": {
+           "minItems": 1
+          }
+         },
+         "required": [
+          "SecurityGroupIds"
+         ]
+        }
+       },
+       {
+        "if": {
+         "allOf": [
+          {
+           "properties": {
+            "Type": {
+             "enumCaseInsensitive": [
+              "ec2",
+              "fargate",
+              "spot",
+              "fargate_spot"
+             ],
+             "type": "string"
+            }
+           },
+           "required": [
+            "Type"
+           ]
+          },
+          {
+           "not": {
+            "required": [
+             "LaunchTemplate"
+            ]
+           }
+          }
+         ]
+        },
+        "then": {
+         "properties": {
+          "Subnets": {
+           "minItems": 1
+          }
+         },
+         "required": [
+          "Subnets"
+         ]
+        }
+       },
+       {
+        "if": {
+         "allOf": [
+          {
+           "properties": {
+            "Type": {
+             "enumCaseInsensitive": [
+              "spot"
+             ],
+             "type": "string"
+            }
+           },
+           "required": [
+            "Type"
+           ]
+          },
+          {
+           "not": {
+            "required": [
+             "AllocationStrategy"
+            ]
+           }
+          }
+         ]
+        },
+        "then": {
+         "required": [
+          "SpotIamFleetRole"
+         ]
+        }
+       },
+       {
+        "if": {
+         "allOf": [
+          {
+           "properties": {
+            "Type": {
+             "enumCaseInsensitive": [
+              "spot"
+             ],
+             "type": "string"
+            }
+           },
+           "required": [
+            "Type"
+           ]
+          },
+          {
+           "properties": {
+            "AllocationStrategy": {
+             "enumCaseInsensitive": [
+              "best_fit"
+             ],
+             "type": "string"
+            }
+           },
+           "required": [
+            "AllocationStrategy"
+           ]
+          }
+         ]
+        },
+        "then": {
+         "required": [
+          "SpotIamFleetRole"
+         ]
+        }
+       },
+       {
+        "if": {
+         "allOf": [
+          {
+           "properties": {
+            "AllocationStrategy": {
+             "enumCaseInsensitive": [
+              "best_fit_progressive_ordered"
+             ],
+             "type": "string"
+            }
+           },
+           "required": [
+            "AllocationStrategy"
+           ]
+          },
+          {
+           "required": [
+            "Type"
+           ]
+          },
+          {
+           "properties": {
+            "Type": {
+             "enum": [
+              "EC2",
+              "SPOT",
+              "ec2",
+              "spot"
+             ]
+            }
+           }
+          }
+         ]
+        },
+        "then": {
+         "properties": {
+          "Type": {
+           "enumCaseInsensitive": [
+            "ec2"
+           ],
+           "type": "string"
+          }
+         }
+        }
+       },
+       {
+        "if": {
+         "allOf": [
+          {
+           "properties": {
+            "AllocationStrategy": {
+             "enumCaseInsensitive": [
+              "spot_capacity_optimized",
+              "spot_price_capacity_optimized",
+              "spot_capacity_optimized_prioritized"
+             ],
+             "type": "string"
+            }
+           },
+           "required": [
+            "AllocationStrategy"
+           ]
+          },
+          {
+           "required": [
+            "Type"
+           ]
+          },
+          {
+           "properties": {
+            "Type": {
+             "enum": [
+              "EC2",
+              "SPOT",
+              "ec2",
+              "spot"
+             ]
+            }
+           }
+          }
+         ]
+        },
+        "then": {
+         "properties": {
+          "Type": {
+           "enumCaseInsensitive": [
+            "spot"
+           ],
+           "type": "string"
+          }
+         }
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "AllocationStrategy": {
+           "enumCaseInsensitive": [
+            "best_fit_progressive_ordered",
+            "spot_capacity_optimized_prioritized"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "AllocationStrategy"
+         ]
+        },
+        "then": {
+         "properties": {
+          "InstanceTypes": {
+           "items": {
+            "pattern": "^(?!optimal$|default_)"
+           }
+          }
+         }
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "Type": {
+           "enumCaseInsensitive": [
+            "ec2",
+            "spot"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Type"
+         ]
+        },
+        "then": {
+         "properties": {
+          "InstanceTypes": {
+           "not": {
+            "allOf": [
+             {
+              "contains": {
+               "pattern": "^([a-z]+[0-9]+g[a-z]*|a1)(\\.|$)"
+              }
+             },
+             {
+              "contains": {
+               "pattern": "^(?!a1(\\.|$)|mac)[a-z]+[0-9]+(?!g)[a-z]*(-flex)?(\\.|$)"
+              }
+             },
+             {
+              "not": {
+               "items": {
+                "pattern": "^(?!([a-z]+[0-9]+g[a-z]*|a1)(\\.|$))"
+               }
+              }
+             },
+             {
+              "not": {
+               "items": {
+                "pattern": "^(?!(?!a1(\\.|$)|mac)[a-z]+[0-9]+(?!g)[a-z]*(-flex)?(\\.|$))"
+               }
+              }
+             }
+            ]
+           }
+          }
+         }
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "Type": {
+           "enumCaseInsensitive": [
+            "ec2",
+            "spot"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Type"
+         ]
+        },
+        "then": {
+         "properties": {
+          "LaunchTemplate": {
+           "allOf": [
+            {
+             "not": {
+              "properties": {
+               "LaunchTemplateId": {
+                "minLength": 1
+               },
+               "LaunchTemplateName": {
+                "minLength": 1
+               },
+               "Overrides": {
+                "maxItems": 0
+               }
+              },
+              "required": [
+               "LaunchTemplateId",
+               "LaunchTemplateName"
+              ]
+             }
+            },
+            {
+             "if": {
+              "required": [
+               "Overrides"
+              ]
+             },
+             "then": {
+              "properties": {
+               "Overrides": {
+                "items": {
+                 "allOf": [
+                  {
+                   "not": {
+                    "properties": {
+                     "LaunchTemplateId": {
+                      "minLength": 1
+                     },
+                     "LaunchTemplateName": {
+                      "minLength": 1
+                     }
+                    },
+                    "required": [
+                     "LaunchTemplateId",
+                     "LaunchTemplateName"
+                    ]
+                   }
+                  }
+                 ],
+                 "properties": {
+                  "TargetInstanceTypes": {
+                   "minItems": 1
+                  }
+                 },
+                 "required": [
+                  "TargetInstanceTypes"
+                 ]
+                }
+               }
+              }
+             }
+            },
+            {
+             "if": {
+              "required": [
+               "Version"
+              ]
+             },
+             "then": {
+              "properties": {
+               "Version": {
+                "pattern": "^(\\s*|\\$Default|\\$Latest|\\+?([0-9]|[^\\x00-\\x7F])+)$"
+               }
+              }
+             }
+            }
+           ]
+          }
+         }
+        }
+       }
+      ]
+     }
+    },
+    "required": [
+     "ComputeResources"
+    ]
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "allOf": [
+     {
+      "properties": {
+       "Type": {
+        "enumCaseInsensitive": [
+         "unmanaged"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "Type"
+      ]
+     },
+     {
+      "not": {
+       "required": [
+        "EksConfiguration"
+       ]
+      }
+     }
+    ]
+   },
+   "then": {
+    "properties": {
+     "ServiceRole": {
+      "pattern": "^(?!arn:[^:]+:iam::[0-9]*:role/aws-service-role/batch\\.amazonaws\\.com/AWSServiceRoleForBatch$)"
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "allOf": [
+     {
+      "properties": {
+       "Type": {
+        "enumCaseInsensitive": [
+         "managed"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "Type"
+      ]
+     },
+     {
+      "required": [
+       "EksConfiguration"
+      ]
+     }
+    ]
+   },
+   "then": {
+    "properties": {
+     "ComputeResources": {
+      "allOf": [
+       {
+        "not": {
+         "properties": {
+          "Type": {
+           "enumCaseInsensitive": [
+            "fargate",
+            "fargate_spot"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Type"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "Type": {
+           "enumCaseInsensitive": [
+            "ec2"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "Type"
+         ]
+        },
+        "then": {
+         "required": [
+          "AllocationStrategy",
+          "MinvCpus"
+         ]
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "allOf": [
+     {
+      "properties": {
+       "Type": {
+        "enumCaseInsensitive": [
+         "managed"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "Type"
+      ]
+     },
+     {
+      "not": {
+       "required": [
+        "EksConfiguration"
+       ]
+      }
+     }
+    ]
+   },
+   "then": {
+    "not": {
+     "properties": {
+      "ComputeResources": {
+       "properties": {
+        "Ec2Configuration": {
+         "contains": {
+          "allOf": [
+           {
+            "properties": {
+             "ImageType": {
+              "pattern": "^EKS_"
+             }
+            }
+           },
+           {
+            "not": {
+             "properties": {
+              "ImageType": {
+               "pattern": "^(?!EKS_)"
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       },
+       "required": [
+        "Ec2Configuration"
+       ]
+      }
+     },
+     "required": [
+      "ComputeResources"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf/-",
+  "value": {
+   "if": {
+    "allOf": [
+     {
+      "properties": {
+       "Type": {
+        "enumCaseInsensitive": [
+         "managed"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "Type"
+      ]
+     },
+     {
+      "required": [
+       "EksConfiguration"
+      ]
+     }
+    ]
+   },
+   "then": {
+    "not": {
+     "properties": {
+      "ComputeResources": {
+       "properties": {
+        "Ec2Configuration": {
+         "contains": {
+          "allOf": [
+           {
+            "properties": {
+             "ImageType": {
+              "pattern": "^ECS_"
+             }
+            }
+           },
+           {
+            "not": {
+             "properties": {
+              "ImageType": {
+               "pattern": "^(?!ECS_)"
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       },
+       "required": [
+        "Ec2Configuration"
+       ]
+      }
+     },
+     "required": [
+      "ComputeResources"
+     ]
+    }
+   }
+  }
  }
 ]
