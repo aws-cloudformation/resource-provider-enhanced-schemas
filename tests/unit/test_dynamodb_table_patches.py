@@ -15,7 +15,7 @@ Validator = validators.extend(Draft7Validator, {"pattern": _regex_pattern})
 
 _STR = {"type": "string"}
 _INT = {"type": "integer"}
-_BOOL = {"type": "boolean"}
+_BOOL = {"type": ["boolean", "string"]}
 _JSON = {"type": ["object", "string"]}
 
 
@@ -118,6 +118,13 @@ def table():
             _gsi(ProvisionedThroughput={"ReadCapacityUnits": 0, "WriteCapacityUnits": 0}),
             id="on-demand index with zero capacity",
         ),
+        *[
+            pytest.param(
+                _gsi(ProvisionedThroughput={"ReadCapacityUnits": r, "WriteCapacityUnits": 1 - r}),
+                id=f"on-demand index with {r}/{1 - r} capacity is not judged",
+            )
+            for r in (0, 1)
+        ],
         pytest.param(_gsi(OnDemandThroughput={"MaxReadRequestUnits": 1}), id="index on-demand cap"),
         pytest.param(
             {**_gsi(ProvisionedThroughput=CAPACITY), **PROVISIONED}, id="provisioned index"
@@ -163,6 +170,10 @@ def table():
         *[pytest.param(_import("CSV", d), id=f"delimiter {d!r}") for d in ",;:|\t "],
         pytest.param(_import("DYNAMODB_JSON"), id="JSON import"),
         pytest.param(_import("ION"), id="ION import"),
+        pytest.param(
+            {"ImportSourceSpecification": {"InputFormat": "ION", "InputFormatOptions": {}}},
+            id="ION import with empty options",
+        ),
     ],
 )
 def test_table_valid(table, props):
@@ -222,14 +233,30 @@ def test_table_valid(table, props):
             },
             id="recovery period with recovery off",
         ),
+        pytest.param(
+            {
+                "PointInTimeRecoverySpecification": {
+                    "PointInTimeRecoveryEnabled": "false",
+                    "RecoveryPeriodInDays": 7,
+                }
+            },
+            id="recovery period with recovery off as a string",
+        ),
         # SSEType can not be specified if Enabled is false
         pytest.param(
             {"SSESpecification": {"SSEEnabled": False, "SSEType": "KMS"}},
             id="SSEType with encryption off",
         ),
+        pytest.param(
+            {"SSESpecification": {"SSEEnabled": "false", "SSEType": "KMS"}},
+            id="SSEType with encryption off as a string",
+        ),
         # AttributeName property of TimeToLiveSpecification is required when TTL status is enabled
         # or when enabling TTL.
         pytest.param({"TimeToLiveSpecification": {"Enabled": True}}, id="TTL without attribute"),
+        pytest.param(
+            {"TimeToLiveSpecification": {"Enabled": "true"}}, id="TTL as a string, no attribute"
+        ),
         # Member must have length greater than or equal to 1
         pytest.param(
             {"TimeToLiveSpecification": {"Enabled": True, "AttributeName": ""}},
@@ -247,6 +274,15 @@ def test_table_valid(table, props):
         # Unsupported InputFormatOptions for the given input format: DYNAMODB_JSON.
         pytest.param(_import("DYNAMODB_JSON", ","), id="CSV options on a JSON import"),
         pytest.param(_import("ION", ","), id="CSV options on an ION import"),
+        pytest.param(
+            {
+                "ImportSourceSpecification": {
+                    "InputFormat": "ION",
+                    "InputFormatOptions": {"Csv": {}},
+                }
+            },
+            id="empty CSV options on an ION import",
+        ),
     ],
 )
 def test_table_invalid(table, props):

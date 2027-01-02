@@ -269,8 +269,10 @@
     "then": {
      "properties": {
       "InputFormatOptions": {
-       "properties": {
-        "Csv": false
+       "not": {
+        "required": [
+         "Csv"
+        ]
        }
       }
      }
