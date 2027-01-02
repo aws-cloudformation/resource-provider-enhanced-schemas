@@ -1,0 +1,380 @@
+[
+ {
+  "op": "add",
+  "path": "/properties/UserPoolName/pattern",
+  "value": "^[a-zA-Z0-9_\\s+=,.@-]+$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/WebAuthnRelyingPartyID/pattern",
+  "value": "^[^/]+$"
+ },
+ {
+  "op": "add",
+  "path": "/properties/Schema/uniqueKeys",
+  "value": [
+   "Name"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InviteMessageTemplate/properties/EmailMessage/allOf",
+  "value": [
+   {
+    "pattern": "\\{####\\}"
+   },
+   {
+    "pattern": "\\{username\\}"
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/InviteMessageTemplate/properties/SMSMessage/allOf",
+  "value": [
+   {
+    "pattern": "\\{####\\}"
+   },
+   {
+    "pattern": "\\{username\\}"
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AccountRecoverySetting/properties/RecoveryMechanisms/uniqueKeys",
+  "value": [
+   "Priority"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/AccountRecoverySetting/properties/RecoveryMechanisms/allOf",
+  "value": [
+   {
+    "uniqueKeys": [
+     "Name"
+    ]
+   },
+   {
+    "if": {
+     "contains": {
+      "properties": {
+       "Name": {
+        "enum": [
+         "admin_only"
+        ]
+       }
+      },
+      "required": [
+       "Name"
+      ]
+     }
+    },
+    "then": {
+     "maxItems": 1
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/LambdaConfig/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "CustomEmailSender": {
+       "required": [
+        "LambdaArn"
+       ]
+      }
+     },
+     "required": [
+      "CustomEmailSender"
+     ]
+    },
+    "then": {
+     "required": [
+      "KMSKeyID"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "CustomSMSSender": {
+       "required": [
+        "LambdaArn"
+       ]
+      }
+     },
+     "required": [
+      "CustomSMSSender"
+     ]
+    },
+    "then": {
+     "required": [
+      "KMSKeyID"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/SchemaAttribute/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Name": {
+       "enum": [
+        "email",
+        "name",
+        "phone_number"
+       ]
+      }
+     },
+     "required": [
+      "Name"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AttributeDataType": {
+       "enum": [
+        "String"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Name": {
+       "enum": [
+        "updated_at"
+       ]
+      }
+     },
+     "required": [
+      "Name"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AttributeDataType": {
+       "enum": [
+        "Number"
+       ]
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "AliasAttributes": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "AliasAttributes"
+     ]
+    },
+    "then": {
+     "properties": {
+      "UsernameAttributes": {
+       "maxItems": 0
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "UserAttributeUpdateSettings": {
+       "properties": {
+        "AttributesRequireVerificationBeforeUpdate": {
+         "contains": {
+          "enum": [
+           "email"
+          ]
+         }
+        }
+       },
+       "required": [
+        "AttributesRequireVerificationBeforeUpdate"
+       ]
+      }
+     },
+     "required": [
+      "UserAttributeUpdateSettings"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AutoVerifiedAttributes": {
+       "contains": {
+        "enum": [
+         "email"
+        ]
+       }
+      }
+     },
+     "required": [
+      "AutoVerifiedAttributes"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "UserAttributeUpdateSettings": {
+       "properties": {
+        "AttributesRequireVerificationBeforeUpdate": {
+         "contains": {
+          "enum": [
+           "phone_number"
+          ]
+         }
+        }
+       },
+       "required": [
+        "AttributesRequireVerificationBeforeUpdate"
+       ]
+      }
+     },
+     "required": [
+      "UserAttributeUpdateSettings"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AutoVerifiedAttributes": {
+       "contains": {
+        "enum": [
+         "phone_number"
+        ]
+       }
+      }
+     },
+     "required": [
+      "AutoVerifiedAttributes"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "EnabledMfas": {
+       "contains": {
+        "enum": [
+         "SOFTWARE_TOKEN_MFA"
+        ]
+       }
+      }
+     },
+     "required": [
+      "EnabledMfas"
+     ]
+    },
+    "then": {
+     "properties": {
+      "MfaConfiguration": {
+       "enum": [
+        "ON",
+        "OPTIONAL"
+       ]
+      }
+     },
+     "required": [
+      "MfaConfiguration"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "MfaConfiguration": {
+       "enum": [
+        "ON",
+        "OPTIONAL"
+       ]
+      }
+     },
+     "required": [
+      "MfaConfiguration"
+     ],
+     "not": {
+      "required": [
+       "SmsConfiguration"
+      ]
+     }
+    },
+    "then": {
+     "properties": {
+      "EnabledMfas": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "EnabledMfas"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "Policies": {
+       "properties": {
+        "PasswordPolicy": {
+         "properties": {
+          "TemporaryPasswordValidityDays": {
+           "minimum": 1
+          }
+         },
+         "required": [
+          "TemporaryPasswordValidityDays"
+         ]
+        }
+       },
+       "required": [
+        "PasswordPolicy"
+       ]
+      }
+     },
+     "required": [
+      "Policies"
+     ]
+    },
+    "then": {
+     "properties": {
+      "AdminCreateUserConfig": {
+       "if": {
+        "required": [
+         "UnusedAccountValidityDays"
+        ]
+       },
+       "then": {
+        "properties": {
+         "UnusedAccountValidityDays": {
+          "maximum": 0
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ }
+]
