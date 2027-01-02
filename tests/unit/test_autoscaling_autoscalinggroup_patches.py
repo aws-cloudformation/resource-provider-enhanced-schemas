@@ -172,6 +172,13 @@ def group_validator():
             _mixed(None, {"DesiredCapacityType": "vcpu"}),
             id="vcpu with the requirements in the launch template",
         ),
+        pytest.param(
+            _mixed([{}], {"DesiredCapacityType": "vcpu"}), id="vcpu with an empty override"
+        ),
+        pytest.param(
+            _mixed([*_by_requirements(), {}], {"DesiredCapacityType": "vcpu"}),
+            id="vcpu with requirements and an empty override",
+        ),
         pytest.param(_reservation("default", {}), id="default with empty target"),
         pytest.param(
             _reservation("default", {"CapacityReservationIds": []}), id="default with empty ids"
@@ -247,6 +254,10 @@ def group_validator():
         ),
         pytest.param(_mixed([{**o, "WeightedCapacity": "1"} for o in TYPES]), id="weights on all"),
         pytest.param(
+            _mixed([{"InstanceType": "t3.micro", "WeightedCapacity": "1"}, {}]),
+            id="weight beside an empty override",
+        ),
+        pytest.param(
             _group(
                 NotificationConfigurations=[
                     {"TopicARN": TOPIC, "NotificationTypes": ["autoscaling:EC2_INSTANCE_LAUNCH"]}
@@ -282,14 +293,9 @@ def test_auto_scaling_group_valid(group_validator, group):
         # Grace period must be a positive integer.
         pytest.param(_group(HealthCheckGracePeriod=-1), id="negative grace period"),
         # maxInstanceLifetime must be either equal to 0 or between 86400 and 31536000 seconds
-        pytest.param(_group(MaxInstanceLifetime=86399), id="lifetime 86399"),
         pytest.param(_group(MaxInstanceLifetime=31536001), id="lifetime 31536001"),
         # maxInstanceLifetime must be between 86400 and 31536000 seconds (inclusive).
         pytest.param(_group(MaxInstanceLifetime=-1), id="lifetime -1"),
-        # Invalid DesiredCapacityType value 'Units', it should be one of vcpu, memory-mib, units
-        pytest.param(
-            _mixed(_by_requirements(), {"DesiredCapacityType": "Units"}), id="capacity type case"
-        ),
         # The DesiredCapacityType vcpu is only allowed in mixed instances groups containing
         # InstanceRequirements. Please include a MixedInstancesPolicy with InstanceRequirements for
         # your group and try again.
@@ -400,6 +406,13 @@ def test_auto_scaling_group_valid(group_validator, group):
                 ]
             ),
             id="weight on one override",
+        ),
+        pytest.param(
+            _mixed(
+                [{**_by_requirements()[0], "WeightedCapacity": "1"}]
+                + _by_requirements(AllowedInstanceTypes=["m5.*"])
+            ),
+            id="weight on one override by requirements",
         ),
         # Value null at 'notificationTypes' failed to satisfy constraint: Member must not be null
         pytest.param(

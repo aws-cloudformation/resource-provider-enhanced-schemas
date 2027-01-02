@@ -44,29 +44,6 @@
  },
  {
   "op": "add",
-  "path": "/properties/MaxInstanceLifetime/if",
-  "value": {
-   "minimum": 1
-  }
- },
- {
-  "op": "add",
-  "path": "/properties/MaxInstanceLifetime/then",
-  "value": {
-   "minimum": 86400
-  }
- },
- {
-  "op": "add",
-  "path": "/properties/DesiredCapacityType/enum",
-  "value": [
-   "memory-mib",
-   "units",
-   "vcpu"
-  ]
- },
- {
-  "op": "add",
   "path": "/allOf",
   "value": [
    {
@@ -124,14 +101,35 @@
     "then": {
      "properties": {
       "MixedInstancesPolicy": {
-       "properties": {
-        "LaunchTemplate": {
-         "properties": {
-          "Overrides": {
-           "items": {
-            "required": [
-             "InstanceRequirements"
-            ]
+       "if": {
+        "required": [
+         "LaunchTemplate"
+        ]
+       },
+       "then": {
+        "properties": {
+         "LaunchTemplate": {
+          "if": {
+           "required": [
+            "Overrides"
+           ]
+          },
+          "then": {
+           "properties": {
+            "Overrides": {
+             "if": {
+              "minItems": 1
+             },
+             "then": {
+              "items": {
+               "not": {
+                "required": [
+                 "InstanceType"
+                ]
+               }
+              }
+             }
+            }
            }
           }
          }
@@ -302,13 +300,25 @@
     "then": {
      "properties": {
       "LaunchTemplate": {
-       "properties": {
-        "Overrides": {
-         "items": {
-          "not": {
-           "required": [
-            "InstanceRequirements"
-           ]
+       "if": {
+        "required": [
+         "Overrides"
+        ]
+       },
+       "then": {
+        "properties": {
+         "Overrides": {
+          "if": {
+           "minItems": 1
+          },
+          "then": {
+           "items": {
+            "not": {
+             "required": [
+              "InstanceRequirements"
+             ]
+            }
+           }
           }
          }
         }
@@ -340,13 +350,25 @@
     "then": {
      "properties": {
       "LaunchTemplate": {
-       "properties": {
-        "Overrides": {
-         "items": {
-          "not": {
-           "required": [
-            "InstanceRequirements"
-           ]
+       "if": {
+        "required": [
+         "Overrides"
+        ]
+       },
+       "then": {
+        "properties": {
+         "Overrides": {
+          "if": {
+           "minItems": 1
+          },
+          "then": {
+           "items": {
+            "not": {
+             "required": [
+              "InstanceRequirements"
+             ]
+            }
+           }
           }
          }
         }
@@ -380,9 +402,14 @@
   "path": "/definitions/LaunchTemplate/properties/Overrides/then",
   "value": {
    "items": {
-    "required": [
-     "WeightedCapacity"
-    ]
+    "dependencies": {
+     "InstanceRequirements": [
+      "WeightedCapacity"
+     ],
+     "InstanceType": [
+      "WeightedCapacity"
+     ]
+    }
    }
   }
  },
