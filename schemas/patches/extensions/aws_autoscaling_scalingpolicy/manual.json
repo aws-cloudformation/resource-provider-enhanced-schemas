@@ -10,6 +10,707 @@
  },
  {
   "op": "add",
+  "path": "/properties/Cooldown/pattern",
+  "value": "^(?!-[1-9])"
+ },
+ {
+  "op": "add",
+  "path": "/properties/EstimatedInstanceWarmup/minimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/properties/MinAdjustmentMagnitude/minimum",
+  "value": 1
+ },
+ {
+  "op": "add",
+  "path": "/definitions/StepAdjustment/requiredOr",
+  "value": [
+   "MetricIntervalLowerBound",
+   "MetricIntervalUpperBound"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TargetTrackingConfiguration/requiredOr",
+  "value": [
+   "CustomizedMetricSpecification",
+   "PredefinedMetricSpecification"
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TargetTrackingConfiguration/if",
+  "value": {
+   "properties": {
+    "CustomizedMetricSpecification": {
+     "anyOf": [
+      {
+       "required": [
+        "MetricName"
+       ]
+      },
+      {
+       "properties": {
+        "Metrics": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "Metrics"
+       ]
+      }
+     ]
+    }
+   },
+   "required": [
+    "CustomizedMetricSpecification"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TargetTrackingConfiguration/then",
+  "value": {
+   "dependentExcluded": {
+    "CustomizedMetricSpecification": [
+     "PredefinedMetricSpecification"
+    ]
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TargetTrackingConfiguration/properties/TargetValue/exclusiveMinimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredefinedMetricSpecification/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "PredefinedMetricType": {
+       "enum": [
+        "ALBRequestCountPerTarget"
+       ]
+      }
+     },
+     "required": [
+      "PredefinedMetricType"
+     ]
+    },
+    "then": {
+     "required": [
+      "ResourceLabel"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PredefinedMetricType": {
+       "enum": [
+        "ASGAverageCPUUtilization",
+        "ASGAverageNetworkIn"
+       ]
+      }
+     },
+     "required": [
+      "PredefinedMetricType"
+     ]
+    },
+    "then": {
+     "dependentExcluded": {
+      "PredefinedMetricType": [
+       "ResourceLabel"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/CustomizedMetricSpecification/allOf",
+  "value": [
+   {
+    "if": {
+     "properties": {
+      "Metrics": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "Metrics"
+     ]
+    },
+    "then": {
+     "dependentExcluded": {
+      "Metrics": [
+       "MetricName",
+       "Namespace",
+       "Period",
+       "Statistic",
+       "Unit"
+      ]
+     },
+     "properties": {
+      "Dimensions": {
+       "maxItems": 0
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "anyOf": [
+      {
+       "required": [
+        "MetricName"
+       ]
+      },
+      {
+       "required": [
+        "Namespace"
+       ]
+      }
+     ],
+     "not": {
+      "required": [
+       "Metrics"
+      ]
+     }
+    },
+    "then": {
+     "required": [
+      "MetricName",
+      "Namespace",
+      "Statistic"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
+  "path": "/definitions/TargetTrackingMetricDataQuery/dependentExcluded",
+  "value": {
+   "Expression": [
+    "MetricStat"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingConfiguration/dependencies",
+  "value": {
+   "MaxCapacityBuffer": {
+    "properties": {
+     "MaxCapacityBreachBehavior": {
+      "enum": [
+       "IncreaseMaxCapacity"
+      ]
+     }
+    },
+    "required": [
+     "MaxCapacityBreachBehavior"
+    ]
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingConfiguration/if",
+  "value": {
+   "properties": {
+    "MaxCapacityBreachBehavior": {
+     "enum": [
+      "IncreaseMaxCapacity"
+     ]
+    }
+   },
+   "required": [
+    "MaxCapacityBreachBehavior"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingConfiguration/then",
+  "value": {
+   "required": [
+    "MaxCapacityBuffer"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingMetricSpecification/dependentExcluded",
+  "value": {
+   "PredefinedMetricPairSpecification": [
+    "PredefinedLoadMetricSpecification",
+    "PredefinedScalingMetricSpecification"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingMetricSpecification/dependencies",
+  "value": {
+   "PredefinedLoadMetricSpecification": {
+    "properties": {
+     "CustomizedCapacityMetricSpecification": {
+      "properties": {
+       "MetricDataQueries": {
+        "maxItems": 0
+       }
+      }
+     },
+     "CustomizedLoadMetricSpecification": {
+      "properties": {
+       "MetricDataQueries": {
+        "maxItems": 0
+       }
+      }
+     }
+    }
+   },
+   "PredefinedMetricPairSpecification": {
+    "properties": {
+     "CustomizedCapacityMetricSpecification": {
+      "properties": {
+       "MetricDataQueries": {
+        "maxItems": 0
+       }
+      }
+     },
+     "CustomizedLoadMetricSpecification": {
+      "properties": {
+       "MetricDataQueries": {
+        "maxItems": 0
+       }
+      }
+     },
+     "CustomizedScalingMetricSpecification": {
+      "properties": {
+       "MetricDataQueries": {
+        "maxItems": 0
+       }
+      }
+     }
+    }
+   },
+   "PredefinedScalingMetricSpecification": {
+    "properties": {
+     "CustomizedScalingMetricSpecification": {
+      "properties": {
+       "MetricDataQueries": {
+        "maxItems": 0
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingMetricSpecification/if",
+  "value": {
+   "not": {
+    "required": [
+     "PredefinedMetricPairSpecification"
+    ]
+   }
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingMetricSpecification/then",
+  "value": {
+   "allOf": [
+    {
+     "requiredOr": [
+      "CustomizedLoadMetricSpecification",
+      "PredefinedLoadMetricSpecification"
+     ]
+    },
+    {
+     "requiredOr": [
+      "CustomizedScalingMetricSpecification",
+      "PredefinedScalingMetricSpecification"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingMetricSpecification/properties/TargetValue/exclusiveMinimum",
+  "value": 0
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingPredefinedMetricPair/if",
+  "value": {
+   "properties": {
+    "PredefinedMetricType": {
+     "enum": [
+      "ALBRequestCount"
+     ]
+    }
+   },
+   "required": [
+    "PredefinedMetricType"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingPredefinedMetricPair/then",
+  "value": {
+   "required": [
+    "ResourceLabel"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingPredefinedScalingMetric/if",
+  "value": {
+   "properties": {
+    "PredefinedMetricType": {
+     "enum": [
+      "ALBRequestCountPerTarget"
+     ]
+    }
+   },
+   "required": [
+    "PredefinedMetricType"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingPredefinedScalingMetric/then",
+  "value": {
+   "required": [
+    "ResourceLabel"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingPredefinedLoadMetric/if",
+  "value": {
+   "properties": {
+    "PredefinedMetricType": {
+     "enum": [
+      "ALBTargetGroupRequestCount"
+     ]
+    }
+   },
+   "required": [
+    "PredefinedMetricType"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/definitions/PredictiveScalingPredefinedLoadMetric/then",
+  "value": {
+   "required": [
+    "ResourceLabel"
+   ]
+  }
+ },
+ {
+  "op": "add",
+  "path": "/allOf",
+  "value": [
+   {
+    "dependencies": {
+     "TargetTrackingConfiguration": [
+      "PolicyType"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PredictiveScalingConfiguration": {
+       "properties": {
+        "MetricSpecifications": {
+         "minItems": 1
+        }
+       },
+       "required": [
+        "MetricSpecifications"
+       ]
+      }
+     },
+     "required": [
+      "PredictiveScalingConfiguration"
+     ]
+    },
+    "then": {
+     "required": [
+      "PolicyType"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "StepAdjustments": {
+       "minItems": 1
+      }
+     },
+     "required": [
+      "StepAdjustments"
+     ]
+    },
+    "then": {
+     "required": [
+      "PolicyType"
+     ]
+    }
+   },
+   {
+    "if": {
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "PolicyType"
+        ]
+       },
+       {
+        "required": [
+         "PredictiveScalingConfiguration"
+        ]
+       },
+       {
+        "required": [
+         "TargetTrackingConfiguration"
+        ]
+       }
+      ]
+     }
+    },
+    "then": {
+     "required": [
+      "AdjustmentType",
+      "ScalingAdjustment"
+     ]
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PolicyType": {
+       "enum": [
+        "SimpleScaling"
+       ]
+      }
+     },
+     "required": [
+      "PolicyType"
+     ]
+    },
+    "then": {
+     "required": [
+      "AdjustmentType",
+      "ScalingAdjustment"
+     ],
+     "dependentExcluded": {
+      "PolicyType": [
+       "EstimatedInstanceWarmup",
+       "MetricAggregationType",
+       "TargetTrackingConfiguration"
+      ]
+     },
+     "properties": {
+      "StepAdjustments": {
+       "maxItems": 0
+      },
+      "PredictiveScalingConfiguration": {
+       "properties": {
+        "MetricSpecifications": {
+         "maxItems": 0
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PolicyType": {
+       "enum": [
+        "StepScaling"
+       ]
+      }
+     },
+     "required": [
+      "PolicyType"
+     ]
+    },
+    "then": {
+     "required": [
+      "AdjustmentType",
+      "StepAdjustments"
+     ],
+     "properties": {
+      "StepAdjustments": {
+       "minItems": 1
+      },
+      "PredictiveScalingConfiguration": {
+       "properties": {
+        "MetricSpecifications": {
+         "maxItems": 0
+        }
+       }
+      }
+     },
+     "dependentExcluded": {
+      "PolicyType": [
+       "ScalingAdjustment",
+       "TargetTrackingConfiguration"
+      ]
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PolicyType": {
+       "enum": [
+        "TargetTrackingScaling"
+       ]
+      }
+     },
+     "required": [
+      "PolicyType"
+     ]
+    },
+    "then": {
+     "required": [
+      "TargetTrackingConfiguration"
+     ],
+     "dependentExcluded": {
+      "PolicyType": [
+       "MetricAggregationType",
+       "MinAdjustmentMagnitude",
+       "ScalingAdjustment"
+      ]
+     },
+     "properties": {
+      "StepAdjustments": {
+       "maxItems": 0
+      },
+      "PredictiveScalingConfiguration": {
+       "properties": {
+        "MetricSpecifications": {
+         "maxItems": 0
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "PolicyType": {
+       "enum": [
+        "PredictiveScaling"
+       ]
+      }
+     },
+     "required": [
+      "PolicyType"
+     ]
+    },
+    "then": {
+     "required": [
+      "PredictiveScalingConfiguration"
+     ],
+     "dependentExcluded": {
+      "PolicyType": [
+       "AdjustmentType",
+       "EstimatedInstanceWarmup",
+       "MetricAggregationType",
+       "MinAdjustmentMagnitude",
+       "ScalingAdjustment",
+       "TargetTrackingConfiguration"
+      ]
+     },
+     "properties": {
+      "StepAdjustments": {
+       "maxItems": 0
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "AdjustmentType": {
+       "enum": [
+        "ExactCapacity"
+       ]
+      }
+     },
+     "required": [
+      "AdjustmentType"
+     ]
+    },
+    "then": {
+     "properties": {
+      "ScalingAdjustment": {
+       "minimum": 0
+      },
+      "StepAdjustments": {
+       "items": {
+        "if": {
+         "required": [
+          "ScalingAdjustment"
+         ]
+        },
+        "then": {
+         "properties": {
+          "ScalingAdjustment": {
+           "minimum": 0
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "dependencies": {
+     "MinAdjustmentMagnitude": {
+      "properties": {
+       "AdjustmentType": {
+        "enum": [
+         "PercentChangeInCapacity"
+        ]
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "op": "add",
   "path": "/properties/MetricAggregationType/enum",
   "value": [
    "Average",
